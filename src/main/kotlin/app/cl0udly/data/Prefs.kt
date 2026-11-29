@@ -11,7 +11,7 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /** Where the app keeps its files: XDG folders, like every Linux program. */
-val SIDEBAR_ROWS = listOf("search", "projects", "memory", "customize")
+val SIDEBAR_ROWS = listOf("search", "projects", "memory", "customize", "reflect")
 
 object Paths {
     private val home = System.getProperty("user.home")
@@ -93,8 +93,38 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     // look
     var edition by str("cloud")
     var colorMode by str("system")
+    /** Dark theme on pure black, for OLED screens. */
+    var amoled by flag(false)
+    /** "" keeps the look's own accent, else #RRGGBB. */
+    var accentColor by str("")
+    /** Replies: "" the look's font, or sans | serif | mono. */
+    var replyFont by str("")
+    /** Line spacing of replies: "" normal, tight or loose. */
+    var lineSpacing by str("")
+    /** Space between messages: "" normal, compact or roomy. */
+    var chatDensity by str("")
+    /** A picture behind the chat (a copy in cl0udly's folder), and how much the background color covers it, 0–90. */
+    var chatBackground by str("")
+    var chatBgDim by str("70")
+    /** Quick replies above the input, one per line. */
+    var quickPhrases by str("Continue\nExplain simpler\nFix it")
+    var quickOn by flag(false)
     var textSize by str("default")
     var sidebarOpen by flag(true)
+
+    // Layout (Settings → Layout): the pieces taken from the new Claude app, each one on, off or changed, as on the phone
+    var tabBar by flag(false)                       // icon tabs at the bottom of the sidebar
+    var tabs by str("chats,projects,code,search")
+    var listGroup by str("none")                    // day | status | folder | none
+    var plusStyle by str("popover")                 // popover (short, the rest under More) | full
+    var replyFiles by flag(true)                    // "Files · 3" under a reply that changed files
+    var composerChips by flag(true)                 // folder · branch above the input in Code
+    var micHold by flag(true)                       // hold the mic to dictate, let go to insert
+    var searchProjects by flag(true)
+    var wrapLines by flag(false)
+    var diffSigns by flag(true)
+    var codeSize by str("12")
+    var reflectPeriod by str("month")               // week | month | year
 
     // chat
     /** chat | code: the switch in the title bar, like Claude desktop. */
@@ -103,8 +133,32 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var modelId by str("")
     var variant by str("")
     var agent by str("build")
+    /** Saved setups (Profiles): name, provider, model, variant, agent, permission mode; tab-separated, one per line. */
+    var profiles by str("")
+    /** Scheduled tasks (Scheduler), as JSON. */
+    var scheduledJson by str("[]")
     /** Recent project folders for Code, newest first, separated by a line break. */
     var projects by str("")
+
+    // Mega search (beta), see MegaSearch
+    var megaEnabled by flag(false)       // shows it in the model menu
+    var megaArmed by flag(false)         // picked in the menu: the next message starts one
+    var megaModel by str("")             // provider/model; "" = the chat's model
+    var megaTime by str("30")            // minutes, 0 = no limit
+    var megaSites by str("40")
+    var megaTokens by str("400")         // thousands, 0 = no limit
+    var megaParallel by str("3")
+    var megaActions by str("read")       // read | download | code
+    var megaAskLinks by flag(true)
+    var megaBlock by str("pinterest.com\nquora.com")
+    var megaPrefer by str("")
+    var megaReport by str("detailed")    // short | detailed | table
+    var megaSaveFile by flag(false)
+    var megaSaveMemory by flag(false)
+    var megaAnim by str("full")          // full | reduced | off
+    var megaNotify by flag(true)
+    var megaConsent by flag(false)       // the risk notice was accepted
+    var megaIds by str("")               // chats that ran one: id@start,…
 
     // the mascot
     var mascotSleepy by flag(true)
@@ -222,6 +276,12 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     fun setDraft(sessionId: String, text: String) {
         if (values["draft_$sessionId"].orEmpty() == text) return
         if (text.isBlank()) values.remove("draft_$sessionId") else values["draft_$sessionId"] = text
+        save()
+    }
+    /** Chapters pinned in a chat, "messageId<tab>title" per line. */
+    fun chapters(sessionId: String) = values["chapters_$sessionId"].orEmpty()
+    fun setChapters(sessionId: String, text: String) {
+        if (text.isBlank()) values.remove("chapters_$sessionId") else values["chapters_$sessionId"] = text
         save()
     }
     fun togglePin(id: String) { pinned = (if (id in pinnedList) pinnedList - id else listOf(id) + pinnedList).joinToString("\n") }

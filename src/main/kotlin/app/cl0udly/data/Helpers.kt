@@ -113,7 +113,9 @@ object Helpers {
         val out = c?.get("output")?.jsonPrimitive?.doubleOrNull ?: 0.0
         val subs = prefs.limitProviders.split(',').map { it.trim() }.filter { it.isNotBlank() }
         return when {
-            p.model.id.endsWith("-free") || p.provider.id == FreeModels.POLLINATIONS_ID -> "free"
+            // without a key Pollinations now refuses anything over 16,000 characters, less than OpenCode's own prompt
+            p.provider.id == FreeModels.POLLINATIONS_ID -> "needs a Pollinations key"
+            p.model.id.endsWith("-free") -> "free"
             p.provider.id in subs -> "subscription: ${p.provider.name}"
             p.provider.id == "github-copilot" || p.provider.id == "copilot-chat" -> "subscription: GitHub Copilot"
             inp == 0.0 && out == 0.0 -> "free"

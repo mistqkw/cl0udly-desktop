@@ -9,36 +9,27 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * Free models without an account, as on the phone. OpenCode Zen's free tier is capped per IP
- * ("Free usage exceeded"), so when it hits the cap the chat moves to Pollinations (GPT-OSS 20B,
- * no key). The text then goes to a third-party service; the toast says so.
+ * Pollinations, as on the phone. It used to be the no-account fallback when OpenCode Zen's free tier
+ * was capped, but since November 2026 it refuses any prompt over 16,000 characters without a key, and
+ * OpenCode's own prompt with its tools is longer: every message, even "hi", came back with a 413.
+ * Installs that have it are switched off (retire).
  */
 object FreeModels {
     const val POLLINATIONS_ID = "pollinations"
-    const val POLLINATIONS_DEFAULT = "openai-fast"
 
-    /** Applied through the server: it writes its global config and picks it up at once. */
-    suspend fun enablePollinations() {
-        val patch = buildJsonObject {
-            putJsonArray("disabled_providers") { }
-            putJsonObject("provider") {
-                putJsonObject(POLLINATIONS_ID) {
-                    put("name", "Pollinations (no account)")
-                    put("npm", "@ai-sdk/openai-compatible")
-                    putJsonObject("options") { put("baseURL", base()); put("apiKey", "anonymous") }
-                    putJsonObject("models") {
-                        putJsonObject(POLLINATIONS_DEFAULT) {
-                            put("name", "GPT-OSS 20B"); put("tool_call", true); put("reasoning", true); put("attachment", false)
-                            putJsonObject("limit") { put("context", 131072); put("output", 8192) }
-                        }
-                    }
-                }
-            }
-        }
-        Graph.api.patchGlobalConfig(patch)
+    /** Switches Pollinations off; a chat model set to it moves to another free one, or to none. */
+    suspend fun retire() {
+        val prov = (Graph.api.config()["provider"] as? JsonObject)?.get(POLLINATIONS_ID) ?: return
+        val off = (Graph.api.config()["disabled_providers"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty()
+        if (POLLINATIONS_ID in off || prov !is JsonObject) return
+        Graph.api.patchGlobalConfig(buildJsonObject { putJsonArray("disabled_providers") { (off + POLLINATIONS_ID).forEach { add(JsonPrimitive(it)) } } })
         runCatching { Graph.api.disposeAll() }
-        Graph.prefs.providerId = POLLINATIONS_ID; Graph.prefs.modelId = POLLINATIONS_DEFAULT; Graph.prefs.variant = ""
         Graph.hub.loadModels()
+        val p = Graph.prefs
+        if (p.providerId != POLLINATIONS_ID) return
+        val next = Limits.nextFree()
+        if (next != null) { p.providerId = next.provider.id; p.modelId = next.model.id; p.variant = "" } else { p.providerId = ""; p.modelId = "" }
+        Graph.hub.toasts.tryEmit("Pollinations no longer works without a key. " + (next?.let { "Switched to ${it.label}." } ?: "Pick another model."))
     }
 
     /** Through ToolCallFix on this computer; another computer's server can't reach our localhost. */

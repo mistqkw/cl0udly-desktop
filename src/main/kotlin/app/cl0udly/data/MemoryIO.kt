@@ -51,6 +51,59 @@ object MemoryIO {
         return n
     }
 
+    /**
+     * Sync with the phone. [ledger] holds each shelf as it was after the last sync; against it a shelf
+     * changed or removed on one side only takes that side's version, a shelf changed on both gets the
+     * phone's new facts added to ours. With no ledger yet (the first sync) it is the plain merge of [import].
+     */
+    fun mergeSync(src: File, dest: File, ledger: File) {
+        dest.mkdirs()
+        val name = { f: File -> f.name.lowercase().replace(Regex("[^a-z0-9а-яё._-]+"), "-") }
+        val theirs = src.walkTopDown().filter { it.isFile && it.extension == "md" && it.name != "MEMORY.md" }
+            .associate { name(it) to it.readText() }
+        val last = runCatching { app.cl0udly.api.OcJson.parseToJsonElement(ledger.readText()) as kotlinx.serialization.json.JsonObject }.getOrNull()
+        if (last == null) import(src, dest)
+        else {
+            val was = last.mapValues { (it.value as? kotlinx.serialization.json.JsonPrimitive)?.content }
+            val ours = shelfFiles(dest).associate { it.name to it.readText() }
+            val added = ArrayList<File>(); val removed = ArrayList<String>()
+            for (n in (theirs.keys + ours.keys + was.keys)) {
+                val t = theirs[n]; val o = ours[n]; val w = was[n]
+                val tChanged = t?.let(::hash) != w; val oChanged = o?.let(::hash) != w
+                val result = when {
+                    tChanged && !oChanged -> t
+                    !tChanged -> o
+                    t == null -> o
+                    o == null -> t
+                    else -> {
+                        val have = o.lines().map { it.trim() }.toSet()
+                        val add = t.lines().filter { it.trim().startsWith("- ") && it.trim() !in have }
+                        if (add.isEmpty()) o else o.trimEnd('\n') + "\n" + add.joinToString("\n") + "\n"
+                    }
+                }
+                val f = File(dest, n)
+                when {
+                    result == null -> if (f.exists()) { f.delete(); removed += n }
+                    result != o -> { f.writeText(result); if (o == null) added += f }
+                }
+            }
+            addToIndex(dest, added)
+            dropFromIndex(dest, removed)
+        }
+        ledger.writeText(kotlinx.serialization.json.JsonObject(shelfFiles(dest).associate { it.name to kotlinx.serialization.json.JsonPrimitive(hash(it.readText())) }).toString())
+    }
+
+    private fun shelfFiles(dir: File) = dir.listFiles { f -> f.isFile && f.extension == "md" && f.name != "MEMORY.md" }.orEmpty().toList()
+
+    private fun hash(s: String) = java.security.MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Removed shelves leave MEMORY.md too. */
+    fun dropFromIndex(dir: File, names: List<String>) {
+        val idx = File(dir, "MEMORY.md")
+        if (names.isEmpty() || !idx.exists()) return
+        idx.writeText(idx.readLines().filter { l -> names.none { l.contains("($it)") } }.joinToString("\n") + "\n")
+    }
+
     /** New shelves get a line in MEMORY.md; the lines already there (maybe written by hand) stay as they are. */
     fun addToIndex(dir: File, shelves: List<File>) {
         val idx = File(dir, "MEMORY.md")

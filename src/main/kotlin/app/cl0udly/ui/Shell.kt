@@ -114,6 +114,7 @@ fun WindowScope.Shell(onClose: () -> Unit) {
                             is Screen.Chat -> ChatScreen(s.id)
                             Screen.Projects -> ProjectsScreen()
                             Screen.Memory -> MemoryScreen()
+                            Screen.Reflect -> ReflectScreen()
                         }
                     }
                     ServerBanner(Modifier.align(Alignment.TopCenter).padding(top = 10.dp))
@@ -179,6 +180,7 @@ private fun TitleCenter(modifier: Modifier) {
         when (s) {
             is Screen.Chat -> Graph.hub.session(s.id)?.let { SessionTitle(it) }
             Screen.Projects -> Txt("Projects", size = M.navText)
+            Screen.Reflect -> Txt("Reflect", size = M.navText)
             Screen.Memory -> Txt("Memory", size = M.navText)
             Screen.Home -> if (Graph.prefs.mode == "code" && Nav.project != null) Txt(File(Nav.project!!).name, size = M.navText)
         }
@@ -200,6 +202,8 @@ fun SessionMenu(s: Session, close: () -> Unit, inTitle: Boolean = false) {
     }
     PopItem("Timeline", Ic.Layers, sub = if (inTitle) "Who did what and when, with helpers and cost" else null) { close(); TimelineUi.id = s.id }
     PopItem("Fork", Ic.Fork, sub = if (inTitle) "A copy of this conversation to try another way" else null) { close(); hub.fork(s.id) }
+    PopItem("Git", Ic.Code, sub = if (inTitle) "Changes, commit, pull and push in this chat's folder" else null) { close(); GitUi.id = s.id }
+    PopItem("Files", Ic.File, submenu = { c2 -> FileItems(remember(s.id) { Graph.hub.chat(s.id).messages.flatMap { changedFiles(it.parts) }.distinct() }) { c2(); close() } })
     if (inTitle) {
         PopItem("Transcript view", Ic.Layers, value = prefs.transcriptView.replaceFirstChar { it.uppercase() }, submenu = { c2 ->
             listOf("normal" to "Normal", "thinking" to "Show thinking", "verbose" to "Verbose").forEach { (id, l) ->
@@ -292,6 +296,7 @@ private fun Sidebar() {
                     "projects" -> NavRow(Ic.Folder, "Projects", selected = Nav.screen == Screen.Projects) { Nav.go(Screen.Projects) }
                     "memory" -> NavRow(MEMORY_ICON, "Memory", selected = Nav.screen == Screen.Memory) { Nav.go(Screen.Memory) }
                     "customize" -> NavRow(Ic.Sliders, "Customize") { Nav.settings = "capabilities" }
+                    "reflect" -> NavRow(Ic.Gauge, "Reflect", selected = Nav.screen == Screen.Reflect) { Nav.go(Screen.Reflect) }
                 }
             }
             Box {
@@ -316,6 +321,7 @@ private fun Sidebar() {
             else ChatList(list.filter { it.id !in prefs.pinnedList }, Modifier.weight(1f))
         }
         Column(Modifier.padding(horizontal = M.listInset).padding(bottom = 8.dp)) {
+            if (prefs.tabBar) TabRow()
             if (prefs.sidebarShows("server")) ServerPill()
             AccountRow()
         }
@@ -360,9 +366,18 @@ private fun ChatList(list: List<Session>, modifier: Modifier) {
     Column(modifier) {
         SectionHead("Recents", open) { open = !open }
         AnimatedVisibility(open, enter = expandVertically(tween(140)) + fadeIn(tween(140)), exit = shrinkVertically(tween(110)) + fadeOut(tween(90))) {
+            // a new grouping starts the list from the top, so its first heading isn't scrolled away
+            androidx.compose.runtime.key(Graph.prefs.listGroup) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = M.listInset)) {
-                items(list, key = { it.id }) { s -> SessionRow(s, Modifier.animateItem()) }
+                // by day, by state or by folder (Settings → Layout), as on the phone
+                val groups = listGroups(list, Graph.prefs.listGroup)
+                if (groups == null) items(list, key = { it.id }) { s -> SessionRow(s, Modifier.animateItem()) }
+                else groups.forEach { (label, l) ->
+                    item(key = "g:$label") { Txt(label, size = 13.sp, color = Oc.c.textDim, modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp)) }
+                    items(l, key = { it.id }) { s -> SessionRow(s, Modifier.animateItem()) }
+                }
                 if (list.isEmpty()) item { Txt("Your chats will show up here", size = 14.sp, color = Oc.c.textDim, modifier = Modifier.padding(12.dp)) }
+            }
             }
         }
     }
@@ -649,3 +664,74 @@ fun WorkDot(working: Boolean, size: androidx.compose.ui.unit.Dp = 8.dp) {
     )
     Box(Modifier.size(size).alpha(a).clip(CircleShape).background(Oc.c.text))
 }
+
+/** Chats split by day, by state (needs you, working, new replies) or by folder; null keeps one list. */
+private fun listGroups(list: List<Session>, mode: String): List<Pair<String, List<Session>>>? {
+    val hub = Graph.hub
+    return when (mode) {
+        "day" -> {
+            val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            val today = cal.timeInMillis; val yesterday = today - 86_400_000L
+            fun at(s: Session) = s.time.updated.takeIf { it > 0 } ?: s.time.created
+            listOf("Today" to list.filter { at(it) >= today }, "Yesterday" to list.filter { at(it) in yesterday until today }, "Earlier" to list.filter { at(it) < yesterday })
+        }
+        "status" -> {
+            val needs = (hub.permissions.map { it.sessionID } + hub.questions.map { it.sessionID }).toSet()
+            val working = hub.statuses.keys
+            listOf(
+                "Needs you" to list.filter { it.id in needs },
+                "Working" to list.filter { it.id in working && it.id !in needs },
+                "New replies" to list.filter { it.id in hub.doneUnseen && it.id !in working && it.id !in needs },
+                "Other" to list.filter { it.id !in needs && it.id !in working && it.id !in hub.doneUnseen },
+            )
+        }
+        "folder" -> list.groupBy { if (hub.isChat(it)) "Chats" else File(it.directory).name.ifBlank { it.directory } }.toList()
+        else -> null
+    }?.filter { it.second.isNotEmpty() }
+}
+
+/** Tabs (Settings → Layout): the main screens as a row of icons at the bottom of the sidebar. */
+@Composable
+private fun TabRow() {
+    val c = Oc.c
+    val prefs = Graph.prefs
+    val tabs = prefs.tabs.split(',').mapNotNull { k -> TABS.firstOrNull { it.first == k } }
+    if (tabs.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        tabs.forEach { (k, label, ic) ->
+            val on = when (k) {
+                "chats" -> prefs.mode == "chat" && (Nav.screen is Screen.Chat || Nav.screen == Screen.Home)
+                "code" -> prefs.mode == "code" && (Nav.screen is Screen.Chat || Nav.screen == Screen.Home)
+                "projects" -> Nav.screen == Screen.Projects
+                "memory" -> Nav.screen == Screen.Memory
+                "reflect" -> Nav.screen == Screen.Reflect
+                else -> false
+            }
+            Box(
+                Modifier.size(width = 48.dp, height = 36.dp).hoverTap(Oc.pill, on) {
+                    when (k) {
+                        "chats" -> { prefs.mode = "chat"; Nav.go(Screen.Home) }
+                        "code" -> { prefs.mode = "code"; Nav.go(Screen.Home) }
+                        "projects" -> Nav.go(Screen.Projects)
+                        "memory" -> Nav.go(Screen.Memory)
+                        "reflect" -> Nav.go(Screen.Reflect)
+                        "search" -> Nav.search = true
+                        "scheduled" -> Nav.settings = "scheduled"
+                    }
+                },
+                contentAlignment = Alignment.Center,
+            ) { Icon(ic, 19.dp, if (on) c.text else c.textDim) }
+        }
+    }
+}
+
+/** key, label, icon: what can be a tab, the same keys as on the phone. */
+val TABS = listOf(
+    Triple("chats", "Chats", Ic.Chat),
+    Triple("projects", "Projects", Ic.Folder),
+    Triple("code", "Code", Ic.Code),
+    Triple("search", "Search", Ic.Search),
+    Triple("scheduled", "Scheduled", Ic.Bell),
+    Triple("memory", "Memory", MEMORY_ICON),
+    Triple("reflect", "Reflect", Ic.Gauge),
+)

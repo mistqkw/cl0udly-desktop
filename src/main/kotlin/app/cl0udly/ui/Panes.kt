@@ -236,7 +236,7 @@ fun tokens(n: Long): String = when {
 
 fun money(d: Double) = if (d < 0.01 && d > 0) "<$0.01" else "$%.2f".format(d)
 
-fun copy(text: String) = runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null) }
+fun copy(text: String) = copyText(text)
 
 // ---------- context ----------
 
@@ -796,7 +796,7 @@ private fun DiffPane() {
                     val (k, t) = lines[i]
                     val bg = when (k) { '+' -> c.ok.copy(alpha = 0.12f); '-' -> c.danger.copy(alpha = 0.12f); else -> Color.Transparent }
                     Txt(
-                        (if (k == '~') "  ⋯" else "$k $t"), size = 12.5.sp, family = Oc.mono, maxLines = 1,
+                        (if (k == '~') "  ⋯" else if (Graph.prefs.diffSigns) "$k $t" else "  $t"), size = codeSp(12.5f), family = Oc.mono, maxLines = if (Graph.prefs.wrapLines) Int.MAX_VALUE else 1,
                         color = when (k) { '+' -> c.ok; '-' -> c.danger; '~' -> c.textDim; else -> c.text.copy(alpha = 0.85f) },
                         modifier = Modifier.fillMaxWidth().background(bg).padding(horizontal = 16.dp, vertical = 1.dp),
                     )

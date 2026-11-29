@@ -661,3 +661,201 @@ The cloud reacts when a reply is done or fails	Облачко реагирует
 The sidebar rows can be reordered in Settings → Appearance	Порядок пунктов боковой панели меняется в Настройки → Appearance
 Code in replies is highlighted, with line numbers; a deleted chat can be brought back	Код в ответах подсвечен, с номерами строк; удалённый чат можно вернуть
 Fixed: the "OK" error with GitHub Copilot, broken replies from GPT-OSS, the chat jumping down when you scroll up	Исправлено: ошибка «OK» с GitHub Copilot, сломанные ответы GPT-OSS, чат прыгал вниз при прокрутке вверх
+AMOLED black	Чёрный AMOLED
+Pure black in the dark theme	Чистый чёрный в тёмной теме
+Pure black in the dark theme, for OLED screens.	Чистый чёрный в тёмной теме, для OLED-экранов.
+Accent color	Акцентный цвет
+Send button, links, toggles and highlights.	Кнопка отправки, ссылки, переключатели и выделение.
+Amber	Янтарный
+Coral	Коралловый
+Your own server	Свой сервер
+Ollama, vLLM, LM Studio, any OpenAI or Anthropic API	Ollama, vLLM, LM Studio, любой API OpenAI или Anthropic
+Pollinations key	Ключ Pollinations
+Pollinations works again with a key	С ключом Pollinations снова работает
+Pollinations works again with a key from enter.pollinations.ai.	С ключом с enter.pollinations.ai Pollinations снова работает.
+Copilot and OpenCode's free ones	Copilot и бесплатные модели OpenCode
+Find models	Найти модели
+Asking the server…	Спрашиваю сервер…
+Show in the model menu	Показывать в меню моделей
+Get a key	Получить ключ
+Add a server	Добавить сервер
+Add key	Добавить ключ
+Ollama, vLLM, LM Studio, llama.cpp: anything with an OpenAI or Anthropic API.	Ollama, vLLM, LM Studio, llama.cpp: всё, что говорит на API OpenAI или Anthropic.
+New agent	Новый агент
+Its own model, instructions and permissions	Своя модель, инструкции и разрешения
+Its own model, instructions and permissions.	Своя модель, инструкции и разрешения.
+The one picked in the chat	Та, что выбрана в чате
+Instructions	Инструкции
+May do without asking	Может делать без спроса
+Edit files	Править файлы
+Run commands	Выполнять команды
+Open web pages	Открывать сайты
+Allow	Можно
+Never	Нельзя
+Saving…	Сохраняю…
+Profiles	Профили
+Save the current setup	Сохранить текущую настройку
+The model, agent and permission mode you use now	Модель, агент и режим разрешений, что сейчас выбраны
+Name the profile	Название профиля
+A model, an agent and a permission mode under one name, switched in one tap from the model menu.	Модель, агент и режим разрешений под одним именем; переключаются одним нажатием в меню моделей.
+Integrations	Интеграции
+Telegram, Discord and other bots	Боты Telegram, Discord и другие
+Save and start	Сохранить и запустить
+Log	Журнал
+Copy as Markdown	Копировать как Markdown
+Attach as context	Приложить к ответу
+Pin as chapter	Отметить главу
+Remove chapter	Убрать главу
+Chapters	Главы
+Mega search	Мега-поиск
+Add a hint while it searches	Подсказка, пока ищет
+Free options	Бесплатные варианты
+Edit an earlier message?	Изменить прошлое сообщение?
+Undo from here?	Отменить отсюда?
+Undo from here	Отменить отсюда
+Undo	Отменить
+Restore	Вернуть
+Undone. Your next message makes it final.	Отменено. Следующее сообщение сделает это окончательным.
+Until you send the next message, Restore brings it all back.	Пока не отправишь следующее сообщение, «Вернуть» всё восстановит.
+The chat goes back to this message and the agent answers your new text.	Чат вернётся к этому сообщению, и агент ответит на новый текст.
+The chat goes back to before this reply.	Чат вернётся к моменту до этого ответа.
+Nothing after it is lost.	После него ничего не теряется.
+Anything it sent to websites stays sent.	То, что он отправил на сайты, останется отправленным.
+Edit message	Изменить сообщение
+The chat goes back to it	Чат вернётся к нему
+Its messages go, the files come back	Сообщения уйдут, файлы вернутся
+Editing a message: the chat goes back to it	Правка сообщения: чат вернётся к нему
+Git	Git
+Commit all	Закоммитить всё
+Committing…	Коммичу…
+Pull	Pull
+Push	Push
+Pulling…	Забираю…
+Pushing…	Отправляю…
+Refresh	Обновить
+Last commits	Последние коммиты
+No changes	Изменений нет
+What changed	Что изменилось
+Start a repository here	Создать репозиторий здесь
+This folder isn't a git repository yet.	Эта папка ещё не репозиторий git.
+up to date	всё совпадает
+Changes, commit, pull and push in this chat's folder	Изменения, коммит, pull и push в папке этого чата
+Tasks	Задачи
+No tasks yet	Задач пока нет
+Time as HH:MM	Время в виде ЧЧ:ММ
+Look and feel	Внешний вид
+Fonts, spacing, chat background, quick replies	Шрифты, интервалы, фон чата, быстрые фразы
+Replies	Ответы
+Reply font	Шрифт ответов
+The look's own	Как в оформлении
+Look's own	Как в оформлении
+Sans	Без засечек
+Serif	С засечками
+Monospace	Моноширинный
+Mono	Моно
+Line spacing	Межстрочный интервал
+Tight	Плотный
+Loose	Свободный
+Space between messages	Расстояние между сообщениями
+Roomy	Просторно
+Chat background	Фон чата
+Pick a picture	Выбрать картинку
+Change the picture	Сменить картинку
+Shown behind the chat, covered so text stays readable	Лежит под чатом, притушена, чтобы текст читался
+Shown behind the chat, covered so text stays readable.	Лежит под чатом, притушена, чтобы текст читался.
+How much it's covered	Насколько притушить
+Remove the picture	Убрать картинку
+Picture	Картинка
+Pick	Выбрать
+Change	Сменить
+Remove	Убрать
+Quick replies	Быстрые фразы
+Above the input	Над полем ввода
+One tap sends a phrase you use often	Одно нажатие отправляет частую фразу
+One click sends a phrase you use often.	Один клик отправляет частую фразу.
+One per line	По одной в строке
+Explain simpler	Объясни проще
+Fix it	Исправь
+Share the look	Поделиться оформлением
+Copy theme	Скопировать тему
+Paste theme	Вставить тему
+Theme as text	Тема текстом
+Interface, colors, fonts and spacing as text to send	Оформление, цвета, шрифты и интервалы текстом, чтобы отправить
+Interface, colors, fonts and spacing, to send or to keep.	Оформление, цвета, шрифты и интервалы — отправить или сохранить.
+Apply a theme someone sent you	Применить тему, которую прислали
+Theme applied	Тема применена
+Theme copied	Тема скопирована
+The clipboard has no cl0udly theme	В буфере обмена нет темы cl0udly
+Paste	Вставить
+Reflect	Итоги
+Past week	Последняя неделя
+Past month	Последний месяц
+Past year	Последний год
+No chats in this time yet. Come back after a few.	За это время чатов ещё нет. Загляните, когда наберётся несколько.
+Your time with cl0udly	Ваше время с cl0udly
+Most active day	Самый активный день
+Peak hour	Пиковый час
+Days with cl0udly	Дней с cl0udly
+Longest streak	Самая длинная серия
+Chats per day	Чатов в день
+What about	О чём
+Folders	Папки
+cl0udly can put this into words: it starts a chat with these numbers and your chat names.	cl0udly может описать это словами: откроется чат с этими цифрами и названиями ваших чатов.
+Write my summary	Подвести итоги
+Starting…	Запускаю…
+Research	Исследования
+Talk	Разговоры
+Sunday	Воскресенье
+Monday	Понедельник
+Tuesday	Вторник
+Wednesday	Среда
+Thursday	Четверг
+Friday	Пятница
+Saturday	Суббота
+Layout	Раскладка
+Chat list	Список чатов
+Group chats	Группировать чаты
+By day	По дням
+By state	По состоянию
+By folder	По папкам
+No groups	Без групп
+Message field	Поле ввода
+Folder and branch above it	Папка и ветка над ним
+Hold the mic to dictate	Удерживать микрофон для диктовки
+Let go and the words go into the field	Отпустите — и текст встанет в поле
+Replies and search	Ответы и поиск
+Changed files under a reply	Изменённые файлы под ответом
+A Files button that lists and opens them	Кнопка «Файлы» со списком, каждый открывается
++ and − in changes	+ и − в изменениях
+Code text size	Размер текста кода
+Needs you	Ждут вас
+New replies	Новые ответы
+Other	Остальные
+Archived	Архив
+Tabs, how chats are grouped, the + menu, files under replies, the folder and branch, the mic and code. Each can be turned off.	Вкладки, группировка чатов, меню «+», файлы под ответами, папка и ветка, микрофон и код. Любое можно выключить.
+Tabs	Вкладки
+Tabs at the bottom of the sidebar	Вкладки внизу боковой панели
+Icons for the main screens; the rows on top stay	Значки главных экранов; строки сверху остаются
+The + menu	Меню «+»
+Short	Короткое
+Everything	Всё
+In Code; a click opens Git	В режиме Code; нажатие открывает Git
+Projects in search	Проекты в поиске
+In the sidebar	В боковой панели
+Your week, month or year with cl0udly	Ваша неделя, месяц или год с cl0udly
+Add files or photos	Добавить файлы или фото
+Add folder	Добавить папку
+Connectors (MCP)	Коннекторы (MCP)
+No skills yet	Навыков пока нет
+Nothing changed yet	Пока ничего не изменено
+Wrap long lines	Переносить длинные строки
+Yesterday	Вчера
+Earlier	Раньше
+Major bug fix: error 413 with Pollinations, copying Russian text on Wayland, Ctrl+, typing a comma	Большая починка: ошибка 413 с Pollinations, копирование русского текста в Wayland, запятая от Ctrl+,
+Reflect in the sidebar: your time with cl0udly over a week, a month or a year	Reflect в боковой панели: твоё время с cl0udly за неделю, месяц или год
+A right-click menu on messages and chats	Меню по правой кнопке на сообщениях и чатах
+Chats grouped by day, state or folder, a small + menu	Чаты по дням, состоянию или папкам, маленькое меню +
+A Files button under a reply; folder and branch above the input in code chats	Кнопка «Файлы» под ответом; папка и ветка над полем в чатах с кодом
+Hold the mic to dictate; code wrap, + and − in changes, text size	Удерживай микрофон, чтобы диктовать; перенос строк в коде, + и − в правках, размер текста
+Scheduled tasks, your own server, agent editing, profiles, integrations, plots	Задачи по расписанию, свой сервер, правка агентов, профили, интеграции, графики
+The new things are in Settings → Layout, each one can be turned off	Новое — в Настройки → Раскладка, любое можно выключить

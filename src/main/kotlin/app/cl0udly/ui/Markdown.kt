@@ -39,6 +39,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.cl0udly.Graph
 import app.cl0udly.ui.kit.Ic
 import app.cl0udly.ui.kit.Icon
 import app.cl0udly.ui.kit.Txt
@@ -169,7 +170,7 @@ private fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), andr
 fun Markdown(text: String, modifier: Modifier = Modifier) {
     val c = Oc.c
     val blocks = remember(text) { parse(text) }
-    val body = TextStyle(color = c.text, fontSize = M.body, lineHeight = M.bodyLine, fontFamily = Oc.reply)
+    val body = TextStyle(color = c.text, fontSize = M.body, lineHeight = M.bodyLine * Oc.lineK, fontFamily = Oc.reply)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(M.paragraphGap)) {
         blocks.forEach { b ->
             when (b) {
@@ -188,7 +189,7 @@ fun Markdown(text: String, modifier: Modifier = Modifier) {
                     Spacer(Modifier.width(12.dp))
                     MdText(inline(b.text), body.copy(color = c.textDim))
                 }
-                is Block.Code -> CodeBlock(b.lang, b.text)
+                is Block.Code -> if (b.lang.equals("plot", true)) PlotBlock(b.text) else CodeBlock(b.lang, b.text)
                 Block.Rule -> Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
             }
         }
@@ -228,11 +229,13 @@ fun CodeBlock(lang: String, code: String) {
             // numbers stay put while the code scrolls sideways
             if (lines > 1) Text(
                 (1..lines).joinToString("\n"), modifier = Modifier.padding(start = 12.dp, end = 12.dp),
-                style = TextStyle(color = c.textDim.copy(alpha = 0.45f), fontFamily = Oc.mono, fontSize = 13.sp, lineHeight = 21.sp, textAlign = androidx.compose.ui.text.style.TextAlign.End), softWrap = false,
+                style = TextStyle(color = c.textDim.copy(alpha = 0.45f), fontFamily = Oc.mono, fontSize = codeSp(13f), lineHeight = codeLh(), textAlign = androidx.compose.ui.text.style.TextAlign.End), softWrap = false,
             )
+            // Settings → Layout → Code: wrap long lines instead of scrolling sideways, and the text size
+            val wrap = Graph.prefs.wrapLines
             Text(
-                styled, modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = if (lines > 1) 0.dp else 14.dp, end = 14.dp),
-                style = TextStyle(color = c.text, fontFamily = Oc.mono, fontSize = 14.sp, lineHeight = 21.sp), softWrap = false,
+                styled, modifier = Modifier.weight(1f).then(if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState())).padding(start = if (lines > 1) 0.dp else 14.dp, end = 14.dp),
+                style = TextStyle(color = c.text, fontFamily = Oc.mono, fontSize = codeSp(14f), lineHeight = codeLh()), softWrap = wrap,
             )
         }
     }
@@ -246,6 +249,32 @@ private fun saveCode(code: String, lang: String) {
         .onSuccess { app.cl0udly.Graph.hub.toasts.tryEmit("Saved $name") }.onFailure { app.cl0udly.Graph.hub.toasts.tryEmit("Couldn't save the file") }
 }
 
+/** Ctrl+C in text and fields goes through [copyText] too, so Wayland apps get it (see there). */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@androidx.compose.runtime.Composable
+fun WaylandCopy(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val base = androidx.compose.ui.platform.LocalClipboard.current
+    if (System.getenv("WAYLAND_DISPLAY") == null) return content()
+    val clip = androidx.compose.runtime.remember(base) {
+        object : androidx.compose.ui.platform.Clipboard by base {
+            override suspend fun setClipEntry(clipEntry: androidx.compose.ui.platform.ClipEntry?) {
+                val t = (clipEntry?.nativeClipEntry as? java.awt.datatransfer.Transferable)
+                    ?.let { runCatching { it.getTransferData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String }.getOrNull() }
+                if (t != null) copyText(t) else base.setClipEntry(clipEntry)
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalClipboard provides clip, content = content)
+}
+
 fun copyText(s: String) {
     runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.setContents(java.awt.datatransfer.StringSelection(s), null) }
+    // under Xwayland, Wayland apps get AWT's text as empty utf-8 when it is not ASCII; wl-copy hands it over as is
+    if (System.getenv("WAYLAND_DISPLAY") != null) runCatching {
+        ProcessBuilder("wl-copy").redirectErrorStream(true).start().outputStream.use { it.write(s.toByteArray()) }
+    }
 }
+
+/** Code and diff text follows Settings → Layout → Code text size: [base] is its size at "Normal". */
+fun codeSp(base: Float) = (base + ((Graph.prefs.codeSize.toIntOrNull() ?: 12) - 12)).sp
+fun codeLh() = ((Graph.prefs.codeSize.toIntOrNull() ?: 12) * 21 / 12).sp

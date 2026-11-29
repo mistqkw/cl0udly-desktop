@@ -82,7 +82,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             finished.collect { id ->
                 val open = (app.cl0udly.ui.Nav.screen as? app.cl0udly.ui.Screen.Chat)?.id == id
                 if (!(open && Desktop.focused) && id !in doneUnseen) doneUnseen.add(id)
-                if (prefs.notifyDone && !Desktop.focused) Desktop.notify(all[id]?.displayTitle ?: "cl0udly", "The reply is ready")
+                // a Mega search pauses between steps (a hint, the report): only its end is worth a notification
+                val megaQuiet = MegaSearch.isMega(id) && (MegaSearch.quiet(id) || !prefs.megaNotify)
+                if (prefs.notifyDone && !Desktop.focused && !megaQuiet) Desktop.notify(all[id]?.displayTitle ?: "cl0udly", if (MegaSearch.isMega(id)) "Mega search is done" else "The reply is ready")
             }
         }
         // keep the computer awake while the agent works
@@ -110,7 +112,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             }
             chats.values.forEach { it.load() }
         }.onFailure { toasts.tryEmit(it.message ?: "Could not load sessions") }
-        if (!routed) routed = runCatching { FreeModels.routeThroughFix() }.isSuccess
+        if (!routed) routed = runCatching { FreeModels.routeThroughFix(); FreeModels.retire() }.isSuccess
+        // the agent learns the integration format before anyone asks it for a bot
+        Integrations.installSkill()
         loadModels()
         loaded = true
     }
@@ -164,7 +168,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 val was = statuses[id]
                 if (t == "idle") statuses.remove(id) else statuses[id] = t
                 if (t == "retry") retryNote[id] = st.str("message") ?: "Retrying…" else retryNote.remove(id)
-                if (t == "retry" && st.str("message")?.contains("Free usage", true) == true && prefs.providerId != FreeModels.POLLINATIONS_ID) fallToPollinations(id)
+                if (t == "retry" && st.str("message")?.contains("Free usage", true) == true) fallToFree(id)
                 if (t == "idle" && was != null) { reacted(id); finished.tryEmit(id) }
             }
             "session.idle" -> p.str("sessionID")?.let { id -> if (statuses.remove(id) != null) { reacted(id); finished.tryEmit(id); Sounds.play(Sounds.S.Done); Limits.checkSpending() } }
@@ -204,8 +208,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             app.cl0udly.ui.cloud.MascotSignals.outcome = app.cl0udly.ui.cloud.Outcome(ok = true, sessionId = id)
     }
 
-    /** Zen's free tier is capped: switch to Pollinations and send the last message again (like the phone). */
-    private fun fallToPollinations(id: String) {
+    /** Zen's free tier is capped: go on with a free model of another provider and send the last message again (like the phone). */
+    private fun fallToFree(id: String) {
         if (switching) return
         switching = true
         scope.launch {
@@ -214,9 +218,11 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 val last = c.messages.lastOrNull { it.info.isUser } ?: return@launch
                 val text = last.parts.filter { it.type == "text" && it.raw.str("synthetic") != "true" }.joinToString("\n") { it.text }
                 if (text.isBlank()) return@launch
+                // with no other free model the retry card stays and offers the ways out
+                val next = Limits.nextFree(avoid = prefs.providerId) ?: return@launch
                 runCatching { api.abort(id, all[id]?.directory) }
-                FreeModels.enablePollinations()
-                toasts.tryEmit("OpenCode Zen's free limit is used up — switched to GPT-OSS 20B on Pollinations")
+                prefs.providerId = next.provider.id; prefs.modelId = next.model.id; prefs.variant = ""
+                toasts.tryEmit("OpenCode Zen's free limit is used up — switched to ${next.label}")
                 runCatching { api.revert(id, all[id]?.directory, last.id) }
                 c.truncateFrom(last.id)
                 send(id, text)
@@ -231,13 +237,27 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     /** Starts a session in [directory] (chats folder or a project) and sends the first message. */
     suspend fun startAndSend(directory: String, text: String, files: List<String> = emptyList()): String? = try {
         java.io.File(directory).mkdirs()
+        if (!MegaSearch.ready(null)) throw MegaSearch.Cancelled()
         val s = api.createSession(directory)
         all[s.id] = s
         send(s.id, text, files)
         s.id
-    } catch (e: Exception) { toasts.tryEmit(e.message ?: "Could not start a chat"); null }
+    } catch (e: MegaSearch.Cancelled) { null } catch (e: Exception) { toasts.tryEmit(e.message ?: "Could not start a chat"); null }
 
-    suspend fun send(id: String, text: String, files: List<String> = emptyList()) {
+    /** Ids whose Mega search rules are already on the server, by what they were made from. */
+    private val megaRuled = HashMap<String, String>()
+
+    /** [internal]: a message the app sends itself during a Mega search (a hint from a card, "write the report"). */
+    suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false) {
+        // a new message makes an undo final (OpenCode drops the reverted messages then)
+        Rewind.undone.remove(id)
+        // a Mega search: the risk notice on the first one, its instructions and web rules on every message
+        val mega = try { MegaSearch.prepare(id, text, internal) } catch (e: MegaSearch.Cancelled) { return }
+        if (mega != null && megaRuled[id] != MegaSearch.ruleKey(id)) runCatching {
+            api.setSessionPermission(id, all[id]?.directory, kotlinx.serialization.json.JsonArray(mega.rules))
+            megaRuled[id] = MegaSearch.ruleKey(id)
+        }
+        val text = mega?.text ?: text
         Sounds.play(Sounds.S.Send)
         Helpers.pull()
         val c = chat(id)
@@ -269,9 +289,14 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 listOfNotNull(
                     prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" },
                     Memory.systemBlock(id),
+                    mega?.system,
+                    Plot.INSTRUCTION,
                 ).joinToString("\n\n").ifBlank { null }
             }
-            api.promptAsync(id, all[id]?.directory, parts, prefs.providerId, prefs.modelId, prefs.agent, prefs.variant.ifBlank { null }, system)
+            api.promptAsync(
+                id, all[id]?.directory, parts, mega?.provider ?: prefs.providerId, mega?.model ?: prefs.modelId, prefs.agent,
+                if (mega?.model != null) null else prefs.variant.ifBlank { null }, system,
+            )
             pick?.let { prefs.useModel(it.key) }
         } catch (e: Exception) {
             c.dropLocal(local); statuses.remove(id)
@@ -279,8 +304,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         }
     }
 
-    fun fork(id: String) = scope.launch {
-        runCatching { val s = api.forkSession(id, all[id]?.directory, null); all[s.id] = s; app.cl0udly.ui.Nav.go(app.cl0udly.ui.Screen.Chat(s.id)) }
+    /** A copy of the chat; with [before], only the messages before that one. */
+    fun fork(id: String, before: String? = null) = scope.launch {
+        runCatching { val s = api.forkSession(id, all[id]?.directory, before); all[s.id] = s; app.cl0udly.ui.Nav.go(app.cl0udly.ui.Screen.Chat(s.id)) }
             .onFailure { toasts.tryEmit(it.message ?: "Could not fork") }
     }
 
@@ -332,6 +358,34 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             runCatching { api.deleteSession(id, s.directory); chats.remove(id) }
                 .onFailure { all[id] = s; toasts.tryEmit(it.message ?: "Could not delete") }
         }
+    }
+
+    /** Your earlier message with new text: the chat goes back to it (files too) and the agent answers again. */
+    fun edit(id: String, m: ChatMessage, text: String) = scope.launch {
+        runCatching {
+            val dir = all[id]?.directory
+            runCatching { api.abort(id, dir) }
+            api.revert(id, dir, m.id)
+            chat(id).truncateFrom(m.id)
+            send(id, text)
+        }.onFailure { toasts.tryEmit(it.message ?: "Could not edit") }
+    }
+
+    /** Undoes the agent's work from [m] on: those messages go and the files it changed come back as they were. */
+    fun undoFrom(id: String, m: ChatMessage) = scope.launch {
+        runCatching {
+            val dir = all[id]?.directory
+            runCatching { api.abort(id, dir) }
+            api.revert(id, dir, m.id)
+            chat(id).truncateFrom(m.id)
+            Rewind.undone[id] = true
+        }.onFailure { toasts.tryEmit(it.message ?: "Could not undo") }
+    }
+
+    /** Brings back what undoFrom took away; possible until the next message is sent. */
+    fun restoreUndone(id: String) = scope.launch {
+        runCatching { api.unrevert(id, all[id]?.directory); Rewind.undone.remove(id); chat(id).load() }
+            .onFailure { toasts.tryEmit(it.message ?: "Could not restore") }
     }
 
     /** Sends your last message again in place of the failed reply. */

@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -146,7 +147,9 @@ fun HelperClouds(sessionId: String) {
     val busy = runs.filter { it.status == "working" || it.status == "asking" }.map { it.agent }.toSet()
     val team = app.cl0udly.data.Helpers.chosen().filter { app.cl0udly.data.Helpers.nameOf(it) !in busy }
     if (runs.isEmpty() && team.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp, start = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+    // the chat used to show through the clouds and mix with their names: a soft fade behind the row, no edge
+    val bg = Oc.c.bg
+    Row(Modifier.fillMaxWidth().drawBehind { drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.85f), 1f to bg.copy(alpha = 0.92f))) }.padding(bottom = 8.dp, start = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
         runs.takeLast(8).forEach { r -> key(r.callId) { HelperCloud(sessionId, r, variantOf(runs, r)) } }
         team.forEach { p -> key("team-" + p.key) { TeamCloud(p) } }
     }
@@ -344,7 +347,7 @@ fun TaskPermissionPanel(r: PermissionReq) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button("Allow once") { Graph.hub.replyPermission(r, "once") }
             if (pick != null) Button("Always allow this model", primary = false) {
-                scope.launch { Helpers.alwaysAllow(agent); Graph.hub.replyPermission(r, "once") }
+                Graph.scope.launch { Helpers.alwaysAllow(agent); Graph.hub.replyPermission(r, "once") }
             }
             Spacer(Modifier.weight(1f))
             Button("Deny", primary = false) { Graph.hub.replyPermission(r, "reject") }

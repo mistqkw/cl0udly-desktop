@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.res.loadImageBitmap
@@ -122,15 +124,23 @@ fun main() {
                 })
             }
             OcTheme {
+                app.cl0udly.ui.WaylandCopy {
                 Box(
                     Modifier.fillMaxSize().background(Oc.c.bg)
                         .onPointerEvent(PointerEventType.Move) { Pointer.pos = it.changes.firstOrNull()?.position }
                         .onPointerEvent(PointerEventType.Exit) { Pointer.pos = null },
                 ) {
-                    Shell(onClose = ::close)
+                    // the first Mega search shakes the window once before the risk notice
+                    val shakeX = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(app.cl0udly.data.MegaSearch.shake) {
+                        if (app.cl0udly.data.MegaSearch.shake == 0) return@LaunchedEffect
+                        for (x in listOf(10f, -8f, 6f, -4f, 2f, 0f)) shakeX.animateTo(x, androidx.compose.animation.core.tween(40))
+                    }
+                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = shakeX.value * density }) { Shell(onClose = ::close) }
                     SearchOverlay()
                     QuickEntry()
                     SettingsDialog()
+                    app.cl0udly.ui.mega.MegaConsentDialog()
                     PickerDialog()
                     LightboxHost()
                     app.cl0udly.ui.FileViewerHost()
@@ -138,15 +148,18 @@ fun main() {
                     Intro()
                     app.cl0udly.ui.WhatsNewHost()
                     app.cl0udly.ui.TimelineHost()
+                    app.cl0udly.ui.GitHost()
                     app.cl0udly.ui.cloud.TalkHost()
                 }
+            }
             }
         }
     }
 }
 
 private fun shortcut(e: KeyEvent): Boolean {
-    if (e.type != KeyEventType.KeyDown) return false
+    // Ctrl+, opens settings; the "," it also types must not land in the message field
+    if (e.type != KeyEventType.KeyDown) return e.isCtrlPressed && !e.isAltPressed && (e.key == Key.Comma || e.utf16CodePoint == ','.code)
     val p = Graph.prefs
     if (e.isCtrlPressed && e.isShiftPressed) when (e.key) {
         Key.Spacebar -> { Nav.quick = !Nav.quick; return true }
@@ -154,6 +167,7 @@ private fun shortcut(e: KeyEvent): Boolean {
         Key.D -> { Nav.toggle("diff"); return true }
         Key.E -> { Nav.toggle("files"); return true }
         Key.O -> { Pickers.openFile(); return true }
+        Key.L -> return app.cl0udly.ui.MessageMenu.attachSelection()
         else -> {}
     } else if (e.isCtrlPressed && !e.isAltPressed) when (e.key) {
         Key.N -> { Nav.go(Screen.Home); return true }

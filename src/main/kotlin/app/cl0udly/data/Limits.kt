@@ -9,17 +9,17 @@ import app.cl0udly.Graph
  */
 object Limits {
     private val re = Regex(
-        "rate.?limit|quota|too many requests|\\b429\\b|insufficient|credit|free (tier|usage|plan)|usage limit|limit (reached|exceeded)|exceeded.*limit|daily limit",
+        "rate.?limit|quota|too many requests|\\b429\\b|insufficient|credit|free (tier|usage|plan)|usage limit|limit (reached|exceeded)|exceeded.*limit|daily limit|payload.too.large|prompt too long",
         RegexOption.IGNORE_CASE,
     )
 
     /** Whether an error is about a used-up allowance rather than something broken. */
     fun isLimit(name: String?, message: String): Boolean = re.containsMatchIn(message) || name?.contains("RateLimit", true) == true
 
-    /** Another free model to go on with, never the current one; the same provider first. */
-    fun nextFree(): Pick? {
+    /** Another free model to go on with, never the current one; the same provider first; [avoid] skips a provider whose allowance is gone. */
+    fun nextFree(avoid: String? = null): Pick? {
         val p = Graph.prefs
-        return Graph.hub.picks.filter { !(it.provider.id == p.providerId && it.model.id == p.modelId) && Helpers.cost(it) == "free" }
+        return Graph.hub.picks.filter { it.provider.id != avoid && it.provider.id != FreeModels.POLLINATIONS_ID && !(it.provider.id == p.providerId && it.model.id == p.modelId) && Helpers.cost(it) == "free" }
             .sortedByDescending { it.provider.id == p.providerId }.firstOrNull()
     }
 

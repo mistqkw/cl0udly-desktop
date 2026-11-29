@@ -196,7 +196,7 @@ fun SearchOverlay() {
         var sel by remember { mutableIntStateOf(0) }
         val focus = remember { FocusRequester() }
         var tab by remember { mutableStateOf("all") }
-        val all = Graph.hub.sessions.filter { s -> when (tab) { "chats" -> Graph.hub.isChat(s); "code" -> !Graph.hub.isChat(s); else -> true } }
+        val all = if (tab == "archived") Graph.hub.archived else Graph.hub.sessions.filter { s -> when (tab) { "chats" -> Graph.hub.isChat(s); "code" -> !Graph.hub.isChat(s); else -> true } }
         val dirs = (Graph.prefs.projectList + Graph.hub.sessions.filter { !Graph.hub.isChat(it) }.map { it.directory }).distinct()
             .filter { q.isBlank() || it.contains(q, true) }
         val found = remember(q, all, tab) {
@@ -244,7 +244,7 @@ fun SearchOverlay() {
                 })
             }
             Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("all" to "All", "chats" to "Chats", "code" to "Code", "projects" to "Projects").forEach { (id, l) ->
+                (listOf("all" to "All", "chats" to "Chats", "code" to "Code") + (if (Graph.prefs.searchProjects) listOf("projects" to "Projects") else emptyList()) + listOf("archived" to "Archived")).forEach { (id, l) ->
                     Box(Modifier.hoverTap(Oc.round(8.dp), tab == id) { tab = id; sel = 0 }.padding(horizontal = 11.dp, vertical = 5.dp)) {
                         Txt(l, size = 13.sp, color = if (tab == id) c.text else c.textDim)
                     }
@@ -273,6 +273,8 @@ fun SearchOverlay() {
                         Spacer(Modifier.width(12.dp))
                         androidx.compose.material3.Text(marked(s.displayTitle, q.trim(), c.accent), color = c.text, fontSize = 15.sp, maxLines = 1, fontFamily = Oc.body, modifier = Modifier.weight(1f))
                         Txt(ago(s.time.updated), size = 13.sp, color = c.textDim)
+                        // a reply you haven't opened yet: a dot, as in the sidebar
+                        if (s.id in Graph.hub.doneUnseen) { Spacer(Modifier.width(10.dp)); Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.link)) }
                     }
                 }
                 if (hits.isNotEmpty()) {

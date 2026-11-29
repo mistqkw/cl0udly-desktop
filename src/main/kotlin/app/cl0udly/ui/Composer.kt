@@ -2,6 +2,8 @@ package app.cl0udly.ui
 
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import app.cl0udly.data.Helpers
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -20,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -162,12 +165,17 @@ fun Composer(
         runCatching { focus.requestFocus() }
     }
     fun send() {
-        val t = value.text.trim()
+        val t = Draft.withQuotes(value.text.trim())
         val files = Draft.files.toList()
         if (t.isEmpty() && files.isEmpty()) return
-        onSend(t, files); value = TextFieldValue(""); Draft.files.clear()
+        onSend(t, files); value = TextFieldValue(""); Draft.files.clear(); Draft.quotes.clear()
     }
     fun attach(paths: List<String>) { Draft.add(paths); runCatching { focus.requestFocus() } }
+    LaunchedEffect(Draft.setText) {
+        val t = Draft.setText ?: return@LaunchedEffect
+        Draft.setText = null
+        value = TextFieldValue(t, TextRange(t.length)); runCatching { focus.requestFocus() }
+    }
 
     // dictation: the mic listens, stopping it puts the recognized text at the cursor
     val voice = app.cl0udly.data.Voice
@@ -230,6 +238,8 @@ fun Composer(
     // the mic stays put: you can add a few words by voice to what's already typed
     val micShown = true
     Column(modifier) {
+        // folder · branch in Code (Settings → Layout); a click opens Git
+        if (Graph.prefs.composerChips && directory != null && directory != app.cl0udly.data.CHAT_DIR) ComposerChips(directory, sessionId, folder = !big)
         // "/" and "@" suggestions sit right above the field
         Box(Modifier.fillMaxWidth()) {
             Pop(suggestions.isNotEmpty() && focused, { value = TextFieldValue(value.text + " ", TextRange(value.text.length + 1)) }, Side.Above, width = 420.dp, focusable = false) {
@@ -249,12 +259,13 @@ fun Composer(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlusMenu(::insert, ::attach)
                     Spacer(Modifier.weight(1f))
-                    MicSlot(micShown) { MicButton(voice.state, ::toggleVoice); Spacer(Modifier.width(6.dp)) }
-                    SendButton(busy, value.text.isNotBlank() || Draft.files.isNotEmpty(), ::send, onStop, listening, ::voiceSend)
+                    MicSlot(micShown) { MicButton(voice.state, ::toggleVoice, { voice.start { Graph.hub.toasts.tryEmit(it) } }, { voice.stop({ said(it, false) }, { Graph.hub.toasts.tryEmit(it) }) }); Spacer(Modifier.width(6.dp)) }
+                    SendButton(busy, value.text.isNotBlank() || Draft.files.isNotEmpty() || Draft.quotes.isNotEmpty(), ::send, onStop, listening, ::voiceSend)
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().clip(shape).background(if (floating) c.surface.copy(alpha = 0.88f) else c.surface).border(1.dp, border, shape).animateContentSize(tween(130))) {
+            Column(Modifier.fillMaxWidth().clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).animateContentSize(tween(130))) {
+            if (Draft.quotes.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { QuoteRow() }
             if (Draft.files.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { AttachRow() }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = M.composerHeight).padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
@@ -264,8 +275,8 @@ fun Composer(
                 Spacer(Modifier.width(8.dp))
                 field(Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
-                SendButton(busy, value.text.isNotBlank() || Draft.files.isNotEmpty(), ::send, onStop, listening, ::voiceSend)
-                MicSlot(micShown) { Spacer(Modifier.width(6.dp)); MicButton(voice.state, ::toggleVoice) }
+                SendButton(busy, value.text.isNotBlank() || Draft.files.isNotEmpty() || Draft.quotes.isNotEmpty(), ::send, onStop, listening, ::voiceSend)
+                MicSlot(micShown) { Spacer(Modifier.width(6.dp)); MicButton(voice.state, ::toggleVoice, { voice.start { Graph.hub.toasts.tryEmit(it) } }, { voice.stop({ said(it, false) }, { Graph.hub.toasts.tryEmit(it) }) }) }
             }
             }
         }
@@ -326,16 +337,34 @@ private fun androidx.compose.foundation.layout.RowScope.MicSlot(shown: Boolean, 
     ) { Row(verticalAlignment = Alignment.CenterVertically) { content() } }
 }
 
-/** The microphone: tap to talk, tap again to put the words in the field (Ctrl+Shift+M). */
+/**
+ * The microphone: click to talk, click again to put the words in the field (Ctrl+Shift+M). With "Hold the
+ * mic" on (Settings → Layout) holding it records and letting go puts the words in.
+ */
 @Composable
-private fun MicButton(state: app.cl0udly.data.Voice.State, onClick: () -> Unit) {
+private fun MicButton(state: app.cl0udly.data.Voice.State, onClick: () -> Unit, holdStart: () -> Unit, holdEnd: () -> Unit) {
     val c = Oc.c
     val on = state != app.cl0udly.data.Voice.State.Idle
     // Claude's blue while it listens, whatever the theme's accent is
     val blue = Color(0xFF5B9CF6)
     val bg by animateColorAsState(if (on) blue.copy(alpha = 0.18f) else Color.Transparent, tween(120), label = "micBg")
     val tint by animateColorAsState(if (on) blue else c.textDim, tween(120), label = "mic")
-    Box(Modifier.size(34.dp).clip(Oc.round(9.dp)).background(bg).hoverTap(Oc.round(9.dp), onClick = onClick), contentAlignment = Alignment.Center) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val hold = Graph.prefs.micHold
+    var held by remember { mutableStateOf(false) }
+    Box(
+        Modifier.size(34.dp).clip(Oc.round(9.dp)).background(bg).hoverTap(Oc.round(9.dp)) {}
+            .pointerInput(hold) {
+                detectTapGestures(onPress = {
+                    held = false
+                    val timer = scope.launch { delay(350); if (hold && state == app.cl0udly.data.Voice.State.Idle) { held = true; holdStart() } }
+                    tryAwaitRelease()
+                    timer.cancel()
+                    if (held) holdEnd() else onClick()
+                })
+            },
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(Ic.Mic, 19.dp, tint)
     }
 }
@@ -371,7 +400,25 @@ private fun PlusMenu(insert: (String) -> Unit, attach: (List<String>) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(Ic.Plus, { open = true }, tint = Oc.c.textDim, selected = open)
-        Pop(open, { open = false }, Side.Above, minWidth = 250.dp) {
+        // Settings → Layout: the short menu (files, skills, connectors, the rest under More) or the full one
+        if (Graph.prefs.plusStyle == "popover") Pop(open, { open = false }, Side.Above, minWidth = 250.dp) {
+            PopItem("Add files or photos", Ic.File, hint = "Ctrl+U") { open = false; Pickers.files { attach(it) } }
+            PopItem("Add folder", Ic.Folder) { open = false; Pickers.folder("Add a folder") { attach(listOf(it)) } }
+            PopDivider()
+            PopItem("Skills", Ic.Bulb, submenu = { close ->
+                val skills = hub.skills
+                if (skills.isEmpty()) PopItem("No skills yet", enabled = false)
+                skills.take(20).forEach { s -> PopItem(s.name, sub = s.description?.take(80)) { close(); open = false; insert("/${s.name} ") } }
+            })
+            PopItem("Connectors (MCP)", Ic.Box) { open = false; Nav.settings = "capabilities" }
+            PopItem("More", Ic.More, submenu = { close ->
+                PopItem("Slash commands", Ic.Slash) { close(); open = false; insert("/") }
+                PopItem("Agent: " + Graph.prefs.agent.replaceFirstChar { it.uppercase() }, Ic.Layers, submenu = { close2 ->
+                    hub.agents.forEach { a -> PopItem(a.replaceFirstChar { it.uppercase() }, checked = Graph.prefs.agent == a) { Graph.prefs.agent = a; close2(); close(); open = false } }
+                })
+                PopItem("Sub-agents", Ic.Layers, value = Helpers.chosen().size.let { if (it == 0) "Off" else "$it on" }, submenu = { close2 -> SubAgentsMenu { close2(); close(); open = false } })
+            })
+        } else Pop(open, { open = false }, Side.Above, minWidth = 250.dp) {
             PopItem("Add files or photos", Ic.File, hint = "Ctrl+U") { open = false; Pickers.files { attach(it) } }
             PopItem("Add folder", Ic.Folder) { open = false; Pickers.folder("Add a folder") { attach(listOf(it)) } }
             PopItem("Slash commands", Ic.Slash) { open = false; insert("/") }
@@ -404,15 +451,18 @@ fun ModelPicker() {
     val pick = hub.pick
     val visible = hub.picks.filter { it.key !in prefs.hiddenModelSet }
     val top = (prefs.recentModelList.mapNotNull { k -> visible.firstOrNull { it.key == k } } + listOfNotNull(pick) + visible).distinct().take(4)
+    val mega = prefs.megaEnabled && prefs.megaArmed
     fun choose(p: Pick) {
+        prefs.megaArmed = false
         prefs.providerId = p.provider.id; prefs.modelId = p.model.id
         if (prefs.variant !in p.model.variantNames) prefs.variant = ""
         prefs.useModel(p.key); open = false
     }
     Box {
         Row(Modifier.hoverTap(Oc.round(8.dp), open) { open = true }.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(pick?.label ?: "Pick a model", size = 15.sp, maxLines = 1, modifier = Modifier.widthIn(max = 260.dp))
-            if (prefs.variant.isNotBlank()) Txt("  " + prefs.variant.replaceFirstChar { it.uppercase() }, size = 15.sp, color = c.textDim)
+            Txt(if (mega) "Mega search" else pick?.label ?: "Pick a model", size = 15.sp, maxLines = 1, modifier = Modifier.widthIn(max = 260.dp))
+            if (mega) Txt("  beta", size = 15.sp, color = c.textDim)
+            else if (prefs.variant.isNotBlank()) Txt("  " + prefs.variant.replaceFirstChar { it.uppercase() }, size = 15.sp, color = c.textDim)
         }
         Pop(open, { open = false }, Side.Above, width = 340.dp, onKey = { e ->
             if (e.type == KeyEventType.KeyDown) {
@@ -421,9 +471,22 @@ fun ModelPicker() {
             } else false
         }) {
             top.forEachIndexed { i, p ->
-                PopItem(p.label, sub = p.provider.name + (if (p.model.id.endsWith("-free")) " · free" else ""), hint = "${i + 1}", checked = p == pick) { choose(p) }
+                PopItem(p.label, sub = p.provider.name + (if (p.model.id.endsWith("-free")) " · free" else ""), hint = "${i + 1}", checked = !mega && p == pick) { choose(p) }
             }
             if (top.isEmpty()) PopItem("No models yet", sub = "Add a provider in Settings → Models", enabled = false)
+            // saved setups: one click switches model, agent and permission mode together
+            app.cl0udly.data.Profiles.all().takeIf { it.isNotEmpty() }?.let { list ->
+                PopDivider()
+                list.forEach { pr ->
+                    PopItem(pr.name, sub = "Profile: " + listOf(pr.agent, pr.perm).filter { it.isNotBlank() }.joinToString(", "), checked = !mega && app.cl0udly.data.Profiles.isCurrent(pr)) {
+                        prefs.megaArmed = false; app.cl0udly.data.Profiles.apply(pr); open = false
+                    }
+                }
+            }
+            if (prefs.megaEnabled) {
+                PopDivider()
+                PopItem("Mega search  beta", sub = "Searches the web for a long time, up to your limits", checked = mega) { prefs.megaArmed = true; open = false }
+            }
             PopDivider()
             val variants = pick?.model?.variantNames.orEmpty()
             PopItem("More models", submenu = { close ->
@@ -502,6 +565,13 @@ object ComposerPrefill { var text by mutableStateOf<String?>(null) }
 object Draft {
     val files = androidx.compose.runtime.mutableStateListOf<String>()
     fun add(paths: List<String>) { paths.filter { it !in files }.forEach { files.add(it) } }
+    /** Text picked out of the chat ("Attach selection as context"): sent as quotes before your message. */
+    val quotes = androidx.compose.runtime.mutableStateListOf<String>()
+    /** Text to put in the input (editing a sent message); the input takes it and clears this. */
+    var setText by androidx.compose.runtime.mutableStateOf<String?>(null)
+    fun quote(s: String) { if (s !in quotes) quotes.add(s) }
+    fun withQuotes(text: String): String =
+        if (quotes.isEmpty()) text else (quotes.joinToString("\n\n") { q -> q.lines().joinToString("\n") { "> $it" } } + "\n\n" + text).trim()
 }
 
 /** Files dropped on this area join the next message. */
@@ -516,6 +586,24 @@ fun Modifier.fileDrop(): Modifier = this.then(
         }
     }),
 )
+
+/** Quotes from the chat above the field: a line on the left, two lines of the text, × removes one. */
+@Composable
+private fun QuoteRow() {
+    val c = Oc.c
+    Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        Draft.quotes.toList().forEach { q ->
+            key(q) {
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(2.dp).fillMaxHeight().clip(Oc.pill).background(c.accent.copy(alpha = 0.7f)))
+                    Spacer(Modifier.width(10.dp))
+                    Txt(q, size = 13.sp, color = c.textDim, maxLines = 2, raw = true, modifier = Modifier.weight(1f))
+                    Box(Modifier.size(22.dp).hoverTap(Oc.pill) { Draft.quotes.remove(q) }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 11.dp, c.textDim) }
+                }
+            }
+        }
+    }
+}
 
 /** The files above the field: pictures as small previews, the rest as a name with an icon; × removes one. */
 @Composable
@@ -588,3 +676,25 @@ private fun SubAgentsMenu(done: () -> Unit) {
     PopItem("Names, roles and settings…", Ic.Settings) { done(); Nav.settings = "helpers" }
 }
 
+
+/** Above the input in Code: the folder and, in a git repo, its branch. A click opens the Git panel. */
+@Composable
+private fun ComposerChips(dir: String, sessionId: String?, folder: Boolean) {
+    val c = Oc.c
+    val branch by androidx.compose.runtime.produceState<String?>(null, dir) {
+        value = runCatching { app.cl0udly.data.Git.status(dir).takeIf { it.repo }?.branch }.getOrNull()
+    }
+    fun open() { if (sessionId != null) GitUi.id = sessionId else GitUi.dir = dir }
+    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        // on the home screen the folder already has its switcher under the field: only the branch here
+        listOfNotNull((Ic.Folder to java.io.File(dir).name.ifBlank { dir }).takeIf { folder }, branch?.let { Ic.Fork to it }).forEach { (ic, t) ->
+            Row(
+                Modifier.clip(Oc.pill).border(1.dp, c.border, Oc.pill).hoverTap(Oc.pill) { open() }.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(ic, 14.dp, c.textDim); Spacer(Modifier.width(7.dp))
+                Txt(t, size = 13.sp, maxLines = 1, raw = true)
+            }
+        }
+    }
+}

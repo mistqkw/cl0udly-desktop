@@ -19,7 +19,8 @@ import java.util.concurrent.Executors
  * itself and brings its own here, since OpenCode 1.x has no import over HTTP.
  *  - GET  /sync/info    this computer's name and its chats folder;
  *  - POST /sync/import  one chat as `opencode export` JSON, imported into our chats (new messages are added);
- *  - POST /sync/memory  the phone's memory as a zip: merged into ours, and ours goes back the same way.
+ *  - POST /sync/memory  the phone's memory as a zip, merged with ours against the last sync (so edits and
+ *                       removals on one side win), and the result goes back for the phone to take as is.
  */
 object SyncServer {
     private var server: HttpServer? = null
@@ -64,9 +65,11 @@ object SyncServer {
                 val tmp = File.createTempFile("cl0udly-mem", "").apply { delete(); mkdirs() }
                 try {
                     MemoryIO.unzip(ex.requestBody, tmp)
-                    MemoryIO.import(tmp, Paths.memory)
+                    MemoryIO.mergeSync(tmp, Paths.memory, File(Paths.data, "memory-sync.json"))
                 } finally { tmp.deleteRecursively() }
                 ex.responseHeaders.add("Content-Type", "application/zip")
+                // the phone takes this set as it is, so a shelf removed here stays removed there
+                ex.responseHeaders.add("X-Memory-Exact", "1")
                 ex.sendResponseHeaders(200, 0)
                 ex.responseBody.use { MemoryIO.zip(Paths.memory, it) }
             }

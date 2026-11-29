@@ -183,11 +183,11 @@ fun PopItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (ic != null) { Icon(ic, 16.dp, if (danger) c.danger else c.textDim); Spacer(Modifier.width(11.dp)) }
-            Column(Modifier.weight(1f, fill = false).widthIn(min = 120.dp)) {
+            // the label takes all the room the hint leaves, so long ones are not cut at half the menu
+            Column(Modifier.weight(1f).widthIn(min = 120.dp)) {
                 Txt(label, size = 14.sp, color = col, maxLines = 1)
                 if (sub != null) Txt(sub, size = 12.sp, color = c.textDim, maxLines = 2, lineHeight = 16.sp)
             }
-            Spacer(Modifier.weight(1f))
             if (value != null) { Spacer(Modifier.width(16.dp)); Txt(value, size = 13.sp, color = c.textDim, maxLines = 1) }
             if (hint != null) { Spacer(Modifier.width(16.dp)); Txt(hint, size = 12.sp, color = c.textDim, family = Oc.mono) }
             if (checked) { Spacer(Modifier.width(12.dp)); Icon(Ic.Check, 15.dp, c.link) }

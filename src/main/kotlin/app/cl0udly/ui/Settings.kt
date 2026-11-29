@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,11 +71,15 @@ private val SECTIONS = listOf(
     Sec("memory", Ic.Bulb, "Memory", "remember notes forget facts"),
     Sec("helpers", Ic.Fork, "Helpers", "subagents other models parallel tokens brief check verify style"),
     Sec("usage", Ic.Gauge, "Usage", "limits spending cost tokens 5 hours week month go"),
-    Sec("appearance", Ic.Palette, "Appearance", "look theme dark light color text size width motion animation font"),
+    Sec("appearance", Ic.Palette, "Appearance", "look theme dark light color text size width motion animation font amoled black accent reply line spacing density compact background wallpaper picture quick replies phrases share export import"),
     Sec("instructions", Ic.Edit, "Your cl0udly", "instructions agents.md memory rules prompt"),
-    Sec("capabilities", Ic.Layers, "Capabilities", "skills commands mcp connectors tools agents"),
+    Sec("capabilities", Ic.Layers, "Capabilities", "skills commands mcp connectors tools agents new agent temperature prompt profiles"),
+    Sec("layout", Ic.Sidebar, "Layout", "tabs groups group by day state folder plus menu files under reply folder branch hold mic dictate wrap diff signs code size reflect"),
+    Sec("scheduled", Ic.Bell, "Scheduled", "schedule cron timer daily weekly morning task automation"),
+    Sec("integrations", Ic.Share, "Integrations", "bots telegram discord bridge webhook integration"),
+    Sec("mega", Ic.Globe, "Mega search", "mega search beta web sites internet research planet limits"),
     Sec("notifications", Ic.Bell, "Notifications", "notify desktop done permission errors"),
-    Sec("models", Ic.Box, "Models", "providers api key connect models hide show"),
+    Sec("models", Ic.Box, "Models", "providers api key connect models hide show own server custom ollama vllm lm studio llama local pollinations"),
     Sec("code", Ic.Code, "Code", "transcript permissions auto browser links terminal shell remote control phone"),
     Sec("server", Ic.Server, "Server", "opencode serve address remote another computer log restart"),
     Sec("shortcuts", Ic.Key, "Shortcuts", "keyboard hotkeys keys"),
@@ -102,7 +107,8 @@ fun SettingsDialog() {
                     Field(q, { q = it }, "Search settings", Modifier.weight(1f), size = 14)
                 }
                 Spacer(Modifier.height(10.dp))
-                val shown = SECTIONS.filter { q.isBlank() || it.title.contains(q, true) || it.words.contains(q, true) }
+                val words = q.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+                val shown = SECTIONS.filter { sec -> words.all { w -> sec.title.contains(w, true) || sec.words.contains(w, true) } }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     shown.forEach { sec ->
                         Row(
@@ -130,6 +136,10 @@ fun SettingsDialog() {
                                 "appearance" -> Appearance()
                                 "instructions" -> Instructions()
                                 "capabilities" -> Capabilities()
+                                "mega" -> app.cl0udly.ui.mega.MegaSettingsPage()
+                                "integrations" -> IntegrationsPage()
+                                "scheduled" -> ScheduledPage()
+                                "layout" -> LayoutPage()
                                 "notifications" -> Notifications()
                                 "models" -> Models()
                                 "code" -> CodeSettings()
@@ -270,11 +280,70 @@ private fun Appearance() {
         Looks.all.forEach { l -> LookCard(l, prefs.edition == l.id) { prefs.edition = l.id } }
     }
     Spacer(Modifier.height(28.dp))
+    Group("Color mode") { ColorModeCards() }
+    Group {
+        SettingRow("AMOLED black", "Pure black in the dark theme, for OLED screens.") { Toggle(prefs.amoled) { prefs.amoled = it } }
+        SettingRow("Accent color", "Send button, links, toggles and highlights.", last = true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                app.cl0udly.ui.theme.ACCENTS.forEach { (hex, _) ->
+                    val col = hex.removePrefix("#").toLongOrNull(16)?.let { androidx.compose.ui.graphics.Color(0xFF000000 or it) }
+                    val on = prefs.accentColor == hex
+                    Box(
+                        Modifier.size(24.dp).clip(CircleShape).then(if (on) Modifier.border(2.dp, Oc.c.text, CircleShape) else Modifier)
+                            .hoverTap(CircleShape) { prefs.accentColor = hex }.padding(if (on) 4.dp else 2.dp).clip(CircleShape)
+                            .background(col ?: Oc.c.textDim),
+                    )
+                }
+            }
+        }
+    }
+    Group("Replies") {
+        SettingRow("Reply font") { Segmented(listOf("" to "Look's own", "sans" to "Sans", "serif" to "Serif", "mono" to "Mono"), prefs.replyFont) { prefs.replyFont = it } }
+        SettingRow("Line spacing") { Segmented(listOf("tight" to "Tight", "" to "Normal", "loose" to "Loose"), prefs.lineSpacing) { prefs.lineSpacing = it } }
+        SettingRow("Space between messages", last = true) { Segmented(listOf("compact" to "Compact", "" to "Normal", "roomy" to "Roomy"), prefs.chatDensity) { prefs.chatDensity = it } }
+    }
+    Group("Chat background") {
+        SettingRow("Picture", if (prefs.chatBackground.isBlank()) "Shown behind the chat, covered so text stays readable." else java.io.File(prefs.chatBackground).name, last = prefs.chatBackground.isBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(if (prefs.chatBackground.isBlank()) "Pick" else "Change", primary = false) {
+                    val d = java.awt.FileDialog(null as java.awt.Frame?, "Chat background", java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> n.lowercase().substringAfterLast('.') in setOf("png", "jpg", "jpeg", "webp") }; isVisible = true }
+                    val name = d.file
+                    if (name != null) runCatching {
+                        // a copy of our own: the original may move or go later
+                        val f = java.io.File(app.cl0udly.data.Paths.data, "chat_bg_${System.currentTimeMillis()}." + name.substringAfterLast('.', "img"))
+                        java.io.File(d.directory, name).copyTo(f, overwrite = true)
+                        prefs.chatBackground.takeIf { it.isNotBlank() }?.let { java.io.File(it).delete() }
+                        prefs.chatBackground = f.absolutePath
+                    }
+                }
+                if (prefs.chatBackground.isNotBlank()) Button("Remove", primary = false) { java.io.File(prefs.chatBackground).delete(); prefs.chatBackground = "" }
+            }
+        }
+        if (prefs.chatBackground.isNotBlank()) SettingRow("How much it's covered", last = true) { Segmented(listOf("40" to "40%", "55" to "55%", "70" to "70%", "85" to "85%"), prefs.chatBgDim) { prefs.chatBgDim = it } }
+    }
+    Group("Quick replies") {
+        SettingRow("Above the input", "One click sends a phrase you use often.", last = !prefs.quickOn) { Toggle(prefs.quickOn) { prefs.quickOn = it } }
+        if (prefs.quickOn) Box(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Field(prefs.quickPhrases, { prefs.quickPhrases = it }, "One per line", Modifier.fillMaxWidth().heightIn(min = 70.dp).clip(Oc.round(8.dp)).border(1.dp, Oc.c.border, Oc.round(8.dp)).padding(10.dp), size = 14, singleLine = false)
+        }
+    }
+    Group("Share the look") {
+        SettingRow("Theme as text", "Interface, colors, fonts and spacing, to send or to keep.", last = true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button("Copy", primary = false) { copyText(app.cl0udly.data.ThemeShare.export()); Graph.hub.toasts.tryEmit("Theme copied") }
+                Button("Paste", primary = false) {
+                    val t = runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as String }.getOrDefault("")
+                    Graph.hub.toasts.tryEmit(if (app.cl0udly.data.ThemeShare.import(t)) "Theme applied" else "The clipboard has no cl0udly theme")
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
     Txt("Sidebar", size = 16.sp, weight = FontWeight.Medium)
     Spacer(Modifier.height(4.dp))
     Txt("What the sidebar shows and in what order. New chat and More always stay.", size = 13.sp, color = Oc.c.textDim)
     Spacer(Modifier.height(10.dp))
-    val names = mapOf("search" to "Search", "projects" to "Projects", "memory" to "Memory", "customize" to "Customize", "pinned" to "Pinned chats", "server" to "Server status")
+    val names = mapOf("search" to "Search", "projects" to "Projects", "memory" to "Memory", "customize" to "Customize", "reflect" to "Reflect", "pinned" to "Pinned chats", "server" to "Server status")
     // the top rows can move; pinned chats and the server status keep their places lower down
     val order = prefs.sidebarRows
     val rows = order + listOf("pinned", "server")
@@ -377,9 +446,20 @@ private fun Models() {
     var connected by remember { mutableStateOf<List<String>>(emptyList()) }
     var q by remember { mutableStateOf("") }
     var keyFor by remember { mutableStateOf<AllProvider?>(null) }
+    // "custom" for your own server, "pollinations" for its key
+    var custom by remember { mutableStateOf<String?>(null) }
+    var mine by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     suspend fun load() = runCatching { Graph.api.allProviders() }.getOrNull()?.let { all = it.all; connected = it.connected }
-    LaunchedEffect(Unit) { load() }
+    LaunchedEffect(Unit) { load(); mine = app.cl0udly.data.CustomProviders.list() }
     Head("Models", "OpenCode reaches the models. Free ones from OpenCode Zen work without a key; others need the provider's API key.")
+    Group("Your own server") {
+        mine.forEach { (id, name) ->
+            SettingRow(name, id) { Button("Remove", primary = false) { scope.launch { app.cl0udly.data.CustomProviders.remove(id); mine = app.cl0udly.data.CustomProviders.list() } } }
+        }
+        SettingRow("Add a server", "Ollama, vLLM, LM Studio, llama.cpp: anything with an OpenAI or Anthropic API.") { Button("Add", primary = false) { custom = "custom" } }
+        SettingRow("Pollinations key", "Pollinations works again with a key from enter.pollinations.ai.", last = true) { Button("Add key", primary = false) { custom = "pollinations" } }
+    }
+    custom?.let { k -> CustomProviderDialog(k == "pollinations") { custom = null; scope.launch { mine = app.cl0udly.data.CustomProviders.list() } } }
     Group("Shown in the model picker") {
         val byProvider = hub.picks.groupBy { it.provider.name }
         if (byProvider.isEmpty()) SettingRow("No models yet", "The server is still starting, or no provider is connected.", last = true) { }
@@ -634,10 +714,38 @@ private fun Capabilities() {
         if (hub.commands.isEmpty()) SettingRow("No commands", last = true) { }
         hub.commands.forEachIndexed { i, s -> SettingRow("/" + s.name, s.description, last = i == hub.commands.lastIndex) { Txt(s.source.orEmpty(), size = 12.sp, color = c.textDim) } }
     }
+    var editing by remember { mutableStateOf<String?>(null) }
     Group("Agents") {
-        hub.agents.forEachIndexed { i, a ->
-            SettingRow(a, if (a == Graph.prefs.agent) "Used for new messages" else null, last = i == hub.agents.lastIndex) {
-                if (a != Graph.prefs.agent) Button("Use", primary = false) { Graph.prefs.agent = a }
+        hub.agents.forEach { a ->
+            SettingRow(a, if (a == Graph.prefs.agent) "Used for new messages" else null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button("Edit", primary = false) { editing = a }
+                    if (a != Graph.prefs.agent) Button("Use", primary = false) { Graph.prefs.agent = a }
+                }
+            }
+        }
+        SettingRow("New agent", "Its own model, instructions and permissions.", last = true) { Button("Create", primary = false) { editing = "" } }
+    }
+    editing?.let { n -> AgentEditDialog(n.ifBlank { null }) { editing = null } }
+    var profiles by remember { mutableStateOf(app.cl0udly.data.Profiles.all()) }
+    var profileName by remember { mutableStateOf("") }
+    Group("Profiles") {
+        profiles.forEach { pr ->
+            val pick = hub.picks.firstOrNull { it.provider.id == pr.provider && it.model.id == pr.model }
+            SettingRow(pr.name, listOf(pick?.label ?: pr.model, pr.agent, pr.perm).filter { it.isNotBlank() }.joinToString(", ")) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button("Use", primary = false) { app.cl0udly.data.Profiles.apply(pr) }
+                    Button("Delete", primary = false) { app.cl0udly.data.Profiles.remove(pr.name); profiles = app.cl0udly.data.Profiles.all() }
+                }
+            }
+        }
+        SettingRow("Save the current setup", "The model, agent and permission mode you use now, switched in one click from the model menu.", last = true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Field(profileName, { profileName = it }, "Code, Quick…", Modifier.width(150.dp).clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).padding(10.dp), size = 14)
+                Button("Save", primary = profileName.isNotBlank()) {
+                    if (profileName.isBlank()) return@Button
+                    app.cl0udly.data.Profiles.saveCurrent(profileName); profileName = ""; profiles = app.cl0udly.data.Profiles.all()
+                }
             }
         }
     }
@@ -733,5 +841,72 @@ private fun DesktopApp() {
     Group("Storage") {
         SettingRow("App data", app.cl0udly.data.Paths.data.absolutePath) { Txt(used?.let { size(it) } ?: "…", size = 13.sp, family = Oc.mono, color = c.textDim) }
         SettingRow("Open the folder", last = true) { Button("Open", primary = false) { openFolder(app.cl0udly.data.Paths.data.absolutePath) } }
+    }
+}
+
+/** Color mode as three small pictures of the window: light, dark and half of each for "system" (as on the phone). */
+@Composable
+private fun ColorModeCards() {
+    val c = Oc.c
+    val prefs = Graph.prefs
+    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf("light" to "Light", "dark" to "Dark", "system" to "System").forEach { (k, l) ->
+            val on = prefs.colorMode == k
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(70.dp).clip(Oc.round(10.dp)).border(if (on) 2.dp else 1.dp, if (on) c.text else c.border, Oc.round(10.dp)).hoverTap(Oc.round(10.dp)) { prefs.colorMode = k }) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val light = androidx.compose.ui.graphics.Color(0xFFF6F5F2); val dark = androidx.compose.ui.graphics.Color(0xFF1B1B1D)
+                        drawRect(if (k == "dark") dark else light)
+                        if (k == "system") drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, dark)
+                        val ink = if (k == "light") androidx.compose.ui.graphics.Color(0x55000000) else androidx.compose.ui.graphics.Color(0x66FFFFFF)
+                        val u = size.width / 10
+                        drawRect(ink.copy(alpha = ink.alpha * 0.5f), size = androidx.compose.ui.geometry.Size(u * 2.2f, size.height))
+                        drawRoundRect(ink, androidx.compose.ui.geometry.Offset(u * 3, size.height * 0.2f), androidx.compose.ui.geometry.Size(u * 4, 3.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(2f))
+                        drawRoundRect(ink, androidx.compose.ui.geometry.Offset(u * 3, size.height * 0.62f), androidx.compose.ui.geometry.Size(u * 6, size.height * 0.22f), androidx.compose.ui.geometry.CornerRadius(6f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                        drawCircle(c.accent, size.height * 0.05f, androidx.compose.ui.geometry.Offset(u * 8.4f, size.height * 0.73f))
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Txt(l, size = 13.sp, color = if (on) c.text else c.textDim)
+            }
+        }
+    }
+}
+
+/** Settings → Layout: the pieces borrowed from the new Claude app, each one on, off or changed here (as on the phone). */
+@Composable
+private fun LayoutPage() {
+    val prefs = Graph.prefs
+    Head("Layout", "Tabs, how chats are grouped, the + menu, files under replies, the folder and branch, the mic and code. Each can be turned off.")
+    Group("Tabs") {
+        SettingRow("Tabs at the bottom of the sidebar", "Icons for the main screens; the rows on top stay", last = !prefs.tabBar) { Toggle(prefs.tabBar) { prefs.tabBar = it } }
+        if (prefs.tabBar) {
+            val on = prefs.tabs.split(',').filter { it.isNotBlank() }
+            TABS.forEachIndexed { i, (k, label, _) ->
+                SettingRow(label, last = i == TABS.lastIndex) {
+                    Toggle(k in on) { v -> prefs.tabs = (if (v) on + k else on - k).let { l -> TABS.map { it.first }.filter { it in l } }.joinToString(",") }
+                }
+            }
+        }
+    }
+    Group("Chat list") {
+        SettingRow("Group chats", last = true) { Segmented(listOf("none" to "No groups", "day" to "By day", "status" to "By state", "folder" to "By folder"), prefs.listGroup) { prefs.listGroup = it } }
+    }
+    Group("Message field") {
+        SettingRow("The + menu") { Segmented(listOf("popover" to "Short", "full" to "Everything"), prefs.plusStyle) { prefs.plusStyle = it } }
+        SettingRow("Folder and branch above it", "In Code; a click opens Git") { Toggle(prefs.composerChips) { prefs.composerChips = it } }
+        SettingRow("Hold the mic to dictate", "Let go and the words go into the field", last = true) { Toggle(prefs.micHold) { prefs.micHold = it } }
+    }
+    Group("Replies and search") {
+        SettingRow("Changed files under a reply", "A Files button that lists and opens them") { Toggle(prefs.replyFiles) { prefs.replyFiles = it } }
+        SettingRow("Projects in search", last = true) { Toggle(prefs.searchProjects) { prefs.searchProjects = it } }
+    }
+    Group("Code") {
+        SettingRow("Wrap long lines") { Toggle(prefs.wrapLines) { prefs.wrapLines = it } }
+        SettingRow("+ and − in changes") { Toggle(prefs.diffSigns) { prefs.diffSigns = it } }
+        SettingRow("Code text size", last = true) { Segmented(listOf("11" to "Small", "12" to "Normal", "14" to "Large"), prefs.codeSize) { prefs.codeSize = it } }
+    }
+    Group("Reflect") {
+        SettingRow("In the sidebar", "Your week, month or year with cl0udly", last = true) { Toggle(prefs.sidebarShows("reflect")) { prefs.toggleSidebar("reflect") } }
     }
 }

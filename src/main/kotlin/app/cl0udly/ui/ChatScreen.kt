@@ -1,5 +1,11 @@
 package app.cl0udly.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +67,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -87,16 +95,24 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun ChatScreen(id: String) {
     val c = Oc.c
     val hub = Graph.hub
     val chat = remember(id) { hub.chat(id) }
     val busy = hub.statuses[id] != null
+    // a Mega search: while it runs the planet takes the place of the messages, after it the report scrolls up over it
+    val megaRun = app.cl0udly.data.MegaSearch.run(id)
+    val megaLive = app.cl0udly.data.MegaSearch.searching(id)
+    var megaBand by remember(id) { mutableStateOf(0.dp) }
+    // going back: the message being edited, and the edit or undo waiting for "yes" after the warning
+    var editing by remember(id) { mutableStateOf<app.cl0udly.data.ChatMessage?>(null) }
+    var rewindAsk by remember(id) { mutableStateOf<Pair<app.cl0udly.data.ChatMessage, Boolean>?>(null) }
     val list = rememberLazyListState()
     val atBottom by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 2 } ?: true } }
     // at the very bottom it follows the reply as it grows (every frame, so the typed-out text too);
     // scrolled up to read, it stays put and a "down" button shows
-    var stick by remember(id) { mutableStateOf(true) }
+    var stick by remember(id) { mutableStateOf(!app.cl0udly.data.MegaSearch.isMega(id)) }
     var auto by remember { mutableStateOf(false) }
     // "at the bottom" is near it, not exactly at it: while a reply grows the end moves away, and an
     // exact check left the chat unstuck after you had scrolled all the way down
@@ -119,7 +135,9 @@ fun ChatScreen(id: String) {
                 runCatching {
                     val info = list.layoutInfo
                     val last = info.visibleItemsInfo.lastOrNull()
-                    if (last == null || last.index < info.totalItemsCount - 2) list.scrollToItem(info.totalItemsCount - 1, Int.MAX_VALUE / 2)
+                    // a new message or two just came in below: glide down to them; far away (an old chat): straight there
+                    if (last != null && last.index < info.totalItemsCount - 2 && last.index >= info.totalItemsCount - 4) list.animateScrollToItem(info.totalItemsCount - 1)
+                    else if (last == null || last.index < info.totalItemsCount - 2) list.scrollToItem(info.totalItemsCount - 1, Int.MAX_VALUE / 2)
                     else list.scrollBy(maxOf(2f, (last.offset + last.size - info.viewportEndOffset) * 0.4f))
                 }
                 auto = false
@@ -142,20 +160,41 @@ fun ChatScreen(id: String) {
             }
         }
     }
+    rewindAsk?.let { (m, isEdit) -> RewindDialog(chat.messages.toList(), m, isEdit, { rewindAsk = null }) {
+        rewindAsk = null
+        if (isEdit) { editing = m; Draft.setText = m.parts.filter { it.type == "text" && it.raw.str("synthetic") != "true" }.joinToString("\n") { it.text } }
+        else hub.undoFrom(id, m)
+    } }
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides links) {
-    BoxWithConstraints(Modifier.fillMaxSize().fileDrop()) {
+    BoxWithConstraints(Modifier.fillMaxSize().chatPicture().fileDrop()) {
         val col = minOf(if (Graph.prefs.transcriptWidth == "wide") 1240.dp else M.column, maxWidth - 64.dp)
         // the messages run under the input, which floats over them half see-through: no edge the text
         // stops at, and the padding keeps the last line clear of it
         val dens = androidx.compose.ui.platform.LocalDensity.current
         var bottomPad by remember { mutableStateOf(0.dp) }
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize()) {
+            if (megaLive) app.cl0udly.ui.mega.MegaScene(id, chat, 16.dp, bottomPad)
+            else Box(Modifier.fillMaxSize()) {
+                if (megaRun != null) app.cl0udly.ui.mega.MegaBackdrop(id, chat, 16.dp, bottomPad) { megaBand = it }
+                // right click: the item notes its message (Initial pass, first), this box the pointer (Main pass, after)
+                var menuAt by remember(id) { mutableStateOf<androidx.compose.ui.unit.IntOffset?>(null) }
+                var chatOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.text.LocalTextContextMenu provides SelectionTap) {
+                Box(Modifier.fillMaxSize().onGloballyPositioned { chatOrigin = it.positionInWindow() }.onPointerEvent(PointerEventType.Press) { e ->
+                    if (e.button == PointerButton.Secondary) {
+                        val p = e.changes.first().position
+                        menuAt = androidx.compose.ui.unit.IntOffset((chatOrigin.x + p.x).toInt(), (chatOrigin.y + p.y).toInt())
+                    }
+                }) {
                 SelectionContainer {
                     LazyColumn(Modifier.fillMaxSize(), state = list, horizontalAlignment = Alignment.CenterHorizontally) {
-                        item { Spacer(Modifier.height(32.dp)) }
+                        item { Spacer(Modifier.height(32.dp + megaBand)) }
                         items(chat.messages, key = { it.id }) { m ->
-                            Box(Modifier.width(col).animateItem(fadeInSpec = tween(140), fadeOutSpec = null)) {
+                            // a right click notes which message it was on, for the menu
+                            Column(Modifier.width(col).animateItem(fadeInSpec = tween(140), fadeOutSpec = null)
+                                .padding(vertical = when (Graph.prefs.chatDensity) { "roomy" -> 10.dp; else -> 0.dp })
+                                .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e -> if (e.button == PointerButton.Secondary) MessageMenu.target = m }) {
+                                ChapterLine(id, m.info.id)
                                 if (m.info.isUser) UserMessage(m) else AssistantMessage(m)
                             }
                         }
@@ -165,7 +204,13 @@ fun ChatScreen(id: String) {
                         item { Spacer(Modifier.height(24.dp + bottomPad)) }
                     }
                 }
+                }
+                }
+                ChatMenu(id, chat.messages, menuAt, { menuAt = null; MessageMenu.target = null }) { m, isEdit -> rewindAsk = m to isEdit }
                 val scope = rememberCoroutineScope()
+                ChaptersButton(id, chat.messages, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 18.dp)) { i ->
+                    if (i >= 0) { stick = false; scope.launch { auto = true; list.animateScrollToItem(i + 1); auto = false } }
+                }
                 androidx.compose.animation.AnimatedVisibility(
                     !stick, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad + 10.dp),
                     enter = androidx.compose.animation.fadeIn(tween(140)) + androidx.compose.animation.scaleIn(tween(140), initialScale = 0.8f),
@@ -192,6 +237,27 @@ fun ChatScreen(id: String) {
             )
             Column(Modifier.align(Alignment.BottomCenter).width(col + M.composerExtra * 2).onSizeChanged { bottomPad = with(dens) { it.height.toDp() } }.padding(bottom = 14.dp, top = 6.dp)) {
                 HelperClouds(id)
+                // quick replies: one click sends a phrase you use often
+                if (Graph.prefs.quickOn && !busy && editing == null && perm == null && question == null && chat.messages.isNotEmpty()) {
+                    val phrases = Graph.prefs.quickPhrases.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    if (phrases.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        phrases.take(6).forEach { ph ->
+                            Txt(ph, Modifier.clip(Oc.round(14.dp)).background(c.surface.copy(alpha = 0.92f)).border(1.dp, c.border, Oc.round(14.dp))
+                                .hoverTap(Oc.round(14.dp)) { stick = true; Graph.scope.launchIt { hub.send(id, ph) } }
+                                .padding(horizontal = 12.dp, vertical = 6.dp), size = 13.sp, raw = true)
+                        }
+                    }
+                }
+                if (editing != null || app.cl0udly.data.Rewind.undone[id] == true) Row(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Oc.round(12.dp)).background(c.surface).border(1.dp, c.border, Oc.round(12.dp)).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(if (editing != null) Ic.Edit else Ic.Retry, 15.dp, c.textDim)
+                    Spacer(Modifier.width(10.dp))
+                    Txt(if (editing != null) "Editing a message: the chat goes back to it" else "Undone. Your next message makes it final.", size = 14.sp, color = c.textDim, modifier = Modifier.weight(1f))
+                    if (editing != null) Box(Modifier.size(30.dp).hoverTap(Oc.round(8.dp)) { editing = null; Draft.setText = "" }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 14.dp, c.textDim) }
+                    else Txt("Restore", Modifier.hoverTap(Oc.round(8.dp)) { hub.restoreUndone(id) }.padding(horizontal = 10.dp, vertical = 6.dp), size = 14.sp, color = c.text)
+                }
                 when {
                     perm != null && perm.permission == "task" -> TaskPermissionPanel(perm)
                     perm != null -> {
@@ -199,11 +265,48 @@ fun ChatScreen(id: String) {
                         PermissionPanel(perm, agent?.let(Helpers::label) ?: if (perm.sessionID != id) Helpers.label(null) else null, agent.orEmpty())
                     }
                     question != null -> QuestionPanel(question)
-                    else -> Composer(big = false, busy = busy, onSend = { t, files -> Graph.scope.launchIt { hub.send(id, t, files) } }, onStop = { hub.stop(id) }, placeholder = if (busy) "Add to the queue…" else "Reply to cl0udly", draftKey = id, floating = true)
+                    else -> Composer(big = false, busy = busy, onSend = { t, files -> val e = editing; editing = null; if (e != null) hub.edit(id, e, t) else Graph.scope.launchIt { hub.send(id, t, files) } }, onStop = { if (megaLive) app.cl0udly.data.MegaSearch.finish(id, "the user stopped it") else hub.stop(id) }, placeholder = if (megaLive) "Add a hint while it searches" else if (busy) "Add to the queue…" else "Reply to cl0udly", draftKey = id, floating = true, directory = hub.session(id)?.directory)
                 }
             }
         }
     }
+    }
+}
+
+/** What going back loses, said before you agree (as on the phone). */
+@Composable
+private fun RewindDialog(messages: List<app.cl0udly.data.ChatMessage>, m: app.cl0udly.data.ChatMessage, isEdit: Boolean, onDismiss: () -> Unit, onYes: () -> Unit) {
+    val c = Oc.c
+    val lines = remember(m.id) { app.cl0udly.data.Rewind.warning(app.cl0udly.data.Rewind.risk(messages, m.id), isEdit) }
+    // the last message: nothing to lose, no question
+    if (isEdit && lines.isEmpty()) { androidx.compose.runtime.LaunchedEffect(m.id) { onYes() }; return }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.width(480.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt(if (isEdit) "Edit an earlier message?" else "Undo from here?", size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading)
+            Txt(if (isEdit) "The chat goes back to this message and the agent answers your new text." else "The chat goes back to before this reply.", size = 14.sp, color = c.textDim, lineHeight = 20.sp)
+            lines.ifEmpty { listOf("Nothing after it is lost.") }.forEach { Txt("• $it", size = 14.sp, lineHeight = 20.sp) }
+            if (!isEdit) Txt("Until you send the next message, Restore brings it all back.", size = 13.sp, color = c.textDim)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                Button("Cancel", primary = false) { onDismiss() }
+                Button(if (isEdit) "Edit" else "Undo", danger = !isEdit) { onYes() }
+            }
+        }
+    }
+}
+
+/** Your own picture behind the chat, covered by the background color so the text stays readable (as on the phone). */
+@Composable
+fun Modifier.chatPicture(): Modifier {
+    val pic = Graph.prefs.chatBackground
+    if (pic.isBlank()) return this
+    val img = remember(pic) { runCatching { org.jetbrains.skia.Image.makeFromEncoded(java.io.File(pic).readBytes()).toComposeImageBitmap() }.getOrNull() } ?: return this
+    val bg = Oc.c.bg
+    val dim = (Graph.prefs.chatBgDim.toIntOrNull() ?: 70).coerceIn(0, 90) / 100f
+    return this.drawBehind {
+        val k = maxOf(size.width / img.width, size.height / img.height)
+        val sw = (size.width / k).toInt().coerceIn(1, img.width); val sh = (size.height / k).toInt().coerceIn(1, img.height)
+        drawImage(img, androidx.compose.ui.unit.IntOffset((img.width - sw) / 2, (img.height - sh) / 2), androidx.compose.ui.unit.IntSize(sw, sh), dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()))
+        drawRect(bg.copy(alpha = dim))
     }
 }
 
@@ -233,7 +336,7 @@ private fun UserMessageBody(m: ChatMessage) {
             Spacer(Modifier.height(6.dp))
             Txt(text, size = M.body, lineHeight = M.bodyLine, raw = true)
         }
-        else -> Box(Modifier.fillMaxWidth().padding(top = if (files.isEmpty()) 20.dp else 8.dp, bottom = 22.dp), contentAlignment = Alignment.CenterEnd) {
+        else -> Box(Modifier.fillMaxWidth().padding(top = if (files.isEmpty()) (if (Graph.prefs.chatDensity == "compact") 8.dp else 20.dp) else 8.dp, bottom = if (Graph.prefs.chatDensity == "compact") 10.dp else 22.dp), contentAlignment = Alignment.CenterEnd) {
             val shape = Oc.round(M.bubbleRadius)
             val line = Oc.look.user == "line"
             Box(
@@ -254,7 +357,7 @@ internal fun AssistantMessage(m: ChatMessage) {
     val hovered by hover.collectIsHoveredAsState()
     val groups = remember(m.parts.toList()) { group(m.parts) }
     val live = m.info.time.completed == null
-    Column(Modifier.fillMaxWidth().hoverable(hover).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(M.paragraphGap)) {
+    Column(Modifier.fillMaxWidth().hoverable(hover).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(if (Graph.prefs.chatDensity == "compact") 8.dp else M.paragraphGap)) {
         groups.forEach { g ->
             when (g) {
                 // a live reply is typed out word by word and the block grows smoothly, like Claude's
@@ -279,6 +382,10 @@ internal fun AssistantMessage(m: ChatMessage) {
         }
         val rest = docs.filterNot { isMedia(it) }
         if (rest.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { FileCard(it) } }
+        if (Graph.prefs.replyFiles && m.info.time.completed != null) {
+            val changed = remember(m.parts.size, m.info.time.completed) { changedFiles(m.parts) }
+            if (changed.isNotEmpty()) ReplyFilesButton(changed)
+        }
         if (text.isNotBlank() && m.info.time.completed != null) Row(
             Modifier.graphicsLayer { alpha = if (hovered) 1f else 0f }.height(30.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -738,7 +845,7 @@ private fun LimitCard(message: String, sessionId: String) {
                 p.providerId = next.provider.id; p.modelId = next.model.id; p.variant = ""
                 val last = Graph.hub.chat(sessionId).messages.lastOrNull { it.info.isUser }
                 val text = last?.parts?.filter { it.type == "text" && it.raw.str("synthetic") != "true" }?.joinToString("\n") { it.text }.orEmpty()
-                if (text.isNotBlank()) scope.launch { Graph.hub.send(sessionId, text) }
+                if (text.isNotBlank()) Graph.scope.launch { Graph.hub.send(sessionId, text) }
             }
             Spacer(Modifier.width(12.dp))
             Txt(if (details) "Hide details" else "Details", size = 13.sp, color = c.textDim, modifier = Modifier.hoverTap(Oc.round(6.dp)) { details = !details }.padding(4.dp))

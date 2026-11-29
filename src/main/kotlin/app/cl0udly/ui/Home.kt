@@ -73,6 +73,7 @@ fun Home() {
                 onSend = { t, files -> Graph.scope.launchSend(dir, t, files) },
                 placeholder = if (code) "Describe a task for ${File(dir).name}" else "How can I help you today?",
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                directory = if (code) dir else null,
             )
             if (code) {
                 Spacer(Modifier.height(10.dp))

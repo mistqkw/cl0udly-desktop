@@ -33,10 +33,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
-const val APP_VERSION = "0.0.1 beta-2"
+const val APP_VERSION = "0.0.1 beta-3"
 
 /** What each version brought, said simply, like on the phone. Add a line per feature when it lands. */
 private val NOTES: Map<String, List<String>> = mapOf(
+    "0.0.1 beta-3" to listOf(
+        "Major bug fix: error 413 with Pollinations, copying Russian text on Wayland, Ctrl+, typing a comma",
+        "Reflect in the sidebar: your time with cl0udly over a week, a month or a year",
+        "A right-click menu on messages and chats",
+        "Chats grouped by day, state or folder, a small + menu",
+        "A Files button under a reply; folder and branch above the input in code chats",
+        "Hold the mic to dictate; code wrap, + and − in changes, text size",
+        "Scheduled tasks, your own server, agent editing, profiles, integrations, plots",
+        "The new things are in Settings → Layout, each one can be turned off",
+    ),
     "0.0.1 beta-2" to listOf(
         "New look: a night sky with pixel clouds, and a new launch screen",
         "Search (Ctrl+K) finds words inside messages and in memory",
