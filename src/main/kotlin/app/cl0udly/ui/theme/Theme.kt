@@ -83,11 +83,12 @@ object Looks {
         clouds = true,
     )
 
-    // Warm (was "Claude" on the phone): warm near-black, coral accent, serif replies
+    // Alternative Claude: the new Claude app one to one, the same tokens as on the phone (taken from its
+    // screenshots): a near-black sidebar, the page on #151515, #20201f cards, #2f2f2f buttons, coral and blue
     val warm = Look(
-        "claude", "Warm", "Soft and warm, with serif replies",
-        pal(true, 0xFF262624, 0xFF1F1E1D, 0xFF30302E, 0xFF3A3936, 0xFFF5F4EF, 0xFF9B9A94, 0xFF3C3B38, 0xFFD97757, 0xFF5EA0F2, 0xFF141413, 0xFF1F1E1D),
-        pal(false, 0xFFFAF9F5, 0xFFF0EEE6, 0xFFF0EEE6, 0xFFE6E3D8, 0xFF1F1E1D, 0xFF73726C, 0xFFD6D3C7, 0xFFC6613F, 0xFF1F6FD6, 0xFFF0EEE6, 0xFFEFEDE4),
+        "claude", "Alternative Claude", "The new Claude app, one to one",
+        pal(true, 0xFF151515, 0xFF0B0B0B, 0xFF20201F, 0xFF2F2F2F, 0xFFF0EFEC, 0xFF9B9A94, 0xFF2E2E2C, 0xFFD97757, 0xFF2A78D6, 0xFF20201F, 0xFF1B1B1A),
+        pal(false, 0xFFFAF9F5, 0xFFF0EEE6, 0xFFFFFFFF, 0xFFEDEBE4, 0xFF1F1E1D, 0xFF73726C, 0xFFE3E0D6, 0xFFC6613F, 0xFF2A78D6, 0xFFF0EEE6, 0xFFF3F1EA),
     )
 
     // Graphite: the neutral grey measured off Claude desktop on this computer (#19191b page, #1f1f20 sidebar)

@@ -26,6 +26,11 @@ object I18n {
     private val patterns = listOf(
         "Read (.+)" to "Прочитал $1", "Edited (.+)" to "Изменил $1", "Wrote (.+)" to "Записал $1",
         "Searched for (.+)" to "Искал $1", "Opened (.+)" to "Открыл $1", "Frees up in (.+)" to "Освободится через $1",
+        "Today ≈ (.+)" to "Сегодня ≈ $1", "Last 14 days ≈ (.+)" to "За 14 дней ≈ $1", "≈ (\\S+) of (\\S+)" to "≈ $1 из $2",
+        "Limits from opencode\\.ai, the same as opencode\\.ai/console, updated just now\\. Costs by day and model are list prices, estimated\\." to
+            "Лимиты с opencode.ai, как в opencode.ai/console, обновлены только что. Расходы по дням и моделям посчитаны по прайсу, примерно.",
+        "Limits from opencode\\.ai, the same as opencode\\.ai/console, updated (\\d+) min ago\\. Costs by day and model are list prices, estimated\\." to
+            "Лимиты с opencode.ai, как в opencode.ai/console, обновлены $1 мин назад. Расходы по дням и моделям посчитаны по прайсу, примерно.",
         "Imported (\\d+) notes into memory" to "В память добавлено заметок: $1", "Saved to (.+)" to "Сохранено в $1",
         "Couldn't import: (.+)" to "Не получилось импортировать: $1", "Couldn't save: (.+)" to "Не получилось сохранить: $1",
         "Updated to v(.+)" to "Обновлено до v$1", "(v\\S+) is out" to "Вышла $1",

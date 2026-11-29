@@ -859,3 +859,17 @@ A Files button under a reply; folder and branch above the input in code chats	К
 Hold the mic to dictate; code wrap, + and − in changes, text size	Удерживай микрофон, чтобы диктовать; перенос строк в коде, + и − в правках, размер текста
 Scheduled tasks, your own server, agent editing, profiles, integrations, plots	Задачи по расписанию, свой сервер, правка агентов, профили, интеграции, графики
 The new things are in Settings → Layout, each one can be turned off	Новое — в Настройки → Раскладка, любое можно выключить
+Alternative Claude	Alternative Claude
+The new Claude app, one to one	Новое приложение Claude один в один
+Type or hold to talk	Пиши или удерживай, чтобы говорить
+Reply or hold to talk	Ответь или удерживай, чтобы говорить
+Let's noodle	Давай подумаем
+What needs fixing?	Что починить?
+from opencode.ai	данные opencode.ai
+estimated on this computer	примерно, по этому компьютеру
+No OpenCode Go key, so cl0udly estimates: it adds up the list price of every reply that went through this computer.	Ключа OpenCode Go нет, поэтому cl0udly считает сам, примерно: складывает цену по прайсу каждого ответа через этот компьютер.
+By model, last 30 days, estimated	По моделям за 30 дней, примерно
+Go limits come from opencode.ai: the same percents as the console	Лимиты Go берутся с opencode.ai: те же проценты, что в консоли
+Sending is smooth: no jumps with text or pictures, the reply types out evenly	Отправка без рывков с текстом и картинками, ответ печатается ровно
+Your message goes to the top with room below for the reply, like in Claude	Твоё сообщение уходит наверх, под ним место для ответа, как в Claude
+New look: Alternative Claude	Новый вид: Alternative Claude

@@ -236,6 +236,9 @@ fun tokens(n: Long): String = when {
 
 fun money(d: Double) = if (d < 0.01 && d > 0) "<$0.01" else "$%.2f".format(d)
 
+/** The money line of a limit window: nothing for Go's own numbers (opencode.ai gives only a percent), "≈ \$1.20 of \$12" for the estimate. */
+fun spent(w: UsageWindow): String? = if (w.official) null else "≈ ${money(w.used)} of ${money(w.limit)}"
+
 fun copy(text: String) = copyText(text)
 
 // ---------- context ----------
@@ -398,7 +401,7 @@ fun qr(text: String, px: Int): ImageBitmap {
 @Composable
 fun UsageSection() {
     val snap by Graph.usage.snapshot.collectAsState()
-    Section("Usage", trailing = { Txt("counted on this computer", size = 12.sp, color = Oc.c.textDim) }) {
+    Section("Usage", trailing = { Txt(if (snap.officialAt != null) "from opencode.ai" else "estimated on this computer", size = 12.sp, color = Oc.c.textDim) }) {
         listOf(snap.fiveHour, snap.week, snap.month).forEach { UsageRow(it) }
     }
 }
@@ -409,7 +412,7 @@ fun UsageRow(w: UsageWindow) {
     Column(Modifier.padding(vertical = 6.dp)) {
         Row {
             Txt(w.label, size = 14.sp, modifier = Modifier.weight(1f))
-            Txt("${money(w.used)} of ${money(w.limit)}", size = 13.sp, color = c.textDim, family = Oc.mono)
+            Txt(spent(w) ?: "${w.percent.toInt()}%", size = 13.sp, color = c.textDim, family = Oc.mono)
         }
         Spacer(Modifier.height(6.dp))
         Bar(w.fraction.toFloat(), color = if (w.fraction > 0.85) c.warn else c.accent)

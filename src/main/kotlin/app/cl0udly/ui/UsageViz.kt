@@ -75,7 +75,7 @@ internal fun UsageHero(snap: UsageSnapshot) {
                     Box(Modifier.padding(top = 5.dp).size(8.dp).clip(Oc.round(4.dp)).background(tint(w, a)))
                     Spacer(Modifier.width(10.dp))
                     Column {
-                        Txt("$name   ${money(w.used)} of ${money(w.limit)}", size = 14.sp)
+                        Txt("$name   " + (spent(w) ?: "${w.percent.toInt()}%"), size = 14.sp)
                         Txt(w.resetAt?.let { "Frees up ${resetIn(it)}" } ?: "Nothing used in this window", size = 12.sp, color = c.textDim)
                     }
                 }
@@ -94,8 +94,8 @@ internal fun DailyBars(days: List<Double>) {
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
     Column(Modifier.fillMaxWidth().clip(Oc.round(14.dp)).background(c.surface).border(1.dp, c.border, Oc.round(14.dp)).padding(20.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Txt("Today ${money(days.last())}", size = 14.sp, modifier = Modifier.weight(1f))
-            Txt("Last 14 days ${money(days.sum())}", size = 13.sp, color = c.textDim)
+            Txt("Today ≈ ${money(days.last())}", size = 14.sp, modifier = Modifier.weight(1f))
+            Txt("Last 14 days ≈ ${money(days.sum())}", size = 13.sp, color = c.textDim)
         }
         Spacer(Modifier.height(14.dp))
         Row(Modifier.fillMaxWidth().height(90.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {

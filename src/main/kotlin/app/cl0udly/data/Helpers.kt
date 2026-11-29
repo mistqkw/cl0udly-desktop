@@ -130,7 +130,10 @@ object Helpers {
         val s = Graph.usage.snapshot.value
         val w = listOf(s.fiveHour, s.week, s.month).filter { it.limit > 0 }
         if (w.isEmpty()) return null
-        return "Subscription spent so far (counted by cl0udly): " + w.joinToString("; ") { "${it.label} \$${String.format(java.util.Locale.US, "%.2f", it.used)} of \$${String.format(java.util.Locale.US, "%.0f", it.limit)}" } +
+        return "Subscription spent so far (${if (w.all { it.official }) "from opencode.ai" else "counted by cl0udly"}): " + w.joinToString("; ") {
+            if (it.official) "${it.label} ${it.percent.toInt()}%"
+            else "${it.label} \$${String.format(java.util.Locale.US, "%.2f", it.used)} of \$${String.format(java.util.Locale.US, "%.0f", it.limit)}"
+        } +
             ". When a window is nearly used up, prefer free helpers."
     }
 

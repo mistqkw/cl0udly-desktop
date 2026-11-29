@@ -24,6 +24,8 @@ data class UsageWindow(
     val limit: Double,
     /** When it starts to "let go": the oldest entry in the window plus the window length. */
     val resetAt: Long?,
+    /** True when the percent is OpenCode Go's own (used is the percent, limit 100); false for the app's own estimate. */
+    val official: Boolean = false,
 ) {
     val fraction get() = if (limit > 0) (used / limit).coerceIn(0.0, 1.0) else 0.0
     val percent get() = if (limit > 0) (used / limit * 100) else 0.0
@@ -40,12 +42,15 @@ data class UsageSnapshot(
     val tracked: Int,
     /** Cost per day for the last 14 days, oldest first (today last). */
     val daily: List<Double> = emptyList(),
+    /** When Go's own limits were last read from opencode.ai; null while the windows are the app's estimate. */
+    val officialAt: Long? = null,
 )
 
 /**
- * OpenCode has no public API for the remaining Go limits, so we count ourselves:
- * sum up the cost of each reply (the message's cost field) over sliding windows
- * of 5 hours / 7 days / 30 days. Only what went through this server is counted.
+ * Go limits come from opencode.ai itself (the same numbers as the console) when OpenCode has a Go key.
+ * Without one we count ourselves: the cost of each reply (or its list price when Go reports 0) over
+ * sliding windows of 5 hours / 7 days / 30 days; that only sees replies that went through this server.
+ * Per-model and per-day totals are always that estimate.
  */
 class UsageTracker(
     private val api: OpenCodeApi,
@@ -57,6 +62,10 @@ class UsageTracker(
     private val file = File(Paths.data, "usage.json")
     private val recs = LinkedHashMap<String, Rec>()
     private val backfilled = HashMap<String, Long>()
+    /** OpenCode Go's own numbers ("5h", "week", "month" to percent and reset time); null until read or without a Go key. */
+    @Volatile private var official: Map<String, Pair<Double, Long?>>? = null
+    @Volatile private var officialRead: Long? = null
+    private var officialAt = 0L
     val snapshot = MutableStateFlow(compute())
     val refreshing = MutableStateFlow(false)
 
@@ -65,17 +74,18 @@ class UsageTracker(
         snapshot.value = compute()
         Graph.scope.launch {
             events.events.collect { e ->
-                if (e.type == "message.updated") e.props.obj("info")?.let { record(it); }
+                if (e.type == "message.updated") e.props.obj("info")?.let { record(it); if (it.obj("time")?.long("completed") != null) refreshOfficial() }
             }
         }
-        Graph.scope.launch { events.generation.collect { if (it > 0) backfill() } }
+        Graph.scope.launch { events.generation.collect { if (it > 0) { backfill(); refreshOfficial(force = true) } } }
     }
 
     private fun record(info: JsonObject, publish: Boolean = true) {
         if (info.str("role") != "assistant") return
         val id = info.str("id") ?: return
-        val cost = info.dbl("cost") ?: return
         val provider = info.str("providerID") ?: return
+        // OpenCode Go bills from its allowance and reports cost 0: price the tokens from the catalog instead
+        val cost = (info.dbl("cost") ?: return).takeIf { it > 0.0 } ?: estimate(provider, info.str("modelID"), info.obj("tokens"))
         val time = info.obj("time")
         val t = time?.long("completed") ?: time?.long("created") ?: return
         val tokens = info.obj("tokens")?.let { o ->
@@ -86,6 +96,40 @@ class UsageTracker(
         if (cost <= 0.0 && old == null && tokens == 0L) return
         recs[id] = Rec(t, provider, info.str("modelID") ?: "", cost, tokens)
         if (publish) { snapshot.value = compute(); save() }
+    }
+
+    /**
+     * The real Go limits, the ones the console shows: GET zen/go/v1/usage with the Go key from OpenCode's
+     * auth.json. At most once a minute; without a key or a network the counted numbers stay. As on the phone.
+     */
+    fun refreshOfficial(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!force && now - officialAt < 60_000) return
+        officialAt = now
+        Graph.scope.launch(Dispatchers.IO) {
+            runCatching {
+                val key = (OcJson.parseToJsonElement(File(Paths.data, "opencode/data/opencode/auth.json").readText()) as JsonObject)
+                    .obj("opencode-go")?.str("key")?.takeIf { it.isNotBlank() } ?: return@runCatching
+                val req = okhttp3.Request.Builder().url("https://opencode.ai/zen/go/v1/usage")
+                    .header("Authorization", "Bearer $key").header("User-Agent", "cl0udly").build()
+                val body = api.http.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return@runCatching
+                val u = (OcJson.parseToJsonElement(body) as JsonObject).obj("usage") ?: return@runCatching
+                fun w(k: String) = u.obj(k)?.let { o -> (o.dbl("percent") ?: return@let null) to o.str("resetsAt")?.let { t -> runCatching { java.time.Instant.parse(t).toEpochMilli() }.getOrNull() } }
+                officialRead = System.currentTimeMillis()
+                official = listOfNotNull(w("rolling")?.let { "5h" to it }, w("weekly")?.let { "week" to it }, w("monthly")?.let { "month" to it }).toMap()
+                snapshot.value = compute()
+            }
+        }
+    }
+
+    /** List price of a reply from the model's per-1M prices; 0 when the catalog has none. */
+    private fun estimate(provider: String, model: String?, t: JsonObject?): Double {
+        val c = Graph.hub.picks.firstOrNull { it.provider.id == provider && it.model.id == model }?.model?.cost ?: return 0.0
+        t ?: return 0.0
+        fun price(k: String) = c.dbl(k) ?: 0.0
+        val cache = t.obj("cache")
+        return ((t.long("input") ?: 0) * price("input") + ((t.long("output") ?: 0) + (t.long("reasoning") ?: 0)) * price("output") +
+            (cache?.long("read") ?: 0) * price("cache_read") + (cache?.long("write") ?: 0) * price("cache_write")) / 1_000_000.0
     }
 
     /** Rereads recent sessions so that usage from before the counter existed is included. */
@@ -108,7 +152,7 @@ class UsageTracker(
                             put("time", buildJsonObject {
                                 (m.info.time.completed ?: m.info.time.created).let { put("completed", it) }
                             })
-                            m.info.tokens?.let { put("tokens", buildJsonObject { put("total", it.sum) }) }
+                            m.info.tokens?.let { put("tokens", buildJsonObject { put("total", it.sum); put("input", it.input); put("output", it.output); put("reasoning", it.reasoning); put("cache", buildJsonObject { put("read", it.cache.read); put("write", it.cache.write) }) }) }
                         },
                         publish = false,
                     )
@@ -123,7 +167,10 @@ class UsageTracker(
     fun compute(now: Long = System.currentTimeMillis()): UsageSnapshot {
         val counted = prefs.limitProviders.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
         val relevant = recs.values.filter { counted.isEmpty() || it.provider in counted }
+        val useOfficial = official != null && ("opencode-go" in counted || counted.isEmpty())
         fun window(label: String, ms: Long, limit: Double): UsageWindow {
+            // Go's own percent when it has been read: the counter only sees replies that went through this server
+            if (useOfficial) official?.get(label)?.let { (pct, reset) -> return UsageWindow(label, pct, 100.0, reset, official = true) }
             val inWin = relevant.filter { it.t > now - ms }
             return UsageWindow(label, inWin.sumOf { it.cost }, limit, inWin.minOfOrNull { it.t }?.plus(ms))
         }
@@ -138,6 +185,7 @@ class UsageTracker(
             byModel = byModel,
             totalMonth = monthRecs.sumOf { it.cost },
             tracked = recs.size,
+            officialAt = if (useOfficial) officialRead else null,
             daily = run {
                 val zone = java.time.ZoneId.systemDefault()
                 val today = java.time.LocalDate.now(zone)

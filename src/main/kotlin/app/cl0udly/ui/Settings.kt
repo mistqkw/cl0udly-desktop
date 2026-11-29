@@ -600,17 +600,22 @@ private fun UsagePage() {
     val c = Oc.c
     val prefs = Graph.prefs
     val snap by Graph.usage.snapshot.collectAsStateCompat()
-    Head("Usage", "OpenCode has no API for the remaining limits, so cl0udly adds up the cost of every reply that went through this computer.")
+    LaunchedEffect(Unit) { Graph.usage.refreshOfficial(force = true) }
+    Head(
+        "Usage",
+        snap.officialAt?.let { "Limits from opencode.ai, the same as opencode.ai/console, updated ${((System.currentTimeMillis() - it) / 60_000).let { m -> if (m < 1) "just now" else "$m min ago" }}. Costs by day and model are list prices, estimated." }
+            ?: "No OpenCode Go key, so cl0udly estimates: it adds up the list price of every reply that went through this computer.",
+    )
     UsageHero(snap)
     Spacer(Modifier.height(14.dp))
     DailyBars(snap.daily)
     Spacer(Modifier.height(14.dp))
-    Group("By model · last 30 days") {
+    Group("By model, last 30 days, estimated") {
         if (snap.byModel.isEmpty()) SettingRow("Nothing counted yet", "Replies show up here as soon as they finish.", last = true) { }
         snap.byModel.take(12).forEachIndexed { i, m ->
             SettingRow(m.model, "${m.provider} · ${m.messages} replies · ${tokens(m.tokens)} tokens", last = i == minOf(11, snap.byModel.lastIndex)) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Txt(money(m.cost), size = 14.sp, family = Oc.mono)
+                    Txt("≈ " + money(m.cost), size = 14.sp, family = Oc.mono)
                     Bar(if (snap.totalMonth > 0) (m.cost / snap.totalMonth).toFloat() else 0f, Modifier.padding(top = 5.dp).width(64.dp))
                 }
             }

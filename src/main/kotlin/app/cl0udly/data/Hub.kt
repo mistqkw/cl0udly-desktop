@@ -259,23 +259,33 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         }
         val text = mega?.text ?: text
         Sounds.play(Sounds.S.Send)
-        Helpers.pull()
         val c = chat(id)
         // "/name args": a slash command the server knows runs as a command, not as plain text
         if (text.startsWith("/") && files.isEmpty()) {
             val name = text.drop(1).substringBefore(' ')
             if (commands.any { it.name == name }) {
                 c.addLocalUser(text); statuses[id] = "busy"
+                Helpers.pull()
                 runCatching { api.command(id, all[id]?.directory, name, text.drop(1).substringAfter(' ', ""), prefs.providerId, prefs.modelId, prefs.agent) }
                     .onFailure { statuses.remove(id); toasts.tryEmit(it.message ?: "Could not run /$name") }
                 return
             }
             if (name == "compact") { compact(id); return }
         }
+        // the bubble first, with the files as they are on disk: shrinking a picture for the model takes a moment,
+        // and the input is already empty. The server's copy takes the bubble's place without a jump (Chat.upsertPart).
+        val local = c.addLocalUser(text, files.mapNotNull { path ->
+            java.io.File(path).takeIf { it.exists() }?.let { f ->
+                buildJsonObject {
+                    put("type", JsonPrimitive("file")); put("mime", JsonPrimitive(Attachments.mime(f)))
+                    put("url", JsonPrimitive(f.toURI().toString())); put("filename", JsonPrimitive(f.name))
+                }
+            }
+        })
+        Helpers.pull()
         // pictures for a model that can't see them: say so instead of failing quietly
         if (files.any { Attachments.isImage(it) } && pick?.model?.supportsImages == false) toasts.tryEmit("${pick?.label} can't see pictures: it gets the file name only")
         val fileParts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { files.mapNotNull { Attachments.part(it) } }
-        val local = c.addLocalUser(text, fileParts)
         statuses[id] = "busy"
         try {
             val parts = buildJsonArray {

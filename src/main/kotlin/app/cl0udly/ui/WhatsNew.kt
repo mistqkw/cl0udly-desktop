@@ -33,10 +33,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
-const val APP_VERSION = "0.0.1 beta-3"
+const val APP_VERSION = "0.0.1 beta-4"
 
 /** What each version brought, said simply, like on the phone. Add a line per feature when it lands. */
 private val NOTES: Map<String, List<String>> = mapOf(
+    "0.0.1 beta-4" to listOf(
+        "Go limits come from opencode.ai: the same percents as the console",
+        "Sending is smooth: no jumps with text or pictures, the reply types out evenly",
+        "Your message goes to the top with room below for the reply, like in Claude",
+        "New look: Alternative Claude",
+    ),
     "0.0.1 beta-3" to listOf(
         "Major bug fix: error 413 with Pollinations, copying Russian text on Wayland, Ctrl+, typing a comma",
         "Reflect in the sidebar: your time with cl0udly over a week, a month or a year",

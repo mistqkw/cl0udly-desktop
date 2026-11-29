@@ -109,6 +109,9 @@ fun ChatScreen(id: String) {
     var editing by remember(id) { mutableStateOf<app.cl0udly.data.ChatMessage?>(null) }
     var rewindAsk by remember(id) { mutableStateOf<Pair<app.cl0udly.data.ChatMessage, Boolean>?>(null) }
     val list = rememberLazyListState()
+    // the room under a just-sent message (see the list below): its item and where it rests, for the follow loop
+    val roomAt = remember(id) { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val roomTop = remember(id) { androidx.compose.runtime.mutableIntStateOf(0) }
     val atBottom by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 2 } ?: true } }
     // at the very bottom it follows the reply as it grows (every frame, so the typed-out text too);
     // scrolled up to read, it stays put and a "down" button shows
@@ -135,8 +138,13 @@ fun ChatScreen(id: String) {
                 runCatching {
                     val info = list.layoutInfo
                     val last = info.visibleItemsInfo.lastOrNull()
+                    // room under a just-sent message: the reply grows into it, so hold that message near the top and
+                    // don't chase the end. The room is measured a frame late; chasing it moved the chat up and back on every line.
+                    val held = info.visibleItemsInfo.firstOrNull { it.index == roomAt.intValue }
+                    if (held != null) { val d = held.offset - roomTop.intValue; if (d > 0) list.scrollBy(maxOf(2f, d * 0.4f).coerceAtMost(d.toFloat())) }
                     // a new message or two just came in below: glide down to them; far away (an old chat): straight there
-                    if (last != null && last.index < info.totalItemsCount - 2 && last.index >= info.totalItemsCount - 4) list.animateScrollToItem(info.totalItemsCount - 1)
+                    if (held != null) Unit
+                    else if (last != null && last.index < info.totalItemsCount - 2 && last.index >= info.totalItemsCount - 4) list.animateScrollToItem(info.totalItemsCount - 1)
                     else if (last == null || last.index < info.totalItemsCount - 2) list.scrollToItem(info.totalItemsCount - 1, Int.MAX_VALUE / 2)
                     else list.scrollBy(maxOf(2f, (last.offset + last.size - info.viewportEndOffset) * 0.4f))
                 }
@@ -186,10 +194,28 @@ fun ChatScreen(id: String) {
                         menuAt = androidx.compose.ui.unit.IntOffset((chatOrigin.x + p.x).toInt(), (chatOrigin.y + p.y).toInt())
                     }
                 }) {
+                // only for a message sent since the chat opened (or just before), so old chats end as they did
+                val openedAt = remember(id) { System.currentTimeMillis() }
+                val room by remember(id, list) {
+                    androidx.compose.runtime.derivedStateOf {
+                        val ui = chat.messages.indexOfLast { it.info.isUser }
+                        if (ui < 0 || chat.messages[ui].info.time.created < openedAt - 120_000) 0 else {
+                            val info = list.layoutInfo
+                            val end = info.totalItemsCount - 1   // the end spacer; the user message is item ui + 1 (after the top spacer)
+                            val seen = info.visibleItemsInfo.filter { it.index in (ui + 1) until end }
+                            if (seen.size != end - ui - 1) 0
+                            else (info.viewportSize.height - seen.sumOf { it.size } - with(dens) { (32.dp + megaBand).roundToPx() }).coerceAtLeast(0)
+                        }
+                    }
+                }
+                androidx.compose.runtime.SideEffect {
+                    roomAt.intValue = if (room > 0) chat.messages.indexOfLast { it.info.isUser } + 1 else -1
+                    roomTop.intValue = with(dens) { (32.dp + megaBand).roundToPx() }
+                }
                 SelectionContainer {
                     LazyColumn(Modifier.fillMaxSize(), state = list, horizontalAlignment = Alignment.CenterHorizontally) {
                         item { Spacer(Modifier.height(32.dp + megaBand)) }
-                        items(chat.messages, key = { it.id }) { m ->
+                        items(chat.messages, key = { it.key }) { m ->
                             // a right click notes which message it was on, for the menu
                             Column(Modifier.width(col).animateItem(fadeInSpec = tween(140), fadeOutSpec = null)
                                 .padding(vertical = when (Graph.prefs.chatDensity) { "roomy" -> 10.dp; else -> 0.dp })
@@ -201,7 +227,8 @@ fun ChatScreen(id: String) {
                         if (busy) item(key = "working") { Box(Modifier.width(col).padding(top = 6.dp, bottom = 10.dp)) { Working(chat.messages.lastOrNull(), id) } }
                         // right after a reply ends the mascot reacts for a moment, by its eyes (as on the phone)
                         item(key = "outcome") { Box(Modifier.width(col)) { OutcomeNote(id, busy) } }
-                        item { Spacer(Modifier.height(24.dp + bottomPad)) }
+                        // like Claude: a message sent here goes to the top with room below for the reply (it shrinks as the reply fills it)
+                        item(key = "end") { Spacer(Modifier.height(maxOf(24.dp + bottomPad, with(dens) { room.toDp() }))) }
                     }
                 }
                 }
@@ -321,7 +348,7 @@ private fun UserMessageBody(m: ChatMessage) {
     val c = Oc.c
     val text = m.parts.filter { it.type == "text" && it.raw["synthetic"]?.let { s -> (s as? JsonPrimitive)?.contentOrNull } != "true" }.joinToString("\n") { it.text }
     val files = m.parts.filter { it.type == "file" }
-    val pics = files.mapNotNull { f -> f.raw.str("url")?.takeIf { Images.isImageSrc(it, f.raw.str("mime")) } }
+    val pics = files.mapNotNull { f -> f.raw.str("url")?.takeIf { Images.isImageSrc(it, f.raw.str("mime")) }?.let { f.raw.str("preview") ?: it } }
     val others = files.filter { f -> f.raw.str("url")?.let { Images.isImageSrc(it, f.raw.str("mime")) } != true }
     if (files.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalAlignment = if (Oc.look.user == "plain") Alignment.Start else Alignment.End) {
         ImageStrip(pics)
@@ -357,11 +384,13 @@ internal fun AssistantMessage(m: ChatMessage) {
     val hovered by hover.collectIsHoveredAsState()
     val groups = remember(m.parts.toList()) { group(m.parts) }
     val live = m.info.time.completed == null
+    // a reply that was typed out here keeps typing after it ends (the typing is a moment behind), instead of the rest landing at once
+    val typed = remember(m.id) { live }
     Column(Modifier.fillMaxWidth().hoverable(hover).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(if (Graph.prefs.chatDensity == "compact") 8.dp else M.paragraphGap)) {
         groups.forEach { g ->
             when (g) {
                 // a live reply is typed out word by word and the block grows smoothly, like Claude's
-                is Group.Text -> if (live) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 900f))) { Markdown(smoothText(g.text, true)) }
+                is Group.Text -> if (typed) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 600f))) { Markdown(smoothText(g.text, true)) }
                     else Markdown(g.text)
                 is Group.Steps -> Steps(g.parts)
                 is Group.Remember -> RememberCard(g.part)
@@ -753,7 +782,7 @@ private fun QuestionPanel(q: QuestionReq) {
 
 /**
  * The reply as it should look right now: new text comes out at a steady pace (faster when it falls
- * behind, so it catches up within ~0.15 s) instead of in the server's lumps, and words come out whole,
+ * behind, so it catches up within ~0.6 s and a big lump flows in rather than lands) instead of in the server's lumps, and words come out whole,
  * so a half-typed word never jumps to the next line. The phone's copy works the same way.
  */
 @Composable
@@ -772,7 +801,7 @@ private fun smoothText(target: String, live: Boolean): String {
             val t = withFrameNanos { it }
             val dt = if (lastT == 0L) 1f / 60 else ((t - lastT) / 1e9f).coerceAtMost(0.05f)
             lastT = t
-            acc += maxOf(260f, (latest.value.length - shown) / 0.15f) * dt
+            acc += maxOf(120f, (latest.value.length - shown) / 0.6f) * dt
             val n = acc.toInt()
             if (n > 0) { acc -= n; shown = minOf(latest.value.length, shown + n) }
         }
