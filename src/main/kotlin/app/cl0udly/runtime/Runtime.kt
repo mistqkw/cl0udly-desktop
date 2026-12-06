@@ -123,11 +123,16 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
         return pb.start()
     }
 
+    /**
+     * Waits as long as the server is alive. The first start on Windows can take well over half a minute (the
+     * binary unpacks, the antivirus scans it); giving up after 30 s left the app on "Starting…" with the server
+     * up behind it.
+     */
     private suspend fun waitReady(p: Process): String? {
-        repeat(150) {
-            if (!p.isAlive) return null
+        var n = 0
+        while (p.isAlive) {
             runCatching { Graph.api.healthVersionOrThrow() }.getOrNull()?.let { return it }
-            delay(200)
+            delay(if (n++ < 150) 200 else 1000)
         }
         return null
     }

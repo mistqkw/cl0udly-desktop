@@ -5,25 +5,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * Russian and English. The app is written in English; in Russian every text shown through [t] is
- * looked up in i18n/ru.tsv (English, tab, Russian), and phrases with numbers or names in them go
- * through the patterns below. A text without a translation stays English. The computer has the same.
+ * English, Russian and Brazilian Portuguese. The app is written in English; in another language every text
+ * shown through [t] is looked up in i18n/<code>.tsv (English, tab, translation), and phrases with numbers
+ * or names in them go through patterns (Russian ones below, the others in i18n/<code>.patterns.tsv:
+ * regex, tab, replacement). A text without a translation stays English. The computer has the same.
  */
 object I18n {
-    /** "system", "en" or "ru". Changing it repaints every text at once. */
+    /** "system", "en", "ru" or "pt". Changing it repaints every text at once. */
     var lang by mutableStateOf("system")
 
-    val ru: Boolean get() = lang == "ru" || (lang == "system" && java.util.Locale.getDefault().language == "ru")
+    /** The languages the app speaks besides English. */
+    val supported = listOf("ru", "pt")
 
-    private val dict: Map<String, String> by lazy {
-        runCatching { open().bufferedReader().readLines() }.getOrDefault(emptyList()).mapNotNull { l ->
-            val i = l.indexOf('\t'); if (i <= 0) null else l.substring(0, i) to l.substring(i + 1)
-        }.toMap()
-    }
+    /** The language in use: the chosen one, or the phone's own when it is one of [supported]; else "en". */
+    val code: String get() = (if (lang == "system") java.util.Locale.getDefault().language else lang).takeIf { it in supported } ?: "en"
 
-    private fun open(): java.io.InputStream = I18n::class.java.getResourceAsStream("/i18n/ru.tsv")!!
+    val ru: Boolean get() = code == "ru"
 
-    private val patterns = listOf(
+    private val dicts = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+    private fun dict(c: String): Map<String, String> = dicts.getOrPut(c) { lines("$c.tsv").mapNotNull { l -> split(l) }.toMap() }
+
+    private fun split(l: String): Pair<String, String>? { val i = l.indexOf('\t'); return if (i <= 0) null else l.substring(0, i) to l.substring(i + 1) }
+
+    private fun lines(name: String): List<String> = runCatching { open(name).bufferedReader().readLines() }.getOrDefault(emptyList())
+
+    private fun open(name: String): java.io.InputStream = I18n::class.java.getResourceAsStream("/i18n/$name")!!
+
+    private val ruPatterns = listOf(
         "Read (.+)" to "Прочитал $1", "Edited (.+)" to "Изменил $1", "Wrote (.+)" to "Записал $1",
         "Searched for (.+)" to "Искал $1", "Opened (.+)" to "Открыл $1", "Frees up in (.+)" to "Освободится через $1",
         "Today ≈ (.+)" to "Сегодня ≈ $1", "Last 14 days ≈ (.+)" to "За 14 дней ≈ $1", "≈ (\\S+) of (\\S+)" to "≈ $1 из $2",
@@ -53,17 +61,23 @@ object I18n {
         "Today (.+)" to "Сегодня $1", "14 days (.+)" to "За 14 дней $1", "Last 14 days (.+)" to "За 14 дней $1",
     ).map { (a, b) -> Regex("^$a$") to b }
 
+    private val otherPatterns = java.util.concurrent.ConcurrentHashMap<String, List<Pair<Regex, String>>>()
+    private fun patterns(c: String): List<Pair<Regex, String>> = if (c == "ru") ruPatterns
+        else otherPatterns.getOrPut(c) { lines("$c.patterns.tsv").mapNotNull { l -> split(l)?.let { (a, b) -> runCatching { Regex("^$a$") to b }.getOrNull() } } }
+
     private val cache = object : LinkedHashMap<String, String>(256, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>) = size > 3000
     }
 
     /** [s] in the chosen language. */
     fun t(s: String): String {
-        if (!ru || s.length < 2) return s
-        dict[s]?.let { return it }
-        synchronized(cache) { cache[s]?.let { return it } }
-        val out = patterns.firstNotNullOfOrNull { (re, to) -> re.find(s)?.let { m -> re.replace(s, to).takeIf { m.value.isNotEmpty() } } } ?: s
-        synchronized(cache) { cache[s] = out }
+        val c = code
+        if (c == "en" || s.length < 2) return s
+        dict(c)[s]?.let { return it }
+        val key = c + "\u0000" + s
+        synchronized(cache) { cache[key]?.let { return it } }
+        val out = patterns(c).firstNotNullOfOrNull { (re, to) -> re.find(s)?.let { m -> re.replace(s, to).takeIf { m.value.isNotEmpty() } } } ?: s
+        synchronized(cache) { cache[key] = out }
         return out
     }
 }

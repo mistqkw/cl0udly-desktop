@@ -58,8 +58,10 @@ class Look(
     val radiusMax: Float? = null,
     /** User message: bubble | line (1px border) | plain (label above). */
     val user: String = "bubble",
-    /** Pixel clouds behind the home screen and the cloud mascot. */
+    /** The cloud mascot (home, replies, the splash). */
     val clouds: Boolean = false,
+    /** Pixel clouds behind the home screen and settings: cl0udly classic only. */
+    val sky: Boolean = false,
 )
 
 private fun pal(
@@ -74,13 +76,23 @@ private fun pal(
 )
 
 object Looks {
-    // cl0udly (as on the phone): the sky of a photo of dark clouds at night (cold blue-black) under
-    // neutral grey text, frames and icons; the clouds' warm stone color is kept for the clouds alone.
+    // cl0udly, the new design (almost, as on the phone): warm paper and near-black ink, flat sheets with
+    // 1px lines, no accent color of its own. The pixel cloud mascot stays as it is.
     val cloud = Look(
-        "cloud", "cl0udly", "Night sky, pixel clouds, a little cloud mascot",
+        "cloud", "cl0udly", "Paper and ink, flat, the little cloud",
+        pal(true, 0xFF141413, 0xFF141413, 0xFF1D1C1A, 0xFF262522, 0xFFF0EEE6, 0xFFA3A199, 0xFF2D2C29, 0xFFF0EEE6, 0xFFD4D1C8, 0xFF262522, 0xFF1D1C1A),
+        pal(false, 0xFFF0EEE6, 0xFFF0EEE6, 0xFFFAF9F5, 0xFFE3DACC, 0xFF141413, 0xFF5E5D58, 0xFFD6D3C9, 0xFF141413, 0xFF3D3D3A, 0xFFE3DACC, 0xFFFAF9F5),
+        clouds = true,
+    )
+
+    // cl0udly classic (as on the phone): the sky of a photo of dark clouds at night (cold blue-black) under
+    // neutral grey text, frames and icons; the clouds' warm stone color is kept for the clouds alone.
+    // Same id as the new design: picked with Graph.prefs.cloudStyle.
+    val cloudClassic = Look(
+        "cloud", "cl0udly classic", "Night sky, pixel clouds, a little cloud mascot",
         pal(true, 0xFF04070C, 0xFF080B10, 0xFF111317, 0xFF1B1C1F, 0xFFE6E8EB, 0xFF8B9199, 0xFF24272C, 0xFFC9CFD8, 0xFFC9CFD8, 0xFF1B1C20, 0xFF080B10),
         pal(false, 0xFFF7F8FA, 0xFFEEF0F3, 0xFFEEF0F3, 0xFFE4E7EB, 0xFF15171A, 0xFF5F656D, 0xFFDDE1E6, 0xFF3E4652, 0xFF3E4652, 0xFFE9ECF0, 0xFFEEF0F3),
-        clouds = true,
+        clouds = true, sky = true,
     )
 
     // Alternative Claude: the new Claude app one to one, the same tokens as on the phone (taken from its
@@ -96,22 +108,6 @@ object Looks {
         "graphite", "Graphite", "Neutral grey, like the desktop app on this PC",
         pal(true, 0xFF19191B, 0xFF1F1F20, 0xFF2E2F30, 0xFF3D3D3E, 0xFFE8E8EA, 0xFF8E8F92, 0xFF3D3E3F, 0xFFD97757, 0xFF6AA4F0, 0xFF242526, 0xFF151516),
         pal(false, 0xFFFFFFFF, 0xFFF6F6F7, 0xFFF3F3F4, 0xFFE8E8EA, 0xFF1A1A1C, 0xFF6E6F73, 0xFFE0E0E3, 0xFFC6613F, 0xFF2F6FD6, 0xFFF0F0F1, 0xFFF5F5F6),
-    )
-
-    // TexFi v4: black, 1px lines, Unbounded in headings, a single #4a7dfb accent
-    val hairline = Look(
-        "hairline", "Hairline", "Black, 1px lines, wide headings, one blue accent",
-        pal(true, 0xFF000000, 0xFF050505, 0xFF0A0A0A, 0xFF151515, 0xFFF2F2F2, 0xFF8C8C8C, 0xFF262626, 0xFF4A7DFB, 0xFF4A7DFB, 0xFF000000, 0xFF0A0A0A),
-        pal(false, 0xFFFFFFFF, 0xFFFAFAFA, 0xFFF6F6F6, 0xFFECECEC, 0xFF0A0A0A, 0xFF7A7A7A, 0xFFE2E2E2, 0xFF4A7DFB, 0xFF4A7DFB, 0xFFFFFFFF, 0xFFF6F6F6),
-        radius = 0.35f, radiusMax = 10f, user = "line",
-    )
-
-    // Notebook: paper, serifs, no bubbles
-    val notebook = Look(
-        "notebook", "Notebook", "Paper, serif text, no bubbles — reads like a journal",
-        pal(true, 0xFF1C1A16, 0xFF181612, 0xFF25221D, 0xFF2F2B25, 0xFFEDE6D6, 0xFF9C927F, 0xFF3A352C, 0xFFD0794A, 0xFF7FA7D9, 0xFF25221D, 0xFF211E19),
-        pal(false, 0xFFF7F3EA, 0xFFEFE9DC, 0xFFEFE9DC, 0xFFE5DDCC, 0xFF2B2721, 0xFF857C6C, 0xFFD9D0BD, 0xFFB5562F, 0xFF2F6FB0, 0xFFEFE9DC, 0xFFEFE9DC),
-        radius = 0.3f, radiusMax = 8f, user = "plain",
     )
 
     // OpenCode desktop: tokens from the app's stylesheets (dark #151515, text #ededed, accent #9dbefe, Inter)
@@ -130,8 +126,10 @@ object Looks {
         radius = 0f, radiusMax = 0f, user = "line",
     )
 
-    val all = listOf(cloud, warm, graphite, hairline, notebook, desktop, terminal)
-    fun of(id: String): Look = all.firstOrNull { it.id == id } ?: cloud
+    val all = listOf(cloud, warm, graphite, desktop, terminal)
+    fun of(id: String): Look = all.firstOrNull { it.id == id }?.let { if (it === cloud && classic) cloudClassic else it } ?: of("cloud")
+    /** cl0udly in its classic pixel design. */
+    val classic: Boolean get() = Graph.prefs.cloudStyle == "classic"
 }
 
 private fun res(name: String, w: FontWeight) = Font(resource = "font/$name.ttf", weight = w)
@@ -139,7 +137,8 @@ private fun res(name: String, w: FontWeight) = Font(resource = "font/$name.ttf",
 val InterFamily = FontFamily(res("inter_regular", FontWeight.Normal), res("inter_medium", FontWeight.Medium), res("inter_semibold", FontWeight.SemiBold), res("inter_semibold", FontWeight.Bold))
 val SerifFamily = FontFamily(res("source_serif_regular", FontWeight.Normal), res("source_serif_semibold", FontWeight.Medium), res("source_serif_semibold", FontWeight.SemiBold))
 val SerifDisplay = FontFamily(res("source_serif_display", FontWeight.Normal), res("source_serif_semibold", FontWeight.SemiBold))
-val UnboundedFamily = FontFamily(res("unbounded", FontWeight.Normal), res("unbounded", FontWeight.SemiBold), res("unbounded", FontWeight.Bold))
+/** Red Hat Display Bold: the lowercase cl0udly and almost marks (Latin only). */
+val MarkFamily = FontFamily(Font(resource = "font/red_hat_display_bold.otf", weight = FontWeight.Bold))
 val JetBrainsMono = FontFamily(res("jetbrains_mono", FontWeight.Normal), res("jetbrains_mono", FontWeight.Medium), res("jetbrains_mono", FontWeight.Bold))
 
 val LocalOc = staticCompositionLocalOf { Looks.cloud.dark }
@@ -148,34 +147,34 @@ object Oc {
     val c: OcColors @Composable @ReadOnlyComposable get() = LocalOc.current
     val look: Look @Composable @ReadOnlyComposable get() = Looks.of(Graph.prefs.edition)
     val edition: String @Composable @ReadOnlyComposable get() = Graph.prefs.edition
+    /** cl0udly in the new paper design (almost), not the classic night sky. */
+    val almost: Boolean @Composable @ReadOnlyComposable get() = Graph.prefs.edition == "cloud" && Graph.prefs.cloudStyle != "classic"
 
     val heading: FontFamily
         @Composable @ReadOnlyComposable get() = when (edition) {
             "terminal" -> JetBrainsMono
-            "hairline" -> UnboundedFamily
-            "claude", "notebook" -> SerifDisplay
+            "claude" -> SerifDisplay
             else -> InterFamily
         }
     val body: FontFamily
         @Composable @ReadOnlyComposable get() = when (edition) {
             "terminal" -> JetBrainsMono
-            "notebook" -> SerifFamily
             else -> InterFamily
         }
-    /** Replies: serif in Warm and Notebook, like Claude. */
+    /** Replies: serif in Warm, like Claude. */
     val reply: FontFamily
         @Composable @ReadOnlyComposable get() = when (Graph.prefs.replyFont) {
             "sans" -> InterFamily
             "serif" -> SerifFamily
             "mono" -> JetBrainsMono
             else -> when (edition) {
-                "claude", "notebook" -> SerifFamily
+                "claude" -> SerifFamily
                 else -> body
             }
         }
     /** Line spacing of replies from settings, as a factor. */
     val lineK: Float get() = when (Graph.prefs.lineSpacing) { "tight" -> 0.88f; "loose" -> 1.18f; else -> 1f }
-    val label: FontFamily @Composable @ReadOnlyComposable get() = if (edition == "hairline" || edition == "terminal") JetBrainsMono else body
+    val label: FontFamily @Composable @ReadOnlyComposable get() = if (edition == "terminal") JetBrainsMono else body
     val mono: FontFamily @Composable @ReadOnlyComposable get() = JetBrainsMono
 
     @Composable @ReadOnlyComposable
@@ -186,7 +185,6 @@ object Oc {
 
     val pill: Shape @Composable @ReadOnlyComposable get() = when (edition) {
         "terminal" -> RoundedCornerShape(0.dp)
-        "hairline", "notebook" -> RoundedCornerShape(8.dp)
         "desktop" -> RoundedCornerShape(10.dp)
         else -> CircleShape
     }
@@ -223,7 +221,7 @@ fun OcTheme(content: @Composable () -> Unit) {
     val dark = when (Graph.prefs.colorMode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
     val look = Looks.of(Graph.prefs.edition)
     val colors = (if (dark) look.dark else look.light).tuned(Graph.prefs.amoled, Graph.prefs.accentColor)
-    val scale = when (Graph.prefs.textSize) { "small" -> 0.92f; "large" -> 1.1f; else -> 1f }
+    val scale = when (Graph.prefs.textSize) { "smaller" -> 0.84f; "small" -> 0.92f; "large" -> 1.1f; "larger" -> 1.2f; "largest" -> 1.32f; else -> 1f }
     val d = LocalDensity.current
     val scheme = if (dark) darkColorScheme(background = colors.bg, surface = colors.surface, onSurface = colors.text, primary = colors.link)
     else lightColorScheme(background = colors.bg, surface = colors.surface, onSurface = colors.text, primary = colors.link)

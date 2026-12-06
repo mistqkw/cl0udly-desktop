@@ -94,8 +94,8 @@ fun AppMenu(open: Boolean, onDismiss: () -> Unit) {
             PopItem("Browser", Ic.Globe, hint = "Ctrl+Shift+B", checked = Nav.pane == "browser") { close(); onDismiss(); Nav.toggle("browser") }
             PopItem("Files", Ic.Folder, hint = "Ctrl+Shift+E", checked = Nav.pane == "files") { close(); onDismiss(); Nav.toggle("files") }
             PopDivider()
-            PopItem("Bigger text", hint = "Ctrl+=") { close(); onDismiss(); p.textSize = if (p.textSize == "small") "default" else "large" }
-            PopItem("Smaller text", hint = "Ctrl+-") { close(); onDismiss(); p.textSize = if (p.textSize == "large") "default" else "small" }
+            PopItem("Bigger text", hint = "Ctrl+=") { close(); onDismiss(); p.textSize = app.cl0udly.ui.stepText(p.textSize, 1) }
+            PopItem("Smaller text", hint = "Ctrl+-") { close(); onDismiss(); p.textSize = app.cl0udly.ui.stepText(p.textSize, -1) }
         })
         PopItem("Go", submenu = { close ->
             PopItem("Back", Ic.Back, hint = "Ctrl+[", enabled = Nav.canBack) { close(); onDismiss(); Nav.back() }

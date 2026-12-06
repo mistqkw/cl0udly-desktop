@@ -49,7 +49,7 @@ import app.cl0udly.ui.theme.Oc
 private sealed interface Block {
     data class Para(val text: String) : Block
     data class Head(val level: Int, val text: String) : Block
-    data class Code(val lang: String, val text: String) : Block
+    data class Code(val lang: String, val text: String, val closed: Boolean = true) : Block
     data class Item(val mark: String, val depth: Int, val text: String) : Block
     data class Quote(val text: String) : Block
     data object Rule : Block
@@ -71,7 +71,7 @@ private fun parse(src: String): List<Block> {
                 val sb = StringBuilder()
                 i++
                 while (i < lines.size && !lines[i].trimStart().startsWith("```")) { sb.appendLine(lines[i]); i++ }
-                out.add(Block.Code(lang, sb.toString().trimEnd('\n')))
+                out.add(Block.Code(lang, sb.toString().trimEnd('\n'), closed = i < lines.size))
             }
             Regex("^#{1,6} ").containsMatchIn(t) -> { flush(); out.add(Block.Head(t.takeWhile { it == '#' }.length, t.dropWhile { it == '#' }.trim())) }
             Regex("^([-*+]|\\d+[.)]) ").containsMatchIn(t) -> {
@@ -88,6 +88,35 @@ private fun parse(src: String): List<Block> {
     }
     flush()
     return out
+}
+
+/**
+ * While a reply types out the text changes every frame. A blank line outside a code block always ends a block
+ * here, so everything before the last such line parses to the same blocks every time: it is parsed once, and
+ * only the tail is parsed per frame.
+ */
+@Composable
+private fun rememberBlocks(text: String): List<Block> {
+    val cut = stableCut(text)
+    val head = text.substring(0, cut)
+    val headBlocks = remember(head) { parse(head) }
+    val tail = text.substring(cut)
+    return remember(headBlocks, tail) { if (tail.isBlank()) headBlocks else headBlocks + parse(tail) }
+}
+
+/** Where the last blank line outside a code fence ends; 0 when there is none. */
+private fun stableCut(text: String): Int {
+    var cut = 0
+    var fenced = false
+    var start = 0
+    while (start < text.length) {
+        val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
+        val line = text.substring(start, end)
+        if (line.trimStart().startsWith("```")) fenced = !fenced
+        else if (!fenced && line.isBlank() && end < text.length) cut = end + 1
+        start = end + 1
+    }
+    return cut
 }
 
 private const val CODE = "md-code"
@@ -122,29 +151,48 @@ private fun MdText(text: AnnotatedString, style: TextStyle, modifier: Modifier =
             }
         }
     }
-    Text(text, style = style, modifier = draw, onTextLayout = { layout = it })
+    // RTL (issue #23): a paragraph mostly in Arabic, Hebrew or Persian reads from the right, as on the phone
+    val dir = remember(text) { if (isRtl(text.text)) androidx.compose.ui.text.style.TextDirection.Rtl else androidx.compose.ui.text.style.TextDirection.Ltr }
+    Text(text, style = style.copy(textDirection = dir), modifier = draw, onTextLayout = { layout = it })
 }
+
+/**
+ * In a right-to-left paragraph every left-to-right run ("API v2.5", "GPT-6", "12 + 34 = 46") is isolated, so
+ * the Unicode rules can't read its spaces and signs as Arabic and turn "12 + 34 = 46" into "46 = 34 + 12".
+ * A run starts and ends on a Latin letter or a digit: the sentence's own full stop stays outside it.
+ */
+private val ltrRun = Regex("[A-Za-z0-9](?:[^\\u0590-\\u08FF\\uFB1D-\\uFDFF\\uFE70-\\uFEFF\\n\\u2066-\\u2069]*[A-Za-z0-9%)\\]])?")
 
 /** Inline marks: **bold**, *italic*, `code`, [links](url). */
 @Composable
 private fun inline(s: String): AnnotatedString {
     val c = Oc.c
     val mono = Oc.mono
+    val rtl = isRtl(s)
     return buildAnnotatedString {
+        val plain = StringBuilder()
+        fun flush() {
+            if (plain.isEmpty()) return
+            append(if (rtl) ltrRun.replace(plain) { "\u2066" + it.value + "\u2069" } else plain.toString())
+            plain.setLength(0)
+        }
+        fun ltr(t: String) = if (rtl) "\u2066" + t + "\u2069" else t
         var i = 0
         while (i < s.length) {
             val rest = s.substring(i)
+            if (!(rest.startsWith("**") || rest.startsWith("`") || rest.startsWith("[") || rest.startsWith("*") || rest.startsWith("_"))) { plain.append(s[i]); i++; continue }
+            flush()
             when {
                 rest.startsWith("**") && rest.indexOf("**", 2) > 2 -> {
                     val e = rest.indexOf("**", 2)
-                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(rest.substring(2, e)) }
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(if (rtl) ltrRun.replace(rest.substring(2, e)) { "\u2066" + it.value + "\u2069" } else rest.substring(2, e)) }
                     i += e + 2
                 }
                 rest.startsWith("`") && rest.indexOf('`', 1) > 1 -> {
                     val e = rest.indexOf('`', 1)
                     // a blue word in a rounded frame, like Claude's app (MdText draws the frame); thin spaces give it room
                     withStyle(SpanStyle(fontFamily = mono, color = codeBlue(c.isDark), fontSize = 0.88.em())) {
-                        pushStringAnnotation(CODE, ""); append("\u2009" + rest.substring(1, e) + "\u2009"); pop()
+                        pushStringAnnotation(CODE, ""); append(ltr("\u2009" + rest.substring(1, e) + "\u2009")); pop()
                     }
                     i += e + 1
                 }
@@ -155,44 +203,82 @@ private fun inline(s: String): AnnotatedString {
                 }
                 (rest.startsWith("*") || rest.startsWith("_")) && rest.length > 2 && !rest[1].isWhitespace() && rest.indexOf(rest[0], 1) > 1 -> {
                     val e = rest.indexOf(rest[0], 1)
-                    withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(rest.substring(1, e)) }
+                    withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(if (rtl) ltrRun.replace(rest.substring(1, e)) { "\u2066" + it.value + "\u2069" } else rest.substring(1, e)) }
                     i += e + 1
                 }
-                else -> { append(s[i]); i++ }
+                else -> { plain.append(s[i]); i++ }
             }
         }
+        flush()
     }
 }
 
 private fun Double.em() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Em)
 
 @Composable
-fun Markdown(text: String, modifier: Modifier = Modifier) {
+fun Markdown(text: String, modifier: Modifier = Modifier, cards: Boolean = false) {
     val c = Oc.c
-    val blocks = remember(text) { parse(text) }
+    val blocks = rememberBlocks(text)
     val body = TextStyle(color = c.text, fontSize = M.body, lineHeight = M.bodyLine * Oc.lineK, fontFamily = Oc.reply)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(M.paragraphGap)) {
-        blocks.forEach { b ->
-            when (b) {
-                is Block.Para -> MdText(inline(b.text), body)
-                is Block.Head -> MdText(
-                    inline(b.text),
-                    body.copy(fontSize = when (b.level) { 1 -> 24.sp; 2 -> 21.sp; else -> 18.sp }, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = Oc.heading),
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                is Block.Item -> Row(Modifier.padding(start = (b.depth * 18 + 4).dp)) {
-                    Text(b.mark, style = body.copy(color = c.text), modifier = Modifier.width(if (b.mark == "•") 18.dp else 26.dp))
-                    MdText(inline(b.text), body)
-                }
-                is Block.Quote -> Row {
-                    Box(Modifier.width(3.dp).height(26.dp).background(c.border))
-                    Spacer(Modifier.width(12.dp))
-                    MdText(inline(b.text), body.copy(color = c.textDim))
-                }
-                is Block.Code -> if (b.lang.equals("plot", true)) PlotBlock(b.text) else CodeBlock(b.lang, b.text)
-                Block.Rule -> Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+    if (cards && blocks.any { it is Block.Head }) {
+        // like in Claude: what comes before the first heading stays plain, each heading starts a card of its own
+        val sections = remember(blocks) { sections(blocks) }
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            sections.forEach { sec ->
+                val boxed = sec.first() is Block.Head
+                Column(
+                    if (boxed) Modifier.fillMaxWidth().clip(Oc.round(20.dp)).border(1.dp, c.border, Oc.round(20.dp)).padding(horizontal = 18.dp, vertical = 16.dp) else Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(M.paragraphGap),
+                ) { sec.forEachIndexed { j, b -> MdBlock(b, body, headTop = !(boxed && j == 0)) } }
             }
         }
+        return
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(M.paragraphGap)) {
+        blocks.forEach { b -> MdBlock(b, body) }
+    }
+}
+
+/** A heading starts a new section; a rule only ends one (it is not drawn between cards). */
+private fun sections(blocks: List<Block>): List<List<Block>> {
+    val out = ArrayList<MutableList<Block>>()
+    blocks.forEach { b ->
+        when {
+            b is Block.Head -> out += mutableListOf<Block>(b)
+            b == Block.Rule -> out += mutableListOf<Block>()
+            out.isEmpty() -> out += mutableListOf(b)
+            else -> out.last() += b
+        }
+    }
+    return out.filter { it.isNotEmpty() }
+}
+
+@Composable
+private fun MdBlock(b: Block, body: TextStyle, headTop: Boolean = true) {
+    val c = Oc.c
+    when (b) {
+        is Block.Para -> MdText(inline(b.text), body)
+        is Block.Head -> MdText(
+            inline(b.text),
+            body.copy(fontSize = when (b.level) { 1 -> 24.sp; 2 -> 21.sp; else -> 18.sp }, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = Oc.heading),
+            modifier = Modifier.padding(top = if (headTop) 6.dp else 0.dp),
+        )
+        is Block.Item -> Row(Modifier.padding(start = (b.depth * 18 + 4).dp)) {
+            Text(b.mark, style = body.copy(color = c.text), modifier = Modifier.width(if (b.mark == "•") 18.dp else 26.dp))
+            MdText(inline(b.text), body)
+        }
+        is Block.Quote -> Row {
+            Box(Modifier.width(3.dp).height(26.dp).background(c.border))
+            Spacer(Modifier.width(12.dp))
+            MdText(inline(b.text), body.copy(color = c.textDim))
+        }
+        is Block.Code -> when (b.lang.lowercase()) {
+            "plot" -> PlotBlock(b.text)
+            "chart" -> ChartBlock(b.text, b.closed)
+            "svg" -> SvgBlock(b.text, b.closed && b.text.contains("</svg>"))
+            else -> CodeBlock(b.lang, b.text)
+        }
+        Block.Rule -> Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
     }
 }
 
@@ -203,11 +289,17 @@ fun CodeBlock(lang: String, code: String) {
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1400); copied = false } }
     val text = code.trimEnd('\n')
     val lines = remember(text) { text.lines().size }
-    val styled = remember(text, lang, c) { highlight(text, lang, c) }
+    // prose (a prompt, a list) in a code block: no numbers, no colors on "1." and quotes, and it wraps
+    val prose = lang.lowercase() in PROSE
+    // a Markdown document (a cheat sheet, a README): shown laid out, the way it will read; copy still gives the source
+    // an unlabelled fence holding a whole Markdown page is one too: the models often forget to write "md" on it
+    val doc = lang.lowercase() in DOC || (lang.isBlank() && remember(text) { looksLikeMarkdown(text) })
+    val styled = remember(text, lang, c) { if (prose) androidx.compose.ui.text.AnnotatedString(text) else highlight(text, lang, c) }
+    val numbers = !prose && lines > 1
     Column(Modifier.fillMaxWidth().clip(Oc.round(12.dp)).background(c.codeBg).border(1.dp, c.border, Oc.round(12.dp))) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(lang.ifBlank { "text" }, size = 12.sp, color = c.textDim, family = Oc.mono, modifier = Modifier.weight(1f))
-            if (lines > 1) Txt("$lines lines", size = 12.sp, color = c.textDim.copy(alpha = 0.7f), modifier = Modifier.padding(end = 6.dp))
+            if (lang.isNotBlank()) Txt(lang, size = 13.sp, color = c.textDim, family = Oc.mono, raw = true, modifier = Modifier.weight(1f))
+            else Txt("Code", size = 13.sp, color = c.textDim, modifier = Modifier.weight(1f))
             Row(Modifier.hoverTap(Oc.round(6.dp)) { copyText(code); copied = true }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // the icon turns into a check in place, without the row jumping
                 androidx.compose.animation.AnimatedContent(copied, label = "copy", transitionSpec = {
@@ -225,21 +317,42 @@ fun CodeBlock(lang: String, code: String) {
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.border.copy(alpha = 0.6f)))
-        Row(Modifier.padding(top = 10.dp, bottom = 14.dp)) {
+        if (doc) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp)) { Markdown(text) }
+        else Row(Modifier.padding(top = 12.dp, bottom = 14.dp)) {
             // numbers stay put while the code scrolls sideways
-            if (lines > 1) Text(
+            if (numbers) Text(
                 (1..lines).joinToString("\n"), modifier = Modifier.padding(start = 12.dp, end = 12.dp),
-                style = TextStyle(color = c.textDim.copy(alpha = 0.45f), fontFamily = Oc.mono, fontSize = codeSp(13f), lineHeight = codeLh(), textAlign = androidx.compose.ui.text.style.TextAlign.End), softWrap = false,
+                style = TextStyle(color = c.textDim.copy(alpha = 0.45f), fontFamily = Oc.mono, fontSize = codeSp(13f), lineHeight = codeLh() * 1.1f, textAlign = androidx.compose.ui.text.style.TextAlign.End), softWrap = false,
             )
             // Settings → Layout → Code: wrap long lines instead of scrolling sideways, and the text size
-            val wrap = Graph.prefs.wrapLines
+            val wrap = Graph.prefs.wrapLines || prose
             Text(
-                styled, modifier = Modifier.weight(1f).then(if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState())).padding(start = if (lines > 1) 0.dp else 14.dp, end = 14.dp),
-                style = TextStyle(color = c.text, fontFamily = Oc.mono, fontSize = codeSp(14f), lineHeight = codeLh()), softWrap = wrap,
+                styled, modifier = Modifier.weight(1f).then(if (wrap) Modifier else Modifier.horizontalScroll(rememberScrollState())).padding(start = if (numbers) 0.dp else 16.dp, end = 16.dp),
+                style = TextStyle(color = c.text, fontFamily = Oc.mono, fontSize = codeSp(15f), lineHeight = codeLh() * 1.1f), softWrap = wrap,
             )
         }
     }
 }
+
+/** Fences that hold words, not code. */
+private val PROSE = setOf("", "text", "txt", "plain", "plaintext", "prompt")
+
+/** Two or more kinds of Markdown marks (a heading, a table, bold, a quote, a list, inline code): a document, not code. */
+internal fun looksLikeMarkdown(t: String): Boolean {
+    val lines = t.lines()
+    val kinds = listOf(
+        lines.any { Regex("^#{1,6} \\S").containsMatchIn(it) },
+        lines.any { Regex("^\\|?\\s*:?-{3,}:?\\s*\\|").containsMatchIn(it.trim()) },
+        Regex("\\*\\*[^*\\n]+\\*\\*").containsMatchIn(t),
+        lines.any { it.startsWith("> ") },
+        lines.count { Regex("^\\s*([-*] |\\d+\\. )\\S").containsMatchIn(it) } >= 2,
+        Regex("`[^`\\n]+`").containsMatchIn(t),
+    )
+    return kinds.count { it } >= 2
+}
+
+/** Fences that hold a Markdown document. */
+private val DOC = setOf("md", "markdown", "mdx")
 
 private fun saveCode(code: String, lang: String) {
     val ext = mapOf("kotlin" to "kt", "python" to "py", "javascript" to "js", "typescript" to "ts", "bash" to "sh", "shell" to "sh", "ruby" to "rb", "rust" to "rs", "markdown" to "md", "yaml" to "yml")[lang.lowercase()] ?: lang.lowercase().ifBlank { "txt" }
@@ -278,3 +391,15 @@ fun copyText(s: String) {
 /** Code and diff text follows Settings → Layout → Code text size: [base] is its size at "Normal". */
 fun codeSp(base: Float) = (base + ((Graph.prefs.codeSize.toIntOrNull() ?: 12) - 12)).sp
 fun codeLh() = ((Graph.prefs.codeSize.toIntOrNull() ?: 12) * 21 / 12).sp
+
+/** Right to left when most of the letters are, not only the first one. */
+internal fun isRtl(s: String): Boolean {
+    var rtl = 0; var ltr = 0
+    for (ch in s) {
+        when (Character.getDirectionality(ch)) {
+            Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> rtl++
+            Character.DIRECTIONALITY_LEFT_TO_RIGHT -> ltr++
+        }
+    }
+    return rtl > 0 && rtl >= ltr
+}

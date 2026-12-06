@@ -123,6 +123,8 @@ enum class Ic(val d: String, val fill: Boolean = false) {
     ChevronRight("M10 8l4 4-4 4"),
     Copy("M8 8h11v11H8zM5 15V5h10"),
     Check("M5 12.5l4.5 4.5L19 7.5"),
+    Undo("M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13"),
+    Crop("M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"),
     Retry("M19 12a7 7 0 1 1-2.05-4.95M19 4.5v3.5h-3.5"),
     Trash("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"),
     Edit("M5 19h4l10-10-4-4L5 15zM13 7l4 4"),
@@ -139,6 +141,8 @@ enum class Ic(val d: String, val fill: Boolean = false) {
     Home("M4 11l8-6.5 8 6.5M6 9.5V19.5h12V9.5M10 19.5v-5h4v5"),
     Download("M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"),
     Image("M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 8.5h0.01"),
+    Chart("M5 20v-6M12 20V5M19 20v-10"),
+    Sections("M5 3h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 13h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z"),
     Diff("M12 4.5v8M8 8.5h8M8 18.5h8"),
     Gauge("M4.5 17a8.5 8.5 0 1 1 15 0M12 13l4-4.5"),
     Pin("M9 4h6l-1 5 3 3H7l3-3zM12 12v8"),
@@ -161,12 +165,35 @@ enum class Ic(val d: String, val fill: Boolean = false) {
     Cloud("M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5 4.25 4.25 0 0 0 7 18z"),
 }
 
+/**
+ * The winter set, as on the phone: the same line and soft fill, but winter things in place of the everyday ones
+ * (a snowflake in the bubble and the lens, a fir tree in the code brackets and on the send arrow, a bobble hat,
+ * a jingle bell, a snow globe). Icons without a winter twin stay as they are.
+ */
+private val WINTER = mapOf(
+    Ic.Chat to "M7 18H6a4 4 0 0 1-.6-7.95A5 5 0 0 1 12 6.2a4.6 4.6 0 0 1 7.6 3.9A4 4 0 0 1 18 18h-6l-4 3zM12.4 9.7L12.4 15.5M14.91 11.15L9.89 14.05M14.91 14.05L9.89 11.15",
+    Ic.Search to "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20 20M10.5 7.5L10.5 13.5M13.1 9L7.9 12M13.1 12L7.9 9",
+    Ic.Code to "M9 8l-4 4 4 4M15 8l4 4-4 4M12 7l2 3h-4zM12 9.6l2.6 3.9H9.4zM12 13.5v2.5",
+    Ic.Plus to "M12 4L12 20M12 6.72L10.42 5.19M12 6.72L13.58 5.19M12 17.28L13.58 18.81M12 17.28L10.42 18.81M4 12L20 12M6.72 12L5.19 13.58M6.72 12L5.19 10.42M17.28 12L18.81 10.42M17.28 12L18.81 13.58",
+    Ic.Close to "M6 6L18 18M8.04 8.04L5.84 8.07M8.04 8.04L8.07 5.84M15.96 15.96L18.16 15.93M15.96 15.96L15.93 18.16M18 6L6 18M15.96 8.04L15.93 5.84M15.96 8.04L18.16 8.07M8.04 15.96L8.07 18.16M8.04 15.96L5.84 15.93",
+    Ic.ArrowUp to "M12 20V5M6 11l6-6 6 6M7.5 16l4.5-4.5 4.5 4.5",
+    Ic.Mic to "M12 4a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 12 4zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3M18.6 3.2L18.6 7.2M20.33 4.2L16.87 6.2M20.33 6.2L16.87 4.2",
+    Ic.Image to "M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 6.8L15.5 10.8M17.23 7.8L13.77 9.8M17.23 9.8L13.77 7.8",
+    Ic.Cloud to "M7 15h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 6.5 4.25 4.25 0 0 0 7 15zM9 17.7L9 21.3M10.56 18.6L7.44 20.4M10.56 20.4L7.44 18.6M15 17.7L15 21.3M16.56 18.6L13.44 20.4M16.56 20.4L13.44 18.6",
+    Ic.Bell to "M12 5.5a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM5.5 12.5h13M12 15.2v4.3M10.2 5.7V4.3a1.8 1.8 0 0 1 3.6 0v1.4",
+    Ic.User to "M12 5a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2zM8.4 8.4a3.6 3.6 0 0 1 7.2 0zM8 8.6h8M12 2.3a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM4.5 20a7.5 7.5 0 0 1 15 0",
+    Ic.Globe to "M12 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15zM7.5 21.5h9l-1.6-4.3h-5.8zM12 6.5l2.6 4.2H9.4zM12 9.5l3.2 4.5H8.8zM12 14v1.8",
+    Ic.Home to "M4 11l8-6.5 8 6.5M6 9.5V19.5h12V9.5M10 19.5v-5h4v5M15.5 7.3V4.5h2.2v4.6",
+)
+private val winterParsed = HashMap<Ic, androidx.compose.ui.graphics.Path>()
+private val winterBodies = HashMap<Ic, androidx.compose.ui.graphics.Path?>()
+
 private val parsed = HashMap<Ic, androidx.compose.ui.graphics.Path>()
 private val bodies = HashMap<Ic, androidx.compose.ui.graphics.Path?>()
 
 /** The closed shapes of an icon (its sub-paths ending in "z"): they get the soft fill. */
-private fun bodyOf(ic: Ic): androidx.compose.ui.graphics.Path? {
-    val closed = Regex("""[Mm][^Mm]*""").findAll(ic.d).map { it.value.trim() }.filter { it.endsWith("z", true) }.joinToString(" ")
+private fun bodyOf(d: String): androidx.compose.ui.graphics.Path? {
+    val closed = Regex("""[Mm][^Mm]*""").findAll(d).map { it.value.trim() }.filter { it.endsWith("z", true) }.joinToString(" ")
     return closed.takeIf { it.isNotEmpty() }?.let { PathParser().parsePathString(it).toPath() }
 }
 
@@ -176,17 +203,19 @@ private fun bodyOf(ic: Ic): androidx.compose.ui.graphics.Path? {
  */
 @Composable
 fun Icon(ic: Ic, size: Dp = 18.dp, color: Color = Oc.c.text, modifier: Modifier = Modifier, stroke: Float = 1.6f) {
-    Canvas(modifier.size(size)) {
-        val path = parsed.getOrPut(ic) { PathParser().parsePathString(ic.d).toPath() }
-        val body = bodies.getOrPut(ic) { if (ic.fill) null else bodyOf(ic) }
+    val draw: androidx.compose.ui.graphics.drawscope.DrawScope.(Color) -> Unit = { col ->
+        val winter = if (app.cl0udly.ui.Winter.icons) WINTER[ic] else null
+        val path = if (winter != null) winterParsed.getOrPut(ic) { PathParser().parsePathString(winter).toPath() } else parsed.getOrPut(ic) { PathParser().parsePathString(ic.d).toPath() }
+        val body = if (winter != null) winterBodies.getOrPut(ic) { bodyOf(winter) } else bodies.getOrPut(ic) { if (ic.fill) null else bodyOf(ic.d) }
         scale(this.size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            if (ic.fill) drawPath(path, color)
+            if (ic.fill) drawPath(path, col)
             else {
-                body?.let { drawPath(it, color.copy(alpha = color.alpha * 0.16f)) }
-                drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                body?.let { drawPath(it, col.copy(alpha = col.alpha * 0.16f)) }
+                drawPath(path, col, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }
+    Canvas(modifier.size(size)) { draw(this, color) }
 }
 
 /** A square icon button (Claude desktop: 32 px, 8 px radius, flat hover). */

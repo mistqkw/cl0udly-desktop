@@ -92,6 +92,9 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
 
     // look
     var edition by str("cloud")
+    /** cl0udly's design: "new" (paper, almost) or "classic" (night sky with pixel clouds). */
+    var cloudStyle by str("new")
+    var replyCards by flag(true)   // a reply split into cards at its headings, like in Claude
     var colorMode by str("system")
     /** Dark theme on pure black, for OLED screens. */
     var amoled by flag(false)
@@ -110,6 +113,14 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var quickPhrases by str("Continue\nExplain simpler\nFix it")
     var quickOn by flag(false)
     var textSize by str("default")
+    /** Snow, frost and the New Year countdown, 1 December to 15 January. */
+    var winter by flag(true)
+    // each part of it on its own (Settings → Look → Winter)
+    var winterIcons by flag(true)
+    var winterBarSnow by flag(true)
+    var winterFrost by flag(true)
+    var winterSnowfall by flag(true)
+    var winterCountdown by flag(true)
     var sidebarOpen by flag(true)
 
     // Layout (Settings → Layout): the pieces taken from the new Claude app, each one on, off or changed, as on the phone

@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,6 +146,7 @@ fun main() {
                     app.cl0udly.ui.mega.MegaConsentDialog()
                     PickerDialog()
                     LightboxHost()
+                    app.cl0udly.ui.PhotoEditorHost()
                     app.cl0udly.ui.FileViewerHost()
                     app.cl0udly.ui.HelperHost()
                     Intro()
@@ -180,8 +184,8 @@ private fun shortcut(e: KeyEvent): Boolean {
         Key.Q -> { Nav.quit(); return true }
         Key.LeftBracket -> { Nav.back(); return true }
         Key.RightBracket -> { Nav.forward(); return true }
-        Key.Equals, Key.Plus -> { p.textSize = if (p.textSize == "small") "default" else "large"; return true }
-        Key.Minus -> { p.textSize = if (p.textSize == "large") "default" else "small"; return true }
+        Key.Equals, Key.Plus -> { p.textSize = app.cl0udly.ui.stepText(p.textSize, 1); return true }
+        Key.Minus -> { p.textSize = app.cl0udly.ui.stepText(p.textSize, -1); return true }
         else -> {}
     }
     if (e.key == Key.Escape) {
@@ -207,8 +211,10 @@ private fun Intro() {
     if (done) return
     val t = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
+    val sky = Oc.look.sky
     LaunchedEffect(Unit) {
-        t.animateTo(1f, tween(2300, easing = LinearEasing))
+        // the classic splash takes 2.3 s, the new one 1.5 s
+        t.animateTo(1f, tween(if (sky) 2300 else 1500, easing = LinearEasing))
         // hold on the last frame until the server answers (at most a few more seconds)
         kotlinx.coroutines.withTimeoutOrNull(4000) { Graph.runtime.state.first { it is app.cl0udly.runtime.RuntimeState.Running || it is app.cl0udly.runtime.RuntimeState.Failed } }
         exit.animateTo(1f, tween(420))
@@ -220,6 +226,53 @@ private fun Intro() {
             .clickable(remember { MutableInteractionSource() }, null) { done = true },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(460.dp, 700.dp)) { CloudIntro(t.value, exit.value) }
+        if (sky) Box(Modifier.size(460.dp, 700.dp)) { CloudIntro(t.value, exit.value) }
+        else AlmostIntro(t.value, exit.value)
+    }
+}
+
+private fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+
+/**
+ * The new design's splash (as on the phone): the pixel cloud drops in, the letters of cl0udly rise one by one
+ * and darken from the line color into ink, a 1px rule opens under them, "almost" shows at the bottom.
+ */
+@Composable
+private fun AlmostIntro(t: Float, exit: Float) {
+    val c = Oc.c
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.align(Alignment.Center).graphicsLayer { translationY = -exit * 8.dp.toPx() },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val drop = 1f - (1f - seg(t, 0f, 0.3f)).let { it * it * it }
+            app.cl0udly.ui.cloud.PixelCloud(
+                Modifier.size(width = 124.dp, height = 88.dp).graphicsLayer { alpha = seg(t, 0f, 0.16f); translationY = -(1f - drop) * 28.dp.toPx() },
+                watching = false,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(28.dp))
+            val word = "cl0udly"
+            androidx.compose.foundation.layout.Row {
+                word.forEachIndexed { i, ch ->
+                    val k = seg(t, 0.22f + i * 0.045f, 0.42f + i * 0.045f)
+                    val ink = if (i == word.lastIndex) c.textDim.copy(alpha = 0.55f) else c.text
+                    androidx.compose.material3.Text(
+                        ch.toString(),
+                        Modifier.graphicsLayer { alpha = k; translationY = (1f - k) * 12.dp.toPx() },
+                        color = androidx.compose.ui.graphics.lerp(c.border, ink, k), fontSize = androidx.compose.ui.unit.TextUnit(40f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        fontFamily = app.cl0udly.ui.theme.MarkFamily, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.03f, androidx.compose.ui.unit.TextUnitType.Em),
+                    )
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+            androidx.compose.foundation.Canvas(Modifier.width(72.dp).height(1.dp)) {
+                val half = size.width / 2 * seg(t, 0.5f, 0.74f)
+                drawRect(c.border, androidx.compose.ui.geometry.Offset(size.width / 2 - half, 0f), androidx.compose.ui.geometry.Size(half * 2, size.height.coerceAtLeast(1f)))
+            }
+        }
+        androidx.compose.material3.Text(
+            "almost", Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp).graphicsLayer { alpha = seg(t, 0.55f, 0.8f) },
+            color = c.textDim, fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp), fontFamily = app.cl0udly.ui.theme.MarkFamily, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.03f, androidx.compose.ui.unit.TextUnitType.Em),
+        )
     }
 }

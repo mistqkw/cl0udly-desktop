@@ -58,14 +58,18 @@ fun Home() {
     val prefs = Graph.prefs
     val code = prefs.mode == "code"
     Box(Modifier.fillMaxSize().fileDrop()) {
-        if (look.clouds) Box(Modifier.fillMaxSize().then(with(CloudBackdrop) { Modifier.backdrop(c.bg, c.isDark, "desk-home-${prefs.mode}", false) }))
+        if (look.sky) Box(Modifier.fillMaxSize().then(with(CloudBackdrop) { Modifier.backdrop(c.bg, c.isDark, "desk-home-${prefs.mode}", false) }))
         if (code && Nav.project == null) { ProjectPicker(); return@Box }
+        // winter: snow falls behind the greeting and settles along the bottom
+        SnowField(Modifier.matchParentSize())
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
             Greeting(code)
+            // in December the countdown to midnight, on 1 January the greeting
+            NewYearLine(Modifier.padding(top = 16.dp))
             Spacer(Modifier.height(28.dp))
             val dir = if (code) Nav.project!! else CHAT_DIR
             Composer(
@@ -114,7 +118,7 @@ private fun Greeting(code: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spark(30.dp)
                 Spacer(Modifier.width(14.dp))
-                Txt(text, size = 38.sp, family = Oc.heading, weight = if (Oc.edition == "hairline") FontWeight.SemiBold else FontWeight.Normal)
+                Txt(text, size = 38.sp, family = Oc.heading, weight = FontWeight.Normal)
             }
         }
     }

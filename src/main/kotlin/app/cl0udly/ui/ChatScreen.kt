@@ -222,6 +222,10 @@ fun ChatScreen(id: String) {
                                 .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e -> if (e.button == PointerButton.Secondary) MessageMenu.target = m }) {
                                 ChapterLine(id, m.info.id)
                                 if (m.info.isUser) UserMessage(m) else AssistantMessage(m)
+                                // sent while the agent works: the server hands it over at the next step, until then it says so
+                                if (m.info.isUser && busy && m === chat.messages.lastOrNull { it.info.isUser } && chat.messages.none { it.info.parentID == m.info.id } &&
+                                    chat.messages.any { !it.info.isUser && it.info.time.completed == null && it.info.time.created <= m.info.time.created })
+                                    Txt("It reads this after the current step", Modifier.fillMaxWidth().padding(top = 4.dp, end = 6.dp), size = 12.sp, color = Oc.c.textDim, align = androidx.compose.ui.text.style.TextAlign.End)
                             }
                         }
                         if (busy) item(key = "working") { Box(Modifier.width(col).padding(top = 6.dp, bottom = 10.dp)) { Working(chat.messages.lastOrNull(), id) } }
@@ -238,8 +242,13 @@ fun ChatScreen(id: String) {
                 ChaptersButton(id, chat.messages, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 18.dp)) { i ->
                     if (i >= 0) { stick = false; scope.launch { auto = true; list.animateScrollToItem(i + 1); auto = false } }
                 }
+                // only when there is something below: the empty room under a just-sent message is not "more chat"
+                val endSeen by remember(list) { derivedStateOf {
+                    val info = list.layoutInfo
+                    info.totalItemsCount == 0 || info.visibleItemsInfo.lastOrNull()?.index == info.totalItemsCount - 1
+                } }
                 androidx.compose.animation.AnimatedVisibility(
-                    !stick, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad + 10.dp),
+                    !stick && !endSeen, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad + 10.dp),
                     enter = androidx.compose.animation.fadeIn(tween(140)) + androidx.compose.animation.scaleIn(tween(140), initialScale = 0.8f),
                     exit = androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.scaleOut(tween(140), targetScale = 0.8f),
                 ) {
@@ -264,6 +273,15 @@ fun ChatScreen(id: String) {
             )
             Column(Modifier.align(Alignment.BottomCenter).width(col + M.composerExtra * 2).onSizeChanged { bottomPad = with(dens) { it.height.toDp() } }.padding(bottom = 14.dp, top = 6.dp)) {
                 HelperClouds(id)
+                // the message went out but the agent never started on it
+                Graph.hub.stalled[id]?.let { st -> if (!busy) StallCard(st, onAgain = {
+                    Graph.hub.stalled.remove(id)
+                    Graph.scope.launch { Graph.hub.send(id, st.text, st.files) }
+                }, onHide = { Graph.hub.stalled.remove(id) }) }
+                // the agent's plan, right over the input while it works
+                // the plan was written after the last message of yours: it is this reply's, done or not
+                val fresh = chat.messages.takeLastWhile { !it.info.isUser }.any { m -> m.parts.any { it.type == "tool" && it.raw.str("tool") == "todowrite" } }
+                if (perm == null && question == null) ProgressCard(chat.todos, busy, id, fresh)
                 // quick replies: one click sends a phrase you use often
                 if (Graph.prefs.quickOn && !busy && editing == null && perm == null && question == null && chat.messages.isNotEmpty()) {
                     val phrases = Graph.prefs.quickPhrases.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -292,7 +310,7 @@ fun ChatScreen(id: String) {
                         PermissionPanel(perm, agent?.let(Helpers::label) ?: if (perm.sessionID != id) Helpers.label(null) else null, agent.orEmpty())
                     }
                     question != null -> QuestionPanel(question)
-                    else -> Composer(big = false, busy = busy, onSend = { t, files -> val e = editing; editing = null; if (e != null) hub.edit(id, e, t) else Graph.scope.launchIt { hub.send(id, t, files) } }, onStop = { if (megaLive) app.cl0udly.data.MegaSearch.finish(id, "the user stopped it") else hub.stop(id) }, placeholder = if (megaLive) "Add a hint while it searches" else if (busy) "Add to the queue…" else "Reply to cl0udly", draftKey = id, floating = true, directory = hub.session(id)?.directory)
+                    else -> Composer(big = false, busy = busy, onSend = { t, files -> val e = editing; editing = null; if (e != null) hub.edit(id, e, t) else Graph.scope.launchIt { hub.send(id, t, files) } }, onStop = { if (megaLive) app.cl0udly.data.MegaSearch.finish(id, "the user stopped it") else hub.stop(id) }, placeholder = if (megaLive) "Add a hint while it searches" else if (busy) "Change something on the way" else "Reply to cl0udly", draftKey = id, floating = true, directory = hub.session(id)?.directory)
                 }
             }
         }
@@ -382,7 +400,8 @@ internal fun AssistantMessage(m: ChatMessage) {
     val c = Oc.c
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    val groups = remember(m.parts.toList()) { group(m.parts) }
+    // the hidden notes that ride with a message of ours (the time, the attachment numbering) are never shown
+    val groups = remember(m.parts.toList()) { group(m.parts.filter { !(it.type == "text" && it.raw.str("synthetic") == "true") }) }
     val live = m.info.time.completed == null
     // a reply that was typed out here keeps typing after it ends (the typing is a moment behind), instead of the rest landing at once
     val typed = remember(m.id) { live }
@@ -390,8 +409,8 @@ internal fun AssistantMessage(m: ChatMessage) {
         groups.forEach { g ->
             when (g) {
                 // a live reply is typed out word by word and the block grows smoothly, like Claude's
-                is Group.Text -> if (typed) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 600f))) { Markdown(smoothText(g.text, true)) }
-                    else Markdown(g.text)
+                is Group.Text -> if (typed) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 600f))) { Markdown(smoothText(g.text, true), cards = Graph.prefs.replyCards) }
+                    else Markdown(g.text, cards = Graph.prefs.replyCards)
                 is Group.Steps -> Steps(g.parts)
                 is Group.Remember -> RememberCard(g.part)
             }
@@ -736,38 +755,40 @@ private fun QuestionPanel(q: QuestionReq) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (item.header.isNotBlank()) Txt(item.header.uppercase(), size = 11.sp, color = c.textDim, family = Oc.label, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            if (item.header.isNotBlank()) Txt(item.header, size = 13.sp, color = c.textDim, modifier = Modifier.weight(1f), raw = true)
             else Spacer(Modifier.weight(1f))
             if (q.questions.size > 1) Txt("${step + 1} of ${q.questions.size}", size = 12.sp, color = c.textDim)
         }
-        Txt(item.question, size = 16.sp, weight = FontWeight.SemiBold)
+        Row(verticalAlignment = Alignment.Top) {
+            Txt(item.question, Modifier.weight(1f).padding(bottom = 4.dp), size = 19.sp, weight = FontWeight.SemiBold, lineHeight = 26.sp, raw = true)
+            Box(Modifier.size(32.dp).clip(Oc.round(8.dp)).hoverTap(Oc.round(8.dp)) { Graph.hub.replyQuestion(q, null) }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 18.dp, c.textDim) }
+        }
+        // like the Claude app: numbered answers with their hints, thin lines between them instead of boxes
         item.options.forEachIndexed { i, o ->
             val on = o.label in picked
             Row(
-                Modifier.fillMaxWidth().clip(Oc.round(10.dp)).border(1.dp, if (on) c.accent else c.border, Oc.round(10.dp))
-                    .hoverTap(Oc.round(10.dp), on) { choose(i) }.padding(horizontal = 12.dp, vertical = 9.dp),
+                Modifier.fillMaxWidth().clip(Oc.round(10.dp)).hoverTap(Oc.round(10.dp), on) { choose(i) }.padding(horizontal = 4.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(24.dp).clip(Oc.round(6.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) {
-                    if (on) Icon(Ic.Check, 14.dp, c.accent) else Txt("${i + 1}", size = 13.sp, family = Oc.mono, color = c.textDim)
+                Box(Modifier.size(34.dp).clip(Oc.round(9.dp)).background(if (on) c.text else c.surfaceHigh), contentAlignment = Alignment.Center) {
+                    if (on) Icon(Ic.Check, 16.dp, c.bg) else Txt("${i + 1}", size = 15.sp, color = c.textDim)
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Txt(o.label, size = 15.sp, weight = FontWeight.Medium)
-                    if (o.description.isNotBlank()) Txt(o.description, size = 13.sp, color = c.textDim)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Txt(o.label, size = 16.sp, raw = true)
+                    if (o.description.isNotBlank()) Txt(o.description, size = 14.sp, color = c.textDim, raw = true)
                 }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
         }
         if (item.custom) {
             if (!typing) Row(
-                Modifier.fillMaxWidth().clip(Oc.round(10.dp)).border(1.dp, c.border, Oc.round(10.dp)).hoverTap(Oc.round(10.dp)) { typing = true }.padding(horizontal = 12.dp, vertical = 9.dp),
+                Modifier.fillMaxWidth().clip(Oc.round(10.dp)).hoverTap(Oc.round(10.dp)) { typing = true }.padding(horizontal = 4.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(24.dp).clip(Oc.round(6.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) {
-                    Txt("${item.options.size + 1}", size = 13.sp, family = Oc.mono, color = c.textDim)
-                }
-                Spacer(Modifier.width(12.dp))
-                Txt("Something else", size = 15.sp, color = c.textDim)
+                Box(Modifier.size(34.dp).clip(Oc.round(9.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) { Icon(Ic.Edit, 16.dp, c.textDim) }
+                Spacer(Modifier.width(14.dp))
+                Txt("Something else", size = 16.sp, color = c.textDim)
             } else Field(own, { own = it }, "Type your answer and press Enter", Modifier.fillMaxWidth().clip(Oc.round(10.dp)).border(1.dp, c.accent, Oc.round(10.dp)).padding(12.dp)
                 .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Enter && own.isNotBlank()) { answer(picked.toList() + own.trim()); true } else false }, size = 15)
         }
@@ -883,3 +904,29 @@ private fun LimitCard(message: String, sessionId: String) {
     }
 }
 
+
+/** The message went out but the agent never started on it: a quiet card over the input. */
+@Composable
+private fun StallCard(s: app.cl0udly.data.Hub.Stall, onAgain: () -> Unit, onHide: () -> Unit) {
+    val c = Oc.c
+    Column(
+        Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(Oc.round(14.dp))
+            .background(androidx.compose.ui.graphics.lerp(c.surface, c.surfaceHigh, 0.5f)).border(1.dp, c.border, Oc.round(14.dp))
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.warn.copy(alpha = 0.13f)), contentAlignment = Alignment.Center) { Icon(Ic.Info, 14.dp, c.warn) }
+            Spacer(Modifier.width(10.dp))
+            Txt("The reply didn't start", size = 14.sp, weight = FontWeight.SemiBold)
+        }
+        Txt(
+            "The message reached the server, but the agent never began on it. Send it again, or pick another model if it keeps happening.",
+            Modifier.padding(start = 34.dp, top = 4.dp), size = 13.sp, color = c.textDim,
+        )
+        s.error?.let { Txt(it.lineSequence().first().take(240), Modifier.padding(start = 34.dp, top = 6.dp), size = 12.sp, color = c.textDim, family = Oc.mono, maxLines = 2, raw = true) }
+        Row(Modifier.padding(start = 34.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button("Send again", onClick = onAgain)
+            Button("Hide", primary = false, onClick = onHide)
+        }
+    }
+}

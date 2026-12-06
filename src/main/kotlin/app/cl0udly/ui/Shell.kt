@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowScope
 import androidx.compose.foundation.window.WindowDraggableArea
@@ -193,6 +194,8 @@ fun SessionMenu(s: Session, close: () -> Unit, inTitle: Boolean = false) {
     val hub = Graph.hub
     val prefs = Graph.prefs
     val pinned = s.id in prefs.pinnedList
+    // asked for by people: a fresh chat right from the chat's own menu
+    if (inTitle) PopItem("New chat", Ic.Plus, hint = "Ctrl+N") { close(); prefs.mode = "chat"; Nav.go(Screen.Home) }
     if (!inTitle) PopItem("Open", Ic.Chat) { close(); Nav.go(Screen.Chat(s.id)) }
     PopItem(if (pinned) "Unpin" else "Pin", Ic.Pin) { close(); prefs.togglePin(s.id) }
     PopItem("Rename", Ic.Edit) { close(); Renaming.id = s.id }
@@ -200,6 +203,7 @@ fun SessionMenu(s: Session, close: () -> Unit, inTitle: Boolean = false) {
         close(); prefs.setChatMemory(s.id, !prefs.memoryOn(s.id))
         Graph.hub.toasts.tryEmit(if (prefs.memoryOn(s.id)) "Memory is on in this chat" else "Memory is off in this chat: nothing is read or saved")
     }
+    PopItem(if (Graph.prefs.replyCards) "Replies without sections" else "Split replies into sections", Ic.Sections, sub = if (inTitle) "Cards at each heading, like in Claude" else null) { close(); Graph.prefs.replyCards = !Graph.prefs.replyCards }
     PopItem("Timeline", Ic.Layers, sub = if (inTitle) "Who did what and when, with helpers and cost" else null) { close(); TimelineUi.id = s.id }
     PopItem("Fork", Ic.Fork, sub = if (inTitle) "A copy of this conversation to try another way" else null) { close(); hub.fork(s.id) }
     PopItem("Git", Ic.Code, sub = if (inTitle) "Changes, commit, pull and push in this chat's folder" else null) { close(); GitUi.id = s.id }
@@ -288,7 +292,28 @@ private fun Sidebar() {
     var more by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = M.listInset).padding(top = 8.dp)) {
-            NavRow(Ic.Plus, if (prefs.mode == "code") "New session" else "New chat", hint = "Ctrl+N") { Nav.go(Screen.Home) }
+            if (Oc.almost) {
+                // new design: the cl0udly mark on top (the last letter pale, as on the almost site) and the
+                // new chat as the one ink button of the sidebar
+                androidx.compose.material3.Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append("cl0udl")
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = Oc.c.textDim.copy(alpha = 0.55f))); append("y"); pop()
+                    },
+                    Modifier.padding(start = 12.dp, top = 6.dp, bottom = 14.dp), color = Oc.c.text, fontSize = 24.sp,
+                    fontFamily = app.cl0udly.ui.theme.MarkFamily, letterSpacing = (-0.03).em,
+                )
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(Oc.c.text).hoverTap(CircleShape) { Nav.go(Screen.Home) }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Ic.Plus, 18.dp, Oc.c.bg)
+                    Spacer(Modifier.width(10.dp))
+                    Txt(if (prefs.mode == "code") "New session" else "New chat", size = 15.sp, color = Oc.c.bg, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    Txt("Ctrl+N", size = 12.sp, color = Oc.c.bg.copy(alpha = 0.6f), family = Oc.mono)
+                }
+                Spacer(Modifier.height(8.dp))
+            } else NavRow(Ic.Plus, if (prefs.mode == "code") "New session" else "New chat", hint = "Ctrl+N") { Nav.go(Screen.Home) }
             // in the order chosen in Settings → Appearance → Sidebar
             prefs.sidebarRows.filter { prefs.sidebarShows(it) }.forEach { k ->
                 when (k) {

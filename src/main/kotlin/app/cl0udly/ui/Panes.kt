@@ -753,6 +753,25 @@ private fun LocalServers(onOpen: (Int) -> Unit) {
 
 private data class FileChange(val file: String, val before: String, val after: String, val add: Long, val del: Long)
 
+/** Files written or edited by the agent's finished tool calls, one entry per file (its last change). */
+private fun changesFromTools(msgs: List<app.cl0udly.api.MessageWithParts>): List<FileChange> {
+    val out = LinkedHashMap<String, FileChange>()
+    for (m in msgs) for (p in m.parts) {
+        val tool = p.raw.str("tool") ?: continue
+        if (p.raw.str("type") != "tool" || tool !in setOf("edit", "write", "multiedit")) continue
+        val st = p.raw["state"] as? JsonObject ?: continue
+        if (st.str("status") != "completed") continue
+        val input = st["input"] as? JsonObject ?: continue
+        val path = input.str("filePath") ?: continue
+        val before = if (tool == "write") "" else input.str("oldString").orEmpty()
+        val after = if (tool == "write") input.str("content").orEmpty() else input.str("newString").orEmpty()
+        fun lines(t: String) = if (t.isEmpty()) 0L else t.count { it == '\n' } + 1L
+        out.remove(path)
+        out[path] = FileChange(path, before, after, lines(after), lines(before))
+    }
+    return out.values.toList()
+}
+
 @Composable
 private fun DiffPane() {
     val c = Oc.c
@@ -761,11 +780,16 @@ private fun DiffPane() {
     var open by remember(id) { mutableStateOf<String?>(null) }
     LaunchedEffect(id, id?.let { Graph.hub.statuses[it] }) {
         if (id == null) return@LaunchedEffect
+        val dir = Graph.hub.session(id)?.directory
         list = runCatching {
-            Graph.api.diff(id, Graph.hub.session(id)?.directory).filterIsInstance<JsonObject>().map {
+            Graph.api.diff(id, dir).filterIsInstance<JsonObject>().map {
                 FileChange(it.str("file").orEmpty(), it.str("before").orEmpty(), it.str("after").orEmpty(), it.long("additions") ?: 0, it.long("deletions") ?: 0)
             }
-        }.getOrDefault(emptyList())
+        }.getOrDefault(emptyList()).ifEmpty {
+            // the session diff needs git: plain chats have none, so their files come from the agent's own
+            // write and edit calls instead (as on the phone, issue #18)
+            runCatching { changesFromTools(Graph.api.messages(id, dir, 300)) }.getOrDefault(emptyList())
+        }
     }
     if (id == null) { Empty("Open a session to see what it changed"); return }
     val l = list ?: return

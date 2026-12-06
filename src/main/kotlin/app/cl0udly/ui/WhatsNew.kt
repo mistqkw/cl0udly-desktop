@@ -33,10 +33,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
-const val APP_VERSION = "0.0.1 beta-4"
+const val APP_VERSION = "0.0.1 beta-5"
 
 /** What each version brought, said simply, like on the phone. Add a line per feature when it lands. */
 private val NOTES: Map<String, List<String>> = mapOf(
+    "0.0.1 beta-5" to listOf(
+        "Winter look: snow on the input, winter icons, a New Year countdown; Settings turns off any part of it",
+        "Talk to the agent while it works: a message sent mid-task is picked up after the current step",
+        "Reasoning levels from Low to Max, and Test levels keeps the ones your model really takes",
+        "Draw on a picture or crop it before sending: the pencil on an attached picture",
+        "Memory graph in districts, one area per topic",
+        "Fixed: messages shown twice, the server not starting on some Windows computers, no models on first start",
+    ),
     "0.0.1 beta-4" to listOf(
         "Go limits come from opencode.ai: the same percents as the console",
         "Sending is smooth: no jumps with text or pictures, the reply types out evenly",

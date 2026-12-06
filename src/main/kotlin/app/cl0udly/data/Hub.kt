@@ -40,6 +40,20 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     /** busy | retry per session; absent means idle. */
     val statuses = mutableStateMapOf<String, String>()
     val retryNote = mutableStateMapOf<String, String>()
+
+    /** A sent message the agent never started on: no work, no reply. What was typed comes back for "Send again". */
+    class Stall(val text: String, val files: List<String>, val error: String?)
+    val stalled = mutableStateMapOf<String, Stall>()
+    private val lastError = HashMap<String, String>()
+    private val cutForSend = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** OpenCode's word for a turn that was cut off, not failed. */
+    private fun isInterrupt(msg: String) = msg.contains("interrupted", ignoreCase = true) || msg.contains("aborted", ignoreCase = true)
+
+    /** A server error as one line a person can read: no stack trace, and the cut-off case in plain words. */
+    private fun readable(msg: String): String =
+        if (msg.contains("All fibers interrupted")) "The server cut the reply off. Send the message again."
+        else msg.removePrefix("Error: ").lineSequence().first().trim().take(240)
     val permissions = mutableStateListOf<PermissionReq>()
     val questions = mutableStateListOf<QuestionReq>()
     private val chats = HashMap<String, Chat>()
@@ -96,6 +110,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
 
     private var routed = false
 
+    private var thinkingMarked = false
+
     suspend fun reload() {
         runCatching {
             // OpenCode answers per project: without a folder it only knows the plain chats (and folders
@@ -113,9 +129,13 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             chats.values.forEach { it.load() }
         }.onFailure { toasts.tryEmit(it.message ?: "Could not load sessions") }
         if (!routed) routed = runCatching { FreeModels.routeThroughFix(); FreeModels.retire() }.isSuccess
+        if (!thinkingMarked) thinkingMarked = runCatching { CustomProviders.markThinking() }.isSuccess
         // the agent learns the integration format before anyone asks it for a bot
         Integrations.installSkill()
         loadModels()
+        // a fresh server may not have its model list yet (the first start downloads it): ask again for a minute
+        // instead of leaving the picker empty until a restart
+        if (picks.isEmpty()) scope.launch { repeat(12) { if (picks.isNotEmpty()) return@launch; kotlinx.coroutines.delay(5000); loadModels() } }
         loaded = true
     }
 
@@ -169,13 +189,14 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 if (t == "idle") statuses.remove(id) else statuses[id] = t
                 if (t == "retry") retryNote[id] = st.str("message") ?: "Retrying…" else retryNote.remove(id)
                 if (t == "retry" && st.str("message")?.contains("Free usage", true) == true) fallToFree(id)
-                if (t == "idle" && was != null) { reacted(id); finished.tryEmit(id) }
+                if (t == "idle" && was != null && !stoppedByHand(id)) { reacted(id); finished.tryEmit(id) }
             }
-            "session.idle" -> p.str("sessionID")?.let { id -> if (statuses.remove(id) != null) { reacted(id); finished.tryEmit(id); Sounds.play(Sounds.S.Done); Limits.checkSpending() } }
+            "session.idle" -> p.str("sessionID")?.let { id -> if (statuses.remove(id) != null && !stoppedByHand(id)) { reacted(id); finished.tryEmit(id); Sounds.play(Sounds.S.Done); Limits.checkSpending() } }
             "permission.asked" -> parsePermission(p).let { r ->
                 // Auto mode: the agent goes on by itself, like Claude's Auto
                 // a helper model is the user's call even in Auto (always-allowed ones never ask)
-                if (prefs.permMode == "auto" && r.permission != "task") { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
+                // the plan (the Progress card) changes nothing on the computer: never worth a question
+                if ((prefs.permMode == "auto" && r.permission != "task") || r.permission == "todowrite" || r.permission == "todoread") { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
                 permissions.removeAll { it.id == r.id }; permissions.add(r)
                 if (prefs.notifyPermission) Desktop.notify("cl0udly needs your OK", "${all[rootOf(r.sessionID)]?.displayTitle ?: "A session"} " +
                     if (r.permission == "task") "wants help from ${Helpers.label(r.patterns.firstOrNull())}" else "wants to use ${r.permission}")
@@ -185,8 +206,12 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             "question.replied", "question.rejected" -> p.str("requestID")?.let { rid -> questions.removeAll { it.id == rid } }
             "session.error" -> {
                 val msg = p.obj("error")?.obj("data")?.str("message") ?: p.obj("error")?.str("name")
-                if (msg != null && msg != "MessageAbortedError") {
-                    toasts.tryEmit(msg)
+                // the app itself cut the old turn to send a new message: the interruption is ours, not a failure
+                val ours = p.str("sessionID")?.let { cutForSend[it]?.let { t -> System.currentTimeMillis() - t < 10_000 } } == true && msg?.let(::isInterrupt) != false
+                val aborted = p.obj("error")?.str("name") == "MessageAbortedError" || p.str("sessionID")?.let(::stoppedByHand) == true || ours
+                if (msg != null && !aborted) p.str("sessionID")?.let { lastError[it] = msg }
+                if (msg != null && msg != "MessageAbortedError" && !aborted) {
+                    toasts.tryEmit(readable(msg))
                     Sounds.play(Sounds.S.Error)
                     if (prefs.notifyErrors) Desktop.notify("cl0udly ran into an error", msg)
                     app.cl0udly.ui.cloud.MascotSignals.outcome = app.cl0udly.ui.cloud.Outcome(ok = false, sessionId = p.str("sessionID"))
@@ -251,6 +276,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false) {
         // a new message makes an undo final (OpenCode drops the reverted messages then)
         Rewind.undone.remove(id)
+        val typed = text
+        stalled.remove(id)
+        lastError.remove(id)
         // a Mega search: the risk notice on the first one, its instructions and web rules on every message
         val mega = try { MegaSearch.prepare(id, text, internal) } catch (e: MegaSearch.Cancelled) { return }
         if (mega != null && megaRuled[id] != MegaSearch.ruleKey(id)) runCatching {
@@ -259,6 +287,15 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         }
         val text = mega?.text ?: text
         Sounds.play(Sounds.S.Send)
+        // a limit or an overloaded provider keeps OpenCode retrying the old model for hours, and a new message
+        // would wait behind it: stop the retries so the message goes out now, with the model picked for it
+        if (statuses[id] == "retry") {
+            cutForSend[id] = System.currentTimeMillis()
+            runCatching { api.abort(id, all[id]?.directory) }
+            retryNote.remove(id)
+            // the new message must not go in before the old turn is really gone, or the abort takes it too
+            kotlinx.coroutines.withTimeoutOrNull(8000) { while (statuses[id] != null) kotlinx.coroutines.delay(100) }
+        }
         val c = chat(id)
         // "/name args": a slash command the server knows runs as a command, not as plain text
         if (text.startsWith("/") && files.isEmpty()) {
@@ -300,7 +337,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" },
                     Memory.systemBlock(id),
                     mega?.system,
+                    PLAN_INSTRUCTION,
                     Plot.INSTRUCTION,
+                    app.cl0udly.ui.Charts.INSTRUCTION,
                 ).joinToString("\n\n").ifBlank { null }
             }
             api.promptAsync(
@@ -308,10 +347,35 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 if (mega?.model != null) null else prefs.variant.ifBlank { null }, system,
             )
             pick?.let { prefs.useModel(it.key) }
+            if (!internal) {
+                val replies = c.messages.count { !it.info.isUser }
+                scope.launch { watchStart(id, replies, typed, files) }
+            }
         } catch (e: Exception) {
             c.dropLocal(local); statuses.remove(id)
             toasts.tryEmit(e.message ?: "Could not send")
         }
+    }
+
+    /**
+     * The server takes the message at once and works on it after, so a reply that never starts (a lost event,
+     * a model that fails before it answers) used to leave the chat empty. Twice it asks the server itself,
+     * and if there is still nothing, the chat says so and offers to send the message again.
+     */
+    private suspend fun watchStart(id: String, repliesBefore: Int, typed: String, files: List<String>) {
+        fun replies() = chat(id).messages.count { !it.info.isUser }
+        fun started() = statuses.containsKey(id) || replies() > repliesBefore
+        for (wait in listOf(8_000L, 17_000L)) {
+            // an error before any reply ends the wait at once: the card instead of an empty chat
+            kotlinx.coroutines.withTimeoutOrNull(wait) { while (!(lastError.containsKey(id) && !statuses.containsKey(id))) kotlinx.coroutines.delay(500) }
+            if (stoppedByHand(id)) return
+            if (lastError.containsKey(id) && replies() <= repliesBefore) break
+            if (started()) return
+            runCatching { api.statuses(all[id]?.directory)[id]?.str("type")?.takeIf { it != "idle" }?.let { statuses[id] = it } }
+            runCatching { chat(id).load() }
+            if (started()) return
+        }
+        stalled[id] = Stall(typed, files, lastError[id])
     }
 
     /** A copy of the chat; with [before], only the messages before that one. */
@@ -342,7 +406,11 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         return sb.toString()
     }
 
-    fun stop(id: String) = scope.launch { runCatching { api.abort(id, all[id]?.directory) } }
+    /** Chats the user stopped by hand, and when: the stop is neither a failure nor a finished task. */
+    private val stoppedAt = HashMap<String, Long>()
+    private fun stoppedByHand(id: String) = stoppedAt[id]?.let { System.currentTimeMillis() - it < 8000 } == true
+
+    fun stop(id: String) = scope.launch { stoppedAt[id] = System.currentTimeMillis(); runCatching { api.abort(id, all[id]?.directory) } }
 
     fun rename(id: String, title: String) = scope.launch {
         runCatching { api.renameSession(id, all[id]?.directory, title) }.onFailure { toasts.tryEmit(it.message ?: "Could not rename") }
@@ -429,3 +497,9 @@ internal fun nowLine(): String {
     return "Now: " + z.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", java.util.Locale.ENGLISH)) + " (" + z.zone.id + ")"
 }
 
+/** The user sees the todo list as a "Progress" card over their input, so the agent keeps one for real work. */
+internal const val PLAN_INSTRUCTION = "For a task with three or more steps, keep a plan with the todowrite tool: write the steps " +
+    "(short, in the user's language), then start on the first one right away in the same reply and work through all of them " +
+    "without stopping to ask for permission, unless you truly need something from the user. Keep exactly one step in_progress " +
+    "and mark each completed with todowrite as soon as it is done, before moving to the next. Don't talk about the list or " +
+    "where it is shown. Skip the plan for questions, chat and one-step work."

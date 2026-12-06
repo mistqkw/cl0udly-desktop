@@ -1,5 +1,6 @@
 package app.cl0udly.ui
 
+import app.cl0udly.data.Levels
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
@@ -252,7 +253,7 @@ fun Composer(
             }
         }
         if (big) {
-            Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, border, shape).padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp)) {
+            Column(Modifier.fillMaxWidth().snowLid(if (big) 20.dp else M.composerRadius).clip(shape).background(c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp)) {
                 AttachRow()
                 field(Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(end = 6.dp))
                 Spacer(Modifier.size(14.dp))
@@ -264,7 +265,7 @@ fun Composer(
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).animateContentSize(tween(130))) {
+            Column(Modifier.fillMaxWidth().snowLid(if (big) 20.dp else M.composerRadius).clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).animateContentSize(tween(130))) {
             if (Draft.quotes.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { QuoteRow() }
             if (Draft.files.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { AttachRow() }
             Row(
@@ -303,16 +304,8 @@ private fun SendButton(busy: Boolean, ready: Boolean, onSend: () -> Unit, onStop
         return
     }
     val bg by animateColorAsState(if (busy || ready) c.text else c.surfaceHigh, tween(120), label = "send")
-    // while the answer comes, a thin arc runs around the stop square (a line, not a pulse)
-    val spin = if (busy && !ready) androidx.compose.animation.core.rememberInfiniteTransition(label = "spin")
-        .animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(tween(1100, easing = androidx.compose.animation.core.LinearEasing)), label = "spinA") else null
     Box(
         Modifier.size(34.dp).clip(Oc.pill).background(bg)
-            .drawBehind {
-                val a = spin?.value ?: return@drawBehind
-                val sw = 1.5.dp.toPx(); val inset = 3.dp.toPx()
-                drawArc(c.bg.copy(alpha = 0.55f), a, 80f, false, Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2), style = Stroke(sw, cap = StrokeCap.Round))
-            }
             .hoverTap(Oc.pill) { if (busy && !ready) onStop() else onSend() },
         contentAlignment = Alignment.Center,
     ) {
@@ -462,7 +455,7 @@ fun ModelPicker() {
         Row(Modifier.hoverTap(Oc.round(8.dp), open) { open = true }.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(if (mega) "Mega search" else pick?.label ?: "Pick a model", size = 15.sp, maxLines = 1, modifier = Modifier.widthIn(max = 260.dp))
             if (mega) Txt("  beta", size = 15.sp, color = c.textDim)
-            else if (prefs.variant.isNotBlank()) Txt("  " + prefs.variant.replaceFirstChar { it.uppercase() }, size = 15.sp, color = c.textDim)
+            else if (prefs.variant.isNotBlank()) Txt("  " + Levels.title(prefs.variant), size = 15.sp, color = c.textDim)
         }
         Pop(open, { open = false }, Side.Above, width = 340.dp, onKey = { e ->
             if (e.type == KeyEventType.KeyDown) {
@@ -488,7 +481,7 @@ fun ModelPicker() {
                 PopItem("Mega search  beta", sub = "Searches the web for a long time, up to your limits", checked = mega) { prefs.megaArmed = true; open = false }
             }
             PopDivider()
-            val variants = pick?.model?.variantNames.orEmpty()
+            val variants = Levels.ordered(pick?.model)
             PopItem("More models", submenu = { close ->
                 var q by remember { mutableStateOf("") }
                 val qf = remember { FocusRequester() }
@@ -502,13 +495,38 @@ fun ModelPicker() {
             })
             PopItem("Sub-agents", value = Helpers.chosen().size.let { if (it == 0) "Off" else "$it on" }, submenu = { close -> SubAgentsMenu { close(); open = false } })
 
-            if (variants.isNotEmpty()) PopItem("Effort", value = prefs.variant.ifBlank { "Default" }.replaceFirstChar { it.uppercase() }, submenu = { close ->
-                (listOf("") + variants).forEach { v ->
-                    PopItem(if (v.isBlank()) "Default" else v.replaceFirstChar { it.uppercase() }, checked = prefs.variant == v) { prefs.variant = v; close(); open = false }
-                }
+            if (variants.isNotEmpty() || pick?.model?.reasoning == true) PopItem("Effort", value = Levels.title(prefs.variant), submenu = { close ->
+                EffortMenu(pick) { close(); open = false }
             })
             PopItem("Manage models…", Ic.Settings) { open = false; Nav.settings = "models" }
         }
+    }
+}
+
+/** Reasoning levels with what each is for, and the tester that asks the model at each level and keeps the ones it answers. */
+@Composable
+private fun EffortMenu(pick: app.cl0udly.data.Pick?, done: () -> Unit) {
+    val prefs = Graph.prefs
+    val scope = rememberCoroutineScope()
+    val pid = pick?.provider?.id ?: return
+    val mid = pick.model.id
+    val testing = Levels.running == "$pid/$mid"
+    PopHeader("Reasoning level")
+    PopItem("Auto", sub = "Let the model decide", checked = prefs.variant.isBlank()) { prefs.variant = ""; done() }
+    val names = Levels.ordered(pick.model)
+    val shown = if (testing) (names + Levels.TESTED).distinct().sortedBy { n -> Levels.ALL.indexOfFirst { it.id == n } } else names
+    shown.forEach { n ->
+        val lv = Levels.of(n)
+        val r = Levels.result(pid, mid, n)
+        PopItem(
+            lv.title, sub = (r as? Levels.Result.Failed)?.why ?: lv.sub.ifBlank { null },
+            value = when (r) { is Levels.Result.Running -> "…"; is Levels.Result.Works -> "Works"; is Levels.Result.Failed -> "Refused"; null -> null },
+            checked = prefs.variant == n, danger = r is Levels.Result.Failed,
+        ) { if (!testing) { prefs.variant = n; done() } }
+    }
+    PopDivider()
+    PopItem(if (testing) "Testing levels…" else "Test levels", sub = "Asks the model once at each level and keeps the ones it answers", enabled = !testing) {
+        scope.launch { Levels.test(pid, mid) }
     }
 }
 
@@ -642,6 +660,15 @@ private fun AttachRow() {
                             .hoverTap(Oc.pill) { Draft.files.remove(path) },
                         contentAlignment = Alignment.Center,
                     ) { Icon(Ic.Close, 11.dp, c.text) }
+                    // a pencil beside the cross: draw on the picture to show what you mean, or crop it, before it goes
+                    if (app.cl0udly.data.Attachments.isImage(path)) Box(
+                        Modifier.align(Alignment.BottomEnd).padding(3.dp).size(20.dp).clip(Oc.pill).background(c.bg.copy(alpha = 0.85f))
+                            .hoverTap(Oc.pill) {
+                                PhotoEdit.onDone = { n -> Draft.files.indexOf(path).takeIf { it >= 0 }?.let { Draft.files[it] = n } }
+                                PhotoEdit.path = path
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Ic.Edit, 11.dp, c.text) }
                 }
             }
         }

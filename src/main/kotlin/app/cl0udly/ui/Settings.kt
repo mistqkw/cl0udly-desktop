@@ -168,29 +168,41 @@ internal fun Head(title: String, sub: String? = null) {
 @Composable
 internal fun Group(title: String? = null, content: @Composable () -> Unit) {
     val c = Oc.c
-    if (title != null) Txt(title, size = 13.sp, color = c.textDim, weight = FontWeight.Medium, family = Oc.label, modifier = Modifier.padding(bottom = 8.dp, start = 2.dp))
-    Column(Modifier.fillMaxWidth().clip(Oc.round(14.dp)).border(1.dp, c.border, Oc.round(14.dp))) { content() }
+    val almost = Oc.almost
+    if (title != null) Txt(title, size = if (almost) 14.sp else 13.sp, color = c.textDim, weight = FontWeight.Medium, family = Oc.label, modifier = Modifier.padding(bottom = 8.dp, start = 2.dp))
+    // new cl0udly design: a paper sheet (paper-2) with a 1px line and radius 20, like the almost site's cards
+    val shape = if (almost) androidx.compose.foundation.shape.RoundedCornerShape(20.dp) else Oc.round(14.dp)
+    Column(Modifier.fillMaxWidth().clip(shape).then(if (almost) Modifier.background(c.surface) else Modifier).border(1.dp, c.border, shape)) { content() }
     Spacer(Modifier.height(26.dp))
 }
 
 @Composable
 internal fun SettingRow(title: String, sub: String? = null, last: Boolean = false, trailing: @Composable () -> Unit) {
     val c = Oc.c
-    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val almost = Oc.almost
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (almost) 16.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Txt(title, size = 15.sp)
-            if (sub != null) Txt(sub, size = 13.sp, color = c.textDim, lineHeight = 19.sp)
+            Txt(title, size = if (almost) 16.sp else 15.sp, weight = if (almost) FontWeight.Medium else null)
+            if (sub != null) Txt(sub, size = if (almost) 14.sp else 13.sp, color = c.textDim, lineHeight = 20.sp)
         }
         Spacer(Modifier.width(16.dp))
         trailing()
     }
-    if (!last) Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(c.border.copy(alpha = 0.6f)))
+    if (!last) Box(Modifier.fillMaxWidth().padding(horizontal = if (almost) 0.dp else 18.dp).height(1.dp).background(if (almost) c.border else c.border.copy(alpha = 0.6f)))
 }
 
 @Composable
 internal fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val c = Oc.c
     val x by animateFloatAsState(if (on) 1f else 0f, tween(120), label = "toggle")
+    if (Oc.almost) {
+        // as on the phone: an ink track with a paper knob when on, an outlined empty track when off
+        Box(
+            Modifier.size(44.dp, 26.dp).clip(CircleShape).background(if (on) c.text else androidx.compose.ui.graphics.Color.Transparent)
+                .border(1.dp, if (on) c.text else c.border, CircleShape).hoverTap(CircleShape) { onChange(!on) }.padding(4.dp),
+        ) { Box(Modifier.offset(x = (18 * x).dp).size(18.dp).clip(CircleShape).background(if (on) c.bg else c.textDim)) }
+        return
+    }
     Box(Modifier.size(40.dp, 24.dp).clip(CircleShape).background(if (on) c.accent else c.surfaceHigh).hoverTap(CircleShape) { onChange(!on) }.padding(3.dp)) {
         Box(Modifier.offset(x = (16 * x).dp).size(18.dp).clip(CircleShape).background(if (on) c.bg else c.textDim))
     }
@@ -231,7 +243,18 @@ private fun General() {
     }
     Group("Look") {
         SettingRow("Color mode") { Segmented(listOf("system" to "System", "light" to "Light", "dark" to "Dark"), prefs.colorMode) { prefs.colorMode = it } }
-        SettingRow("Text size", last = true) { Segmented(listOf("small" to "Small", "default" to "Default", "large" to "Large"), prefs.textSize) { prefs.textSize = it } }
+        if (Winter.season) {
+            SettingRow("Winter", sub = "Winter icons, snow, frost and the New Year countdown") { Toggle(prefs.winter) { prefs.winter = it } }
+            // each part on its own, under the main switch while it is on
+            if (prefs.winter) {
+                SettingRow("Winter icons", sub = "Snowflakes, fir trees and a jingle bell in place of the usual icons") { Toggle(prefs.winterIcons) { prefs.winterIcons = it } }
+                SettingRow("Snow on the input", sub = "A thin layer of snow along the top of the text field") { Toggle(prefs.winterBarSnow) { prefs.winterBarSnow = it } }
+                SettingRow("Frost while it works", sub = "A line of frost runs round the input while the agent works") { Toggle(prefs.winterFrost) { prefs.winterFrost = it } }
+                SettingRow("Falling snow", sub = "Snow falls on the home screen") { Toggle(prefs.winterSnowfall) { prefs.winterSnowfall = it } }
+                SettingRow("New Year countdown", sub = "Days, hours, minutes and seconds to 1 January, then a day of fireworks") { Toggle(prefs.winterCountdown) { prefs.winterCountdown = it } }
+            }
+        }
+        SettingRow("Text size", last = true) { Segmented(TEXT_SIZES, prefs.textSize) { prefs.textSize = it } }
     }
     Group("Window") {
         SettingRow(
@@ -246,7 +269,7 @@ private fun General() {
         SettingRow("Interface language", "Language of the app's own words. The agent answers in the language you write to it.", last = true) {
             // a small list that drops down, the current one ticked
             var open by remember { mutableStateOf(false) }
-            val names = mapOf("system" to "System", "ru" to "Русский", "en" to "English")
+            val names = mapOf("system" to "System", "en" to "English", "ru" to "Русский", "pt" to "Português (Brasil)")
             Box {
                 Row(Modifier.clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).hoverTap(Oc.round(8.dp)) { open = true }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Txt(names[prefs.language] ?: "System", size = 14.sp)
@@ -277,7 +300,24 @@ private fun Appearance() {
     val prefs = Graph.prefs
     Head("Appearance", "The window keeps Claude desktop's frame; a look repaints it and changes fonts and messages.")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Looks.all.forEach { l -> LookCard(l, prefs.edition == l.id) { prefs.edition = l.id } }
+        Looks.all.forEach { l -> LookCard(Looks.of(l.id), prefs.edition == l.id) { prefs.edition = l.id } }
+    }
+    // cl0udly has two designs under one look, as on the phone: the new paper one and the classic night sky
+    if (prefs.edition == "cloud") {
+        Spacer(Modifier.height(14.dp))
+        Group {
+            SettingRow("cl0udly style", "New is paper and ink; Classic is the night sky with pixel clouds.", last = true) {
+                Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).border(1.dp, Oc.c.border, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(3.dp)) {
+                    listOf("new" to "New", "classic" to "Classic").forEach { (id, label) ->
+                        val on = (prefs.cloudStyle == "classic") == (id == "classic")
+                        Box(
+                            Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(if (on) Oc.c.text else androidx.compose.ui.graphics.Color.Transparent)
+                                .hoverTap(androidx.compose.foundation.shape.RoundedCornerShape(50)) { prefs.cloudStyle = id }.padding(horizontal = 16.dp, vertical = 6.dp),
+                        ) { Txt(label, size = 13.sp, color = if (on) Oc.c.bg else Oc.c.textDim) }
+                    }
+                }
+            }
+        }
     }
     Spacer(Modifier.height(28.dp))
     Group("Color mode") { ColorModeCards() }
@@ -372,7 +412,7 @@ private fun LookCard(l: Look, selected: Boolean, onClick: () -> Unit) {
             .hoverTap(Oc.round(14.dp), onClick = onClick).padding(10.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(128.dp).clip(Oc.round(9.dp)).background(p.bg)) {
-            if (l.clouds) Box(Modifier.fillMaxSize().then(with(CloudBackdrop) { Modifier.backdrop(p.bg, p.isDark, "card-${l.id}", true) }))
+            if (l.sky) Box(Modifier.fillMaxSize().then(with(CloudBackdrop) { Modifier.backdrop(p.bg, p.isDark, "card-${l.id}", true) }))
             Canvas(Modifier.fillMaxSize()) {
                 val k = size.width / 232f
                 val r = CornerRadius(5f * k * l.radius.coerceAtLeast(0.2f))
@@ -586,9 +626,17 @@ private fun About() {
         }
     }
     Spacer(Modifier.height(24.dp))
+    // who made it and where to follow it, the same links as on the phone
+    Group {
+        SettingRow("cl0udly on the web", "almost-apps.vercel.app") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://almost-apps.vercel.app/en/download/cl0udly") } }
+        SettingRow("Made by almost", "Other apps from the same hands") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://almost-apps.vercel.app/en") } }
+        SettingRow("Telegram channel", "almost_offi: news and test builds") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/almost_offi") } }
+        SettingRow("Sponsor", "AIWorldXD on Telegram", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/AIWorldXD") } }
+    }
+    Spacer(Modifier.height(16.dp))
     Group {
         SettingRow("OpenCode", "The agent itself: anomalyco/opencode, MIT.") { Txt(Graph.runtime.version, size = 13.sp, family = Oc.mono, color = c.textDim) }
-        SettingRow("Fonts", "Inter, Source Serif 4, Unbounded, JetBrains Mono — SIL Open Font License.") { }
+        SettingRow("Fonts", "Inter, Source Serif 4, Red Hat Display, JetBrains Mono: SIL Open Font License.") { }
         SettingRow("Data", app.cl0udly.data.Paths.data.absolutePath, last = true) { Button("Open", primary = false) { openFolder(app.cl0udly.data.Paths.data.absolutePath) } }
     }
 }
@@ -914,4 +962,13 @@ private fun LayoutPage() {
     Group("Reflect") {
         SettingRow("In the sidebar", "Your week, month or year with cl0udly", last = true) { Toggle(prefs.sidebarShows("reflect")) { prefs.toggleSidebar("reflect") } }
     }
+}
+
+/** Six steps of text size, the same as on the phone: three were too few. */
+internal val TEXT_SIZES = listOf("smaller" to "Smaller", "small" to "Small", "default" to "Default", "large" to "Large", "larger" to "Larger", "largest" to "Largest")
+
+/** One step bigger or smaller, stopping at the ends. */
+fun stepText(now: String, by: Int): String {
+    val i = TEXT_SIZES.indexOfFirst { it.first == now }.let { if (it < 0) 2 else it }
+    return TEXT_SIZES[(i + by).coerceIn(0, TEXT_SIZES.lastIndex)].first
 }
