@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/readme/banner.webp" width="100%" alt="cl0udly, OpenCode on your phone and computer">
+</p>
+
 # cl0udly для ПК
 
 cl0udly (раньше OpenCode mobile) на компьютере. Тот же клиент OpenCode, что на телефоне, в рамке
