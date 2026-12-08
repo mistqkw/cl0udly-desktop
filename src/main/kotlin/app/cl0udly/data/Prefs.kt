@@ -119,7 +119,6 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var winter by flag(true)
     // each part of it on its own (Settings → Look → Winter)
     var winterIcons by flag(true)
-    var winterBarSnow by flag(true)
     var winterFrost by flag(true)
     var winterSnowfall by flag(true)
     var winterCountdown by flag(true)

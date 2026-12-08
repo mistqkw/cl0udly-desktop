@@ -253,7 +253,7 @@ fun Composer(
             }
         }
         if (big) {
-            Column(Modifier.fillMaxWidth().snowLid(if (big) 20.dp else M.composerRadius).clip(shape).background(c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp)) {
                 AttachRow()
                 field(Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(end = 6.dp))
                 Spacer(Modifier.size(14.dp))
@@ -265,7 +265,7 @@ fun Composer(
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().snowLid(if (big) 20.dp else M.composerRadius).clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).animateContentSize(tween(130))) {
+            Column(Modifier.fillMaxWidth().clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).animateContentSize(tween(130))) {
             if (Draft.quotes.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { QuoteRow() }
             if (Draft.files.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { AttachRow() }
             Row(

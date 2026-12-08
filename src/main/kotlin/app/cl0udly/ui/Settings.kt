@@ -56,6 +56,7 @@ import app.cl0udly.ui.cloud.PixelCloud
 import app.cl0udly.ui.kit.Ic
 import app.cl0udly.ui.kit.Icon
 import app.cl0udly.ui.kit.IconButton
+import app.cl0udly.ui.kit.tap
 import app.cl0udly.ui.kit.Txt
 import app.cl0udly.ui.kit.hoverTap
 import app.cl0udly.ui.theme.Look
@@ -248,7 +249,6 @@ private fun General() {
             // each part on its own, under the main switch while it is on
             if (prefs.winter) {
                 SettingRow("Winter icons", sub = "Snowflakes, fir trees and a jingle bell in place of the usual icons") { Toggle(prefs.winterIcons) { prefs.winterIcons = it } }
-                SettingRow("Snow on the input", sub = "A thin layer of snow along the top of the text field") { Toggle(prefs.winterBarSnow) { prefs.winterBarSnow = it } }
                 SettingRow("Frost while it works", sub = "A line of frost runs round the input while the agent works") { Toggle(prefs.winterFrost) { prefs.winterFrost = it } }
                 SettingRow("Falling snow", sub = "Snow falls on the home screen") { Toggle(prefs.winterSnowfall) { prefs.winterSnowfall = it } }
                 SettingRow("New Year countdown", sub = "Days, hours, minutes and seconds to 1 January, then a day of fireworks") { Toggle(prefs.winterCountdown) { prefs.winterCountdown = it } }
@@ -447,27 +447,51 @@ private fun Mascot() {
     Spacer(Modifier.height(10.dp))
     Txt("Click it, double-click it, hold it, drag it, rub it back and forth, or shake the cursor over it.", size = 13.sp, color = c.textDim)
     Spacer(Modifier.height(14.dp))
-    // games with the cloud: the same as on the phone, played with the mouse
+    // what it remembers, talking, and the games: the same as on the phone, played with the mouse
     var game by remember { mutableStateOf<String?>(null) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button("Talk with cl0udly") { app.cl0udly.ui.cloud.TalkUi.open = true }
-        listOf("rain" to "Catch the rain", "cups" to "Cups", "echo" to "Echo", "chess" to "Chess").forEach { (id, name) ->
-            Button(name, primary = game == id) { game = if (game == id) null else id }
+    Row(
+        Modifier.fillMaxWidth().clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))
+            .tap(scale = 0.99f) { app.cl0udly.ui.cloud.TalkUi.open = true }.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(40.dp).clip(Oc.round(12.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) { Icon(Ic.Mic, 20.dp, c.text) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Txt("Talk with cl0udly", size = 15.sp, weight = FontWeight.SemiBold)
+            Txt("A voice conversation, like a call", size = 12.sp, color = c.textDim)
         }
+        Txt("${prefs.petCount}", size = 15.sp, weight = FontWeight.SemiBold, raw = true)
+        Spacer(Modifier.width(6.dp))
+        Txt("times petted", size = 12.sp, color = c.textDim)
     }
-    if (game != null) {
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(if (game == "chess") 540.dp else 460.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))) {
-            when (game) {
-                "rain" -> app.cl0udly.ui.cloud.RainGame()
-                "cups" -> app.cl0udly.ui.cloud.CupsGame()
-                "echo" -> app.cl0udly.ui.cloud.EchoGame()
-                "chess" -> app.cl0udly.ui.cloud.ChessScreen()
+    Spacer(Modifier.height(18.dp))
+    Txt("Games", size = 13.sp, color = c.textDim, weight = FontWeight.Medium, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+    // a short, calm step into a game and back
+    androidx.compose.animation.AnimatedContent(
+        game, label = "game",
+        transitionSpec = {
+            if (targetState != null) (androidx.compose.animation.fadeIn(tween(140)) + androidx.compose.animation.scaleIn(tween(140), initialScale = 0.97f)) togetherWith androidx.compose.animation.fadeOut(tween(90))
+            else androidx.compose.animation.fadeIn(tween(120)) togetherWith (androidx.compose.animation.fadeOut(tween(90)) + androidx.compose.animation.scaleOut(tween(110), targetScale = 0.97f))
+        },
+    ) { shown ->
+        if (shown == null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            app.cl0udly.ui.cloud.GAME_CARDS.forEach { (id, name, what) -> app.cl0udly.ui.cloud.GameCard(id, name, what, Modifier.weight(1f)) { game = id } }
+        } else Column(Modifier.fillMaxWidth().clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))) {
+            Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(Ic.Back, { game = null })
+                Spacer(Modifier.width(4.dp))
+                Txt(app.cl0udly.ui.cloud.GAME_CARDS.first { it.first == shown }.second, size = 15.sp, weight = FontWeight.SemiBold)
+            }
+            Box(Modifier.fillMaxWidth().height(if (shown == "chess") 540.dp else 460.dp)) {
+                when (shown) {
+                    "rain" -> app.cl0udly.ui.cloud.RainGame()
+                    "cups" -> app.cl0udly.ui.cloud.CupsGame()
+                    "echo" -> app.cl0udly.ui.cloud.EchoGame()
+                    "chess" -> app.cl0udly.ui.cloud.ChessScreen()
+                }
             }
         }
     }
-    Spacer(Modifier.height(4.dp))
-    Txt("Petted ${prefs.petCount} times.", size = 13.sp, color = c.textDim)
     Spacer(Modifier.height(24.dp))
     Group("Life") {
         SettingRow("Eyes follow the cursor") { Toggle(prefs.mascotFollow) { prefs.mascotFollow = it } }
