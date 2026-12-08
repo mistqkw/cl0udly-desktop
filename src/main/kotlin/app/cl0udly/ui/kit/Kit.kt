@@ -124,6 +124,7 @@ enum class Ic(val d: String, val fill: Boolean = false) {
     Copy("M8 8h11v11H8zM5 15V5h10"),
     Check("M5 12.5l4.5 4.5L19 7.5"),
     Undo("M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13"),
+    Clock("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2"),
     Flag("M5 21V4M5 4h12l-2.5 4.5L17 13H5z"),
     ChatOff("M7 18H6a4 4 0 0 1-.6-7.95A5 5 0 0 1 12 6.2a4.6 4.6 0 0 1 7.6 3.9A4 4 0 0 1 18 18h-6l-4 3zM3 3l18 18"),
     Crop("M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"),

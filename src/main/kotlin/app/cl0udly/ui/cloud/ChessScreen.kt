@@ -3,6 +3,15 @@ package app.cl0udly.ui.cloud
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -18,7 +27,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,6 +74,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import app.cl0udly.Graph
 import app.cl0udly.data.Chess
+import app.cl0udly.data.ChessEntry
 import app.cl0udly.data.ChessGame
 import app.cl0udly.data.I18n
 import app.cl0udly.ui.Switch
@@ -81,34 +90,30 @@ import app.cl0udly.ui.theme.Oc
  * progress is saved after every move and comes back when you return.
  */
 @Composable
-fun ChessScreen() {
-    val c = Oc.c
-    LaunchedEffect(Unit) { ChessGame.load() }
-    var setup by remember { mutableStateOf(Graph.prefs.chessGame.isEmpty()) }
-    var banner by remember { mutableStateOf(true) }
+fun ChessScreen(start: String? = null) {
+    remember { ChessGame.load(); 0 }
+    // "new": the new game page, "history": the games so far, null: the board
+    var page by remember { mutableStateOf(start ?: if (ChessGame.hasGame) null else "new") }
+    // the result page comes up when a game ends while you play it, not for one opened finished
+    val endedBefore = remember { ChessGame.ended }
+    var result by remember { mutableStateOf(false) }
+    LaunchedEffect(ChessGame.ended) { if (ChessGame.ended != endedBefore) result = true }
+    LaunchedEffect(ChessGame.current) { if (!ChessGame.finished) result = false }
     val v = ChessGame.version
-    val finished = ChessGame.finished
-    LaunchedEffect(finished) { if (finished) banner = true }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < 560.dp) Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
             PlayerStrip(you = false)
-            Box(Modifier.fillMaxWidth()) {
-                Board()
-                if (finished && banner) ResultCard({ banner = false }) { setup = true }
-            }
+            Box(Modifier.fillMaxWidth()) { Board() }
             PlayerStrip(you = true)
             MoveList(v)
             Spacer(Modifier.weight(1f))
-            Controls(narrow = true) { setup = true }
+            Controls(narrow = true, onNew = { page = "new" }, onHistory = { page = "history" })
         } else {
             // the board takes most of the width and leaves the side column room for its buttons
             val boardSide = minOf(maxHeight - 32.dp, (maxWidth - 32.dp) * 0.62f)
             Row(Modifier.fillMaxSize().padding(16.dp)) {
-                Box(Modifier.size(boardSide).clip(Oc.round(6.dp))) {
-                    Board()
-                    if (finished && banner) ResultCard({ banner = false }) { setup = true }
-                }
+                Box(Modifier.size(boardSide).clip(Oc.round(6.dp))) { Board() }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     PlayerStrip(you = false)
@@ -116,12 +121,18 @@ fun ChessScreen() {
                     Spacer(Modifier.height(8.dp))
                     MoveList(v, Modifier.weight(1f))
                     Spacer(Modifier.height(10.dp))
-                    Controls(narrow = false) { setup = true }
+                    Controls(narrow = false, onNew = { page = "new" }, onHistory = { page = "history" })
                 }
             }
         }
-        AnimatedVisibility(setup, enter = fadeIn(tween(120)), exit = fadeOut(tween(100))) {
-            NewGamePage { setup = false }
+        AnimatedVisibility(result && ChessGame.finished, enter = fadeIn(tween(160)), exit = fadeOut(tween(120))) {
+            ResultPage(onBoard = { result = false }, onNew = { result = false; page = "new" })
+        }
+        AnimatedVisibility(page == "history", enter = fadeIn(tween(140)) + slideInVertically(tween(160)) { it / 12 }, exit = fadeOut(tween(100))) {
+            HistoryPage(onClose = { page = null }, onNew = { page = "new" })
+        }
+        AnimatedVisibility(page == "new", enter = fadeIn(tween(140)) + slideInVertically(tween(160)) { it / 12 }, exit = fadeOut(tween(100))) {
+            NewGamePage(onClose = { page = null }) { result = false; page = null }
         }
     }
 }
@@ -138,6 +149,20 @@ private fun Board() {
     var promo by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var dropped by remember { mutableStateOf(false) }
     val slide = remember { Animatable(1f) }
+    // a new game on the board: the squares come up in a wave from one corner and the pieces drop in
+    val intro = remember { Animatable(0f) }
+    LaunchedEffect(ChessGame.current) { intro.snapTo(0f); intro.animateTo(1f, tween(700, easing = LinearEasing)) }
+    // a taken piece breaks into its own pixels, which scatter and fall
+    val shatter = remember { Animatable(1f) }
+    var shard by remember { mutableIntStateOf(0) }
+    var shardAt by remember { mutableIntStateOf(-1) }
+    val capturesSeen = remember { intArrayOf(ChessGame.captures) }
+    LaunchedEffect(ChessGame.captures) {
+        if (ChessGame.captures == capturesSeen[0]) return@LaunchedEffect
+        capturesSeen[0] = ChessGame.captures
+        shard = ChessGame.captured; shardAt = ChessGame.capturedAt
+        shatter.snapTo(0f); shatter.animateTo(1f, tween(560, easing = LinearOutSlowInEasing))
+    }
     var seen by remember { mutableIntStateOf(-1) }
 
     val v = ChessGame.version
@@ -221,10 +246,19 @@ private fun Board() {
             val side = size.width / 8f
             val pos = ChessGame.pos
             val last = ChessGame.lastMove()
+            // how far the opening wave has reached a square: 0 not yet, 1 done
+            fun wave(sq: Int, lag: Float): Float {
+                val tl = topLeft(sq, side)
+                val d = (tl.x + tl.y) / side / 14f * 0.55f + lag
+                val t = ((intro.value - d) / 0.4f).coerceIn(0f, 1f)
+                return 1f - (1f - t) * (1f - t) * (1f - t)
+            }
             for (sq in 0 until 64) {
                 val tl = topLeft(sq, side)
                 val isLight = (Chess.file(sq) + Chess.rank(sq)) % 2 == 1
-                drawRect(if (isLight) light else dark, tl, Size(side, side))
+                val w = wave(sq, 0f)
+                val inset = (1f - w) * side * 0.3f
+                drawRect((if (isLight) light else dark).copy(alpha = w), tl + Offset(inset, inset), Size(side - 2 * inset, side - 2 * inset))
                 if (last != null && (sq == Chess.from(last) || sq == Chess.dest(last))) drawRect(mark.copy(alpha = 0.42f), tl, Size(side, side))
                 if (sq == selected) drawRect(mark.copy(alpha = 0.6f), tl, Size(side, side))
             }
@@ -255,8 +289,10 @@ private fun Board() {
             for (sq in 0 until 64) {
                 val p = pos.board[sq]
                 if (p == 0 || sq == dragFrom || sq == sliding) continue
-                drawPiece(p, topLeft(sq, side), side)
+                val w = wave(sq, 0.12f)
+                drawPiece(p, topLeft(sq, side) - Offset(0f, (1f - w) * side * 0.7f), side, alpha = w)
             }
+            if (shatter.value < 1f && shardAt >= 0) drawShards(shard, topLeft(shardAt, side), side, shatter.value, shardAt)
             // where it can go: dots on empty squares, rings around pieces it can take
             for (t in targets) {
                 val ctr = topLeft(t, side) + Offset(side / 2, side / 2)
@@ -425,18 +461,20 @@ private fun MoveList(v: Int, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Controls(narrow: Boolean, onNew: () -> Unit) {
+private fun Controls(narrow: Boolean, onNew: () -> Unit, onHistory: () -> Unit) {
     ChessGame.version
     val talk = ChessGame.talk
     @Composable fun undo(m: Modifier) = ControlBtn(Ic.Undo, "Undo", ChessGame.moves.isNotEmpty(), m, narrow) { ChessGame.takeBack() }
     @Composable fun resign(m: Modifier) = ControlBtn(Ic.Flag, "Resign", !ChessGame.finished && ChessGame.moves.isNotEmpty(), m, narrow) { ChessGame.resign() }
     @Composable fun chat(m: Modifier) = ControlBtn(if (talk) Ic.Chat else Ic.ChatOff, if (talk) "Talk on" else "Quiet", true, m, narrow) { ChessGame.talkOn(!talk) }
+    @Composable fun history(m: Modifier) = ControlBtn(Ic.Clock, "History", true, m, narrow) { onHistory() }
     @Composable fun new(m: Modifier) = ControlBtn(Ic.Plus, "New game", true, m, narrow, primary = true) { onNew() }
-    if (narrow) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        undo(Modifier.weight(1f)); resign(Modifier.weight(1f)); chat(Modifier.weight(1f)); new(Modifier.weight(1f))
+    if (narrow) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        undo(Modifier.weight(1f)); resign(Modifier.weight(1f)); chat(Modifier.weight(1f)); history(Modifier.weight(1f)); new(Modifier.weight(1f))
     } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { undo(Modifier.weight(1f)); resign(Modifier.weight(1f)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chat(Modifier.weight(1f)); new(Modifier.weight(1f)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chat(Modifier.weight(1f)); history(Modifier.weight(1f)) }
+        new(Modifier.fillMaxWidth())
     }
 }
 
@@ -457,42 +495,191 @@ private fun ControlBtn(icon: Ic, label: String, enabled: Boolean, modifier: Modi
     }
 }
 
+/**
+ * The end of a game, over the whole screen: the king that lost tips over (yours or the rival's; at a draw
+ * both stand), a big word, what the game was like, and what next.
+ */
 @Composable
-private fun ResultCard(onClose: () -> Unit, onNew: () -> Unit) {
+private fun ResultPage(onBoard: () -> Unit, onNew: () -> Unit) {
     val c = Oc.c
     val end = ChessGame.over
-    val youWon = end == Chess.End.Checkmate && ChessGame.pos.black != ChessGame.youBlack
-    val title = when {
-        ChessGame.resigned == true -> "You resigned"
-        end == Chess.End.Checkmate -> if (youWon) "You won" else "You lost"
-        else -> "Draw"
+    val outcome = ChessGame.outcome()
+    val (title, why) = when (outcome) {
+        "win" -> "Victory" to "Checkmate"
+        "loss" -> "Defeat" to "Checkmate"
+        "resigned" -> "You resigned" to "The rival takes it"
+        else -> "Draw" to when (end) {
+            Chess.End.Stalemate -> "Stalemate"
+            Chess.End.FiftyMoves -> "50 moves without a capture"
+            Chess.End.Repetition -> "The same position three times"
+            Chess.End.Material -> "Not enough pieces to mate"
+            else -> "The game is over"
+        }
     }
-    val why = when (end) {
-        Chess.End.Checkmate -> "Checkmate"
-        Chess.End.Stalemate -> "Stalemate"
-        Chess.End.FiftyMoves -> "50 moves without a capture"
-        Chess.End.Repetition -> "The same position three times"
-        Chess.End.Material -> "Not enough pieces to mate"
-        Chess.End.None -> "The game is over"
+    val tip = remember { Animatable(0f) }
+    val rise = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        launch { rise.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
+        delay(220)
+        tip.animateTo(1f, tween(620, easing = androidx.compose.animation.core.CubicBezierEasing(0.5f, 0f, 0.9f, 0.6f)))
+        tip.animateTo(0.95f, tween(90)); tip.animateTo(1f, tween(110))   // it lands and rocks once
     }
-    Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
-        Column(
-            Modifier.widthIn(max = 260.dp).clip(Oc.round(18.dp)).background(c.surface).border(1.dp, c.border, Oc.round(18.dp)).padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Txt(title, size = 20.sp, weight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            Txt(why, size = 13.sp, color = c.textDim, align = TextAlign.Center)
-            Spacer(Modifier.height(14.dp))
-            Box(Modifier.fillMaxWidth().clip(Oc.round(12.dp)).background(c.accent).tap { onNew() }.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
-                Txt("New game", size = 14.sp, color = c.bg, weight = FontWeight.Medium)
+    val yourKing = Chess.KING or (if (ChessGame.youBlack) Chess.BLACK else 0)
+    val theirKing = Chess.KING or (if (ChessGame.youBlack) 0 else Chess.BLACK)
+    Column(
+        Modifier.fillMaxSize().background(c.bg).tap(scale = 1f) {}.padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Canvas(Modifier.size(width = 240.dp, height = 120.dp)) {
+            val s = size.height * 0.9f
+            val floor = size.height
+            drawLine(c.border, Offset(0f, floor - 1f), Offset(size.width, floor - 1f), 1.dp.toPx())
+            if (outcome == "draw") {
+                drawPiece(yourKing, Offset(size.width / 2 - s * 0.95f, floor - s), s)
+                drawPiece(theirKing, Offset(size.width / 2 - s * 0.05f, floor - s), s)
+            } else {
+                val fallen = if (outcome == "win") theirKing else yourKing
+                // it tips over the corner of its base, sliding a little, and lies on its side on the floor
+                val x = size.width / 2 - s / 2 + s * 0.4f * tip.value
+                rotate(-90f * tip.value, pivot = Offset(x + s * 0.2f, floor)) { drawPiece(fallen, Offset(x, floor - s), s) }
             }
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().clip(Oc.round(12.dp)).tap { onClose() }.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                Txt("Look at the board", size = 14.sp, color = c.textDim)
+        }
+        Spacer(Modifier.height(28.dp))
+        Box(Modifier.graphicsLayer { alpha = rise.value; translationY = (1f - rise.value) * 24.dp.toPx() }) {
+            Txt(title, size = 40.sp, weight = FontWeight.SemiBold, align = TextAlign.Center)
+        }
+        Spacer(Modifier.height(4.dp))
+        Txt(why, size = 15.sp, color = c.textDim, align = TextAlign.Center)
+        Spacer(Modifier.height(28.dp))
+
+        // the game in three numbers
+        val entry = ChessGame.games.firstOrNull { it.id == ChessGame.current }
+        val minutes = entry?.let { ((it.updated - it.started) / 60_000).coerceAtLeast(1) } ?: 1
+        val board = ChessGame.pos.board
+        fun material(black: Boolean) = board.sumOf { if (it != 0 && Chess.isBlack(it) == black) Chess.worth(Chess.kind(it)) else 0 }
+        val lead = material(ChessGame.youBlack) - material(!ChessGame.youBlack)
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(Oc.round(16.dp)).border(1.dp, c.border, Oc.round(16.dp))) {
+            ResultStat("${(ChessGame.moves.size + 1) / 2}", "moves", Modifier.weight(1f))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
+            ResultStat("$minutes", "minutes", Modifier.weight(1f))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(c.border))
+            ResultStat(if (lead > 0) "+$lead" else "$lead", "material", Modifier.weight(1f))
+        }
+        if (ChessGame.talk && ChessGame.line.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val face = if (outcome == "win") CloudMood.Angry else if (outcome == "draw") CloudMood.Idle else CloudMood.Happy
+                Canvas(Modifier.size(width = 34.dp, height = 20.dp)) { drawIconCloud(0f, 0f, size.width, face, 0f, 0f, INK, outline = if (c.isDark) null else INK) }
+                Spacer(Modifier.width(10.dp))
+                Txt(ChessGame.line, size = 14.sp, color = c.textDim, raw = true, maxLines = 2)
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        Box(
+            Modifier.fillMaxWidth().clip(Oc.round(16.dp)).background(c.accent).tap {
+                ChessGame.newGame(ChessGame.youBlack, ChessGame.rival, ChessGame.level); onBoard()
+            }.padding(vertical = 15.dp),
+            contentAlignment = Alignment.Center,
+        ) { Txt("Rematch", size = 16.sp, color = c.bg, weight = FontWeight.SemiBold) }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f).clip(Oc.round(14.dp)).border(1.dp, c.border, Oc.round(14.dp)).tap { onNew() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                Txt("New game", size = 14.sp)
+            }
+            Box(Modifier.weight(1f).clip(Oc.round(14.dp)).border(1.dp, c.border, Oc.round(14.dp)).tap { onBoard() }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                Txt("Look at the board", size = 14.sp)
             }
         }
     }
+}
+
+@Composable
+private fun ResultStat(value: String, label: String, modifier: Modifier) {
+    Column(modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Txt(value, size = 22.sp, weight = FontWeight.SemiBold, raw = true)
+        Txt(label, size = 12.sp, color = Oc.c.textDim)
+    }
+}
+
+// ---------- the history ----------
+
+/** Every game kept: open one to play on or look at, or delete it. */
+@Composable
+private fun HistoryPage(onClose: () -> Unit, onNew: () -> Unit) {
+    val c = Oc.c
+    val games = ChessGame.games
+    Column(Modifier.fillMaxSize().background(c.bg).tap(scale = 1f) {}.padding(top = 12.dp).widthIn(max = 560.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt("Games", size = 24.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (ChessGame.hasGame) Box(Modifier.size(40.dp).clip(Oc.round(20.dp)).tap { onClose() }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 22.dp, c.textDim) }
+        }
+        if (games.isEmpty()) Txt("No games yet", size = 14.sp, color = c.textDim, modifier = Modifier.padding(horizontal = 16.dp))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            games.forEach { g -> HistoryRow(g, g.id == ChessGame.current, { ChessGame.open(g.id); onClose() }) { ChessGame.delete(g.id) } }
+        }
+        Box(
+            Modifier.padding(16.dp).fillMaxWidth().clip(Oc.round(16.dp)).background(c.accent).tap { onNew() }.padding(vertical = 15.dp),
+            contentAlignment = Alignment.Center,
+        ) { Txt("New game", size = 16.sp, color = c.bg, weight = FontWeight.SemiBold) }
+    }
+}
+
+@Composable
+private fun HistoryRow(g: ChessEntry, now: Boolean, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val c = Oc.c
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }
+    val board = remember(g.id, g.moves.size) { Chess.Position().also { p -> g.moves.forEach { u -> p.parse(u)?.let(p::play) } }.board.copyOf() }
+    Row(
+        Modifier.fillMaxWidth().clip(Oc.round(16.dp)).background(if (now) c.surfaceHigh else c.surface).border(1.dp, c.border, Oc.round(16.dp))
+            .tap(scale = 0.98f) { onOpen() }.padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Canvas(Modifier.size(64.dp).clip(Oc.round(8.dp))) { drawMiniBoard(board, g.black, c.surface, c.accent) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Txt(rivalLabel(g.rival, g.level), size = 15.sp, weight = FontWeight.SemiBold, maxLines = 1, raw = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val (word, color) = when (g.result) {
+                    "win" -> "Victory" to c.accent
+                    "loss" -> "Defeat" to c.text
+                    "resigned" -> "You resigned" to c.text
+                    "draw" -> "Draw" to c.text
+                    else -> (if (now) "On the board" else "Not finished") to c.textDim
+                }
+                Txt(word, size = 13.sp, color = color, weight = FontWeight.Medium)
+                Spacer(Modifier.width(8.dp))
+                Txt(I18n.t("%d moves").format((g.moves.size + 1) / 2), size = 13.sp, color = c.textDim, raw = true)
+            }
+            Txt(java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale(I18n.code)).format(java.util.Date(g.updated)), size = 12.sp, color = c.textDim, raw = true)
+        }
+        if (sure) Box(Modifier.clip(Oc.round(10.dp)).background(c.danger).tap { onDelete() }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Txt("Delete", size = 13.sp, color = Color.White, weight = FontWeight.Medium)
+        } else Box(Modifier.size(40.dp).clip(Oc.round(20.dp)).tap { sure = true }, contentAlignment = Alignment.Center) {
+            Icon(Ic.Trash, 20.dp, c.textDim)
+        }
+    }
+}
+
+/** A small board with the pieces where a game stands, for the history and the mini game page. */
+internal fun DrawScope.drawMiniBoard(board: IntArray, flip: Boolean, surface: Color, accent: Color) {
+    val side = size.width / 8f
+    val hsv = FloatArray(3).also { java.awt.Color.RGBtoHSB((accent.red * 255).toInt(), (accent.green * 255).toInt(), (accent.blue * 255).toInt(), it) }
+    val tint = if (hsv[1] < 0.2f) Color(0xFF6F7886) else accent
+    val base = Color(0xFFE8E8E2)
+    val light = lerp(base, tint, 0.13f); val dark = lerp(base, tint, 0.56f)
+    for (sq in 0 until 64) {
+        val col = if (flip) 7 - Chess.file(sq) else Chess.file(sq)
+        val row = if (flip) Chess.rank(sq) else 7 - Chess.rank(sq)
+        val tl = Offset(col * side, row * side)
+        drawRect(if ((Chess.file(sq) + Chess.rank(sq)) % 2 == 1) light else dark, tl, Size(side + 0.5f, side + 0.5f))
+        if (board[sq] != 0) drawPiece(board[sq], tl, side)
+    }
+}
+
+internal fun rivalLabel(rival: String, level: Int): String {
+    if (rival == "engine") return "cl0udly, " + I18n.t(LEVELS[(level - 1).coerceIn(0, 4)].first).lowercase()
+    return Graph.hub.picks.firstOrNull { it.key == rival }?.label ?: rival.substringAfter('/')
 }
 
 private val LEVELS = listOf(
@@ -514,7 +701,7 @@ private fun rivalName(): String {
 
 /** A new game on its own page: who you play against, how strong, which color, talk or not. */
 @Composable
-private fun NewGamePage(onDone: () -> Unit) {
+private fun NewGamePage(onClose: () -> Unit, onDone: () -> Unit) {
     val c = Oc.c
     var side by remember { mutableStateOf(if (ChessGame.youBlack) "black" else "white") }
     var engine by remember { mutableStateOf(ChessGame.rival == "engine") }
@@ -527,7 +714,7 @@ private fun NewGamePage(onDone: () -> Unit) {
         Column(Modifier.widthIn(max = 520.dp).weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Row(Modifier.padding(top = 4.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt("New game", size = 24.sp, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                if (ChessGame.moves.isNotEmpty() && !ChessGame.finished) Box(Modifier.size(40.dp).clip(Oc.round(20.dp)).tap { onDone() }, contentAlignment = Alignment.Center) {
+                if (ChessGame.hasGame) Box(Modifier.size(40.dp).clip(Oc.round(20.dp)).tap { onClose() }, contentAlignment = Alignment.Center) {
                     Icon(Ic.Close, 22.dp, c.textDim)
                 }
             }
@@ -667,11 +854,37 @@ private object PieceArt {
 }
 
 /** A piece [s] pixels wide, top left corner at [at]. */
-internal fun DrawScope.drawPiece(p: Int, at: Offset, s: Float) {
-    if (p == 0) return
+internal fun DrawScope.drawPiece(p: Int, at: Offset, s: Float, alpha: Float = 1f) {
+    if (p == 0 || alpha <= 0f) return
     val img = PieceArt.of(p) ?: return
     drawImage(
         img, dstOffset = androidx.compose.ui.unit.IntOffset(at.x.roundToInt(), at.y.roundToInt()),
-        dstSize = androidx.compose.ui.unit.IntSize(s.roundToInt(), s.roundToInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
+        dstSize = androidx.compose.ui.unit.IntSize(s.roundToInt(), s.roundToInt()), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High,
     )
+}
+
+/**
+ * A taken piece at [t] (0..1) of breaking apart: its picture cut into 6 × 6 blocks, cl0udly's pixels, that burst
+ * out from the middle, fall and fade. The same square always breaks the same way.
+ */
+private fun DrawScope.drawShards(p: Int, at: Offset, side: Float, t: Float, seed: Int) {
+    val img = PieceArt.of(p) ?: return
+    val n = 6
+    val src = img.width / n
+    val cell = side / n
+    val rnd = java.util.Random(seed * 7919L + p)
+    val e = 1f - (1f - t) * (1f - t)
+    for (j in 0 until n) for (i in 0 until n) {
+        val cx = (i + 0.5f) / n - 0.5f; val cy = (j + 0.5f) / n - 0.5f
+        val vx = cx * 1.8f + (rnd.nextFloat() - 0.5f) * 0.8f
+        val vy = cy * 1.8f - 0.9f + (rnd.nextFloat() - 0.5f) * 0.8f
+        val x = at.x + i * cell + vx * side * e
+        val y = at.y + j * cell + vy * side * e + 1.5f * side * t * t
+        val s = cell * (1f - 0.3f * t)
+        drawImage(
+            img, srcOffset = androidx.compose.ui.unit.IntOffset(i * src, j * src), srcSize = androidx.compose.ui.unit.IntSize(src, src),
+            dstOffset = androidx.compose.ui.unit.IntOffset(x.roundToInt(), y.roundToInt()), dstSize = androidx.compose.ui.unit.IntSize(s.roundToInt().coerceAtLeast(1), s.roundToInt().coerceAtLeast(1)),
+            alpha = 1f - t * t, filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+        )
+    }
 }

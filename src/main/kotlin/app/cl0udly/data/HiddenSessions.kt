@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object HiddenSessions {
     private val ids: MutableSet<String> = ConcurrentHashMap.newKeySet()
-    private val titles = setOf("Chess", "Reasoning level test")
+    private val titles = setOf("Chess", "Reasoning level test") // i18n-ignore
 
     fun add(id: String) { ids += id }
     fun has(id: String?) = id != null && id in ids

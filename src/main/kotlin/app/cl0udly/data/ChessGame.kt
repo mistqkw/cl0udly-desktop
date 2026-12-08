@@ -20,13 +20,21 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** One game in the history: who played what, its moves, and how it ended ("win", "loss", "draw", "resigned", "" = going on). */
+data class ChessEntry(
+    val id: String, val black: Boolean, val rival: String, val level: Int, val moves: List<String>,
+    val resigned: Boolean?, val result: String, val started: Long, val updated: Long,
+)
+
 /**
- * The chess game with the cloud. One game at a time; every move is saved, so it waits for you after the app
- * is closed. The rival is the built-in engine at a level, or a model you pick: then the model chooses its moves
- * itself and talks like an opponent across the board. Talk can be turned off; the engine also talks, with
- * ready lines, which costs nothing.
+ * The chess games with the cloud. Every game is kept in a history (up to [KEEP]) with its moves, so any of
+ * them can be opened again, finished ones to look at, unfinished ones to play on; one of them is the current
+ * game. Every move is saved, so it waits for you after the app is closed. The rival is the built-in engine at
+ * a level, or a model you pick: then the model chooses its moves itself and talks like an opponent across the
+ * board. Talk can be turned off; the engine also talks, with ready lines, which costs nothing.
  */
 object ChessGame {
+    private const val KEEP = 60
     /** Bumped on every change, so the board redraws. */
     var version by mutableIntStateOf(0)
         private set
@@ -54,44 +62,122 @@ object ChessGame {
         private set
     var resigned by mutableStateOf<Boolean?>(null)   // who resigned: true = you
         private set
+    /** The history, newest first, and which of it is on the board ("" = none yet). */
+    var games by mutableStateOf<List<ChessEntry>>(emptyList())
+        private set
+    var current by mutableStateOf("")
+        private set
+    /** When the game on the board started. */
+    var started = 0L
+        private set
+    /** The piece the last move took and the square it stood on; [captures] counts them, for the board to animate. */
+    var captured = 0
+        private set
+    var capturedAt = -1
+        private set
+    var captures by mutableIntStateOf(0)
+        private set
+    /** Counts games that ended while being played (not opened finished), for the result page. */
+    var ended by mutableIntStateOf(0)
+        private set
     private var job: Job? = null
     private var turns = 0
     private var loaded = false
 
+    val hasGame: Boolean get() = current.isNotEmpty()
+
     fun load() {
         if (loaded) return
         loaded = true
-        val o = runCatching { Json.parseToJsonElement(Graph.prefs.chessGame) as JsonObject }.getOrNull()
-        if (o == null) { newGame(false, "engine", 3); return }
-        youBlack = (o["black"] as? JsonPrimitive)?.content == "true"
-        rival = (o["rival"] as? JsonPrimitive)?.content ?: "engine"
-        level = (o["level"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 3
-        talk = (o["talk"] as? JsonPrimitive)?.content != "false"
-        line = (o["line"] as? JsonPrimitive)?.content.orEmpty()
-        resigned = (o["resigned"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
+        val o = runCatching { Json.parseToJsonElement(Graph.prefs.chessGame) as JsonObject }.getOrNull() ?: return
+        talk = o.s("talk") != "false"
+        line = o.s("line").orEmpty()
+        games = if (o["games"] != null) (o["games"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::entryOf) }
+            // the first version kept one game, flat
+            else listOfNotNull(entryOf(o, "g" + System.currentTimeMillis()))
+        val cur = o.s("current") ?: games.firstOrNull()?.id.orEmpty()
+        games.firstOrNull { it.id == cur }?.let { show(it) }
+    }
+
+    private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.content
+
+    private fun entryOf(o: JsonObject, fallbackId: String? = null): ChessEntry? {
+        val moves = (o["moves"] as? JsonArray)?.map { (it as JsonPrimitive).content } ?: return null
+        val now = System.currentTimeMillis()
+        return ChessEntry(
+            id = o.s("id") ?: fallbackId ?: return null, black = o.s("black") == "true", rival = o.s("rival") ?: "engine",
+            level = o.s("level")?.toIntOrNull() ?: 3, moves = moves, resigned = o.s("resigned")?.toBooleanStrictOrNull(),
+            result = o.s("result").orEmpty(), started = o.s("started")?.toLongOrNull() ?: now, updated = o.s("updated")?.toLongOrNull() ?: now,
+        )
+    }
+
+    /** Puts a game from the history on the board. */
+    private fun show(e: ChessEntry) {
+        job?.cancel(); thinking = false
+        current = e.id; youBlack = e.black; rival = e.rival; level = e.level; resigned = e.resigned; started = e.started
         pos = Chess.Position()
         moves.clear(); sans.clear(); played.clear()
-        (o["moves"] as? JsonArray)?.forEach { e ->
-            val m = pos.parse((e as JsonPrimitive).content) ?: return@forEach
+        e.moves.forEach { u ->
+            val m = pos.parse(u) ?: return@forEach
             sans.add(pos.san(m)); moves.add(Chess.uci(m)); played.add(m); pos.play(m)
         }
+        mood = "idle"; captured = 0; capturedAt = -1
         version++
         rivalTurnIfDue()
     }
 
+    /** Opens a game from the history: a finished one to look at, an unfinished one to play on. */
+    fun open(id: String) {
+        val e = games.firstOrNull { it.id == id } ?: return
+        if (id != current) { line = ""; show(e); save() }
+    }
+
+    /** Removes a game from the history; if it was on the board, the board goes to the newest one left. */
+    fun delete(id: String) {
+        games = games.filter { it.id != id }
+        if (id == current) {
+            job?.cancel(); thinking = false
+            val next = games.firstOrNull()
+            if (next != null) show(next) else { current = ""; pos = Chess.Position(); moves.clear(); sans.clear(); played.clear(); resigned = null; version++ }
+        }
+        save()
+    }
+
+    /** How the game on the board stands, from your side. */
+    fun outcome(): String = when {
+        resigned == true -> "resigned"
+        pos.end() == Chess.End.Checkmate -> if (pos.black == youBlack) "loss" else "win"
+        pos.end() != Chess.End.None -> "draw"
+        else -> ""
+    }
+
     private fun save() {
+        if (current.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            val e = ChessEntry(current, youBlack, rival, level, moves.toList(), resigned, outcome(), started, now)
+            games = (listOf(e) + games.filter { it.id != current }).sortedByDescending { it.updated }.take(KEEP)
+        }
         Graph.prefs.chessGame = buildJsonObject {
-            put("black", youBlack); put("rival", rival); put("level", level); put("talk", talk); put("line", line)
-            resigned?.let { put("resigned", it) }
-            put("moves", buildJsonArray { moves.forEach { add(it) } })
+            put("talk", talk); put("line", line); put("current", current)
+            put("games", buildJsonArray {
+                games.forEach { g ->
+                    add(buildJsonObject {
+                        put("id", g.id); put("black", g.black); put("rival", g.rival); put("level", g.level)
+                        g.resigned?.let { put("resigned", it) }
+                        put("result", g.result); put("started", g.started); put("updated", g.updated)
+                        put("moves", buildJsonArray { g.moves.forEach { add(it) } })
+                    })
+                }
+            })
         }.toString()
     }
 
     fun newGame(black: Boolean, rival: String, level: Int) {
         job?.cancel(); thinking = false
+        current = "g" + System.currentTimeMillis(); started = System.currentTimeMillis()
         youBlack = black; this.rival = rival; this.level = level.coerceIn(1, 5)
         pos = Chess.Position(); moves.clear(); sans.clear(); played.clear(); resigned = null
-        mood = "idle"
+        mood = "idle"; captured = 0; capturedAt = -1
         line = if (talk) say(ChessTalk.hello) else ""
         version++; save()
         rivalTurnIfDue()
@@ -115,6 +201,8 @@ object ChessGame {
     }
 
     private fun record(m: Int) {
+        val at = if (Chess.flags(m) and Chess.EN_PASSANT != 0) Chess.dest(m) + (if (pos.black) 8 else -8) else Chess.dest(m)
+        if (pos.board[at] != 0) { captured = pos.board[at]; capturedAt = at; captures++ }
         sans.add(pos.san(m)); moves.add(Chess.uci(m)); played.add(m); pos.play(m)
         version++; save()
     }
@@ -136,6 +224,7 @@ object ChessGame {
         job?.cancel(); thinking = false
         resigned = true
         mood = "happy"
+        ended++
         if (talk) line = say(ChessTalk.youResigned)
         version++; save()
     }
@@ -169,6 +258,7 @@ object ChessGame {
     /** The engine's ready lines: after captures, checks and the end of the game. */
     private fun react(before: Chess.Position, m: Int, mine: Boolean) {
         val end = pos.end()
+        if (end != Chess.End.None) ended++
         val youWon = end == Chess.End.Checkmate && pos.black != youBlack
         mood = when {
             end == Chess.End.Checkmate -> if (youWon) "angry" else "happy"
