@@ -198,17 +198,19 @@ fun SearchOverlay() {
         var tab by remember { mutableStateOf("all") }
         val all = if (tab == "archived") Graph.hub.archived else Graph.hub.sessions.filter { s -> when (tab) { "chats" -> Graph.hub.isChat(s); "code" -> !Graph.hub.isChat(s); else -> true } }
         val dirs = (Graph.prefs.projectList + Graph.hub.sessions.filter { !Graph.hub.isChat(it) }.map { it.directory }).distinct()
-            .filter { q.isBlank() || it.contains(q, true) }
+            .filter { q.isBlank() || app.cl0udly.data.Search.matches(it, app.cl0udly.data.Search.words(q)) }
+        // every word of the query, in any order, in the title or the folder
+        val words = remember(q) { app.cl0udly.data.Search.words(q) }
         val found = remember(q, all, tab) {
             if (tab == "projects") emptyList()
-            else if (q.isBlank()) all.take(30) else all.filter { it.displayTitle.contains(q, true) || it.directory.contains(q, true) }.take(30)
+            else if (q.isBlank()) all.take(30) else all.filter { app.cl0udly.data.Search.matches(it.displayTitle + " " + java.io.File(it.directory).name, words) }.take(30)
         }
         // inside the messages and in memory too, as on the phone; a short pause so typing doesn't query every key
         var hits by remember { mutableStateOf<List<app.cl0udly.data.Search.Hit>>(emptyList()) }
         var memHits by remember { mutableStateOf<List<app.cl0udly.data.Search.MemoryHit>>(emptyList()) }
         LaunchedEffect(q, tab) {
             val t = q.trim()
-            if (t.length < 2 || tab == "projects") { hits = emptyList(); memHits = emptyList(); return@LaunchedEffect }
+            if (app.cl0udly.data.Search.words(t).sumOf { it.length } < 2 || tab == "projects") { hits = emptyList(); memHits = emptyList(); return@LaunchedEffect }
             delay(180)
             val ids = all.map { it.id }.toSet()
             hits = app.cl0udly.data.Search.chats(t).filter { it.sessionId in ids }
@@ -225,7 +227,8 @@ fun SearchOverlay() {
         fun open(i: Int) {
             if (tab == "projects") { dirs.getOrNull(i)?.let { d -> Nav.search = false; Graph.prefs.mode = "code"; Nav.project = d; Graph.prefs.addProject(d); Nav.go(Screen.Home) }; return }
             found.getOrNull(i)?.let { Nav.search = false; Nav.go(Screen.Chat(it.id)); return }
-            hits.getOrNull(i - found.size)?.let { Nav.search = false; Nav.go(Screen.Chat(it.sessionId)); return }
+            // on the message itself, not at the chat's end
+            hits.getOrNull(i - found.size)?.let { app.cl0udly.data.Search.jump = it.sessionId to it.messageId; Nav.search = false; Nav.go(Screen.Chat(it.sessionId)); return }
             if (memHits.getOrNull(i - found.size - hits.size) != null) { Nav.search = false; Nav.go(Screen.Memory) }
         }
         Column(Modifier.width(640.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))) {
@@ -271,7 +274,7 @@ fun SearchOverlay() {
                     ) {
                         Icon(if (Graph.hub.isChat(s)) Ic.Chat else Ic.Code, 17.dp, c.textDim)
                         Spacer(Modifier.width(12.dp))
-                        androidx.compose.material3.Text(marked(s.displayTitle, q.trim(), c.accent), color = c.text, fontSize = 15.sp, maxLines = 1, fontFamily = Oc.body, modifier = Modifier.weight(1f))
+                        androidx.compose.material3.Text(marked(s.displayTitle, words, c.accent), color = c.text, fontSize = 15.sp, maxLines = 1, fontFamily = Oc.body, modifier = Modifier.weight(1f))
                         Txt(ago(s.time.updated), size = 13.sp, color = c.textDim)
                         // a reply you haven't opened yet: a dot, as in the sidebar
                         if (s.id in Graph.hub.doneUnseen) { Spacer(Modifier.width(10.dp)); Box(Modifier.size(7.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.link)) }
@@ -282,8 +285,11 @@ fun SearchOverlay() {
                     itemsIndexed(hits, key = { i, _ -> "m$i" }) { i, h ->
                         val k = found.size + i
                         Column(Modifier.fillMaxWidth().hoverTap(Oc.round(10.dp), k == sel) { open(k) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Txt(h.title.ifBlank { "Untitled" } + "   " + ago(h.time), size = 12.sp, color = c.textDim, maxLines = 1)
-                            androidx.compose.material3.Text(marked((if (h.user) "You: " else "") + h.snippet, q.trim(), c.accent), color = c.text, fontSize = 14.sp, maxLines = 2, lineHeight = 20.sp, fontFamily = Oc.body)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Text(marked(h.title.ifBlank { app.cl0udly.data.I18n.t("Untitled") }, words, c.accent), Modifier.weight(1f, fill = false), color = c.textDim, fontSize = 12.sp, maxLines = 1, fontFamily = Oc.body)
+                                Txt("   " + ago(h.time) + if (h.more > 0) "   " + app.cl0udly.data.I18n.t("%d more").replace("%d", h.more.toString()) else "", size = 12.sp, color = c.textDim, maxLines = 1)
+                            }
+                            androidx.compose.material3.Text(marked((if (h.user) app.cl0udly.data.I18n.t("You") + ": " else "") + h.snippet, words, c.accent), color = c.text, fontSize = 14.sp, maxLines = 2, lineHeight = 20.sp, fontFamily = Oc.body)
                         }
                     }
                 }
@@ -293,7 +299,7 @@ fun SearchOverlay() {
                         val k = found.size + hits.size + i
                         Column(Modifier.fillMaxWidth().hoverTap(Oc.round(10.dp), k == sel) { open(k) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Txt(h.shelf, size = 12.sp, color = c.textDim, maxLines = 1)
-                            androidx.compose.material3.Text(marked(h.line, q.trim(), c.accent), color = c.text, fontSize = 14.sp, maxLines = 2, lineHeight = 20.sp, fontFamily = Oc.body)
+                            androidx.compose.material3.Text(marked(h.line, words, c.accent), color = c.text, fontSize = 14.sp, maxLines = 2, lineHeight = 20.sp, fontFamily = Oc.body)
                         }
                     }
                 }
@@ -394,15 +400,23 @@ fun kotlinx.coroutines.CoroutineScope.launchSend(dir: String, text: String, file
     Graph.hub.startAndSend(dir, text, files)?.let { Nav.go(Screen.Chat(it)) }
 }
 
-/** The text with every match of [q] in the accent color and a little bolder, so you see why it was found. */
-private fun marked(text: String, q: String, accent: androidx.compose.ui.graphics.Color) = androidx.compose.ui.text.buildAnnotatedString {
-    if (q.length < 2) { append(text); return@buildAnnotatedString }
-    var at = 0
-    while (true) {
-        val i = text.indexOf(q, at, ignoreCase = true)
-        if (i < 0) { append(text.substring(at)); break }
-        append(text.substring(at, i))
-        pushStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)); append(text.substring(i, i + q.length)); pop()
-        at = i + q.length
+/**
+ * The text with every word of the query marked, like a highlighter: a soft accent background under the
+ * letters and the letters a little bolder, so you see at a glance why it was found. Matched folded
+ * (case, ё as е), which keeps every char in its place, so the marks land on the original letters.
+ */
+private fun marked(text: String, words: List<String>, accent: androidx.compose.ui.graphics.Color) = androidx.compose.ui.text.buildAnnotatedString {
+    append(text)
+    if (words.sumOf { it.length } < 2) return@buildAnnotatedString
+    val folded = app.cl0udly.data.Search.fold(text)
+    val style = androidx.compose.ui.text.SpanStyle(background = accent.copy(alpha = 0.28f), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    for (w in words) {
+        var at = 0
+        while (true) {
+            val i = folded.indexOf(w, at)
+            if (i < 0) break
+            addStyle(style, i, i + w.length)
+            at = i + w.length
+        }
     }
 }

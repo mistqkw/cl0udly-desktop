@@ -1842,3 +1842,13 @@ Deep analysis and hard code	Análise profunda e código difícil
 The most depth for hard tasks	Máxima profundidade para tarefas difíceis
 The largest thinking budget	O maior orçamento de raciocínio
 Drag the corners	Arraste os cantos
+Models in chats	Modelos nas conversas
+Model per chat	Modelo por conversa
+Each chat keeps the model you picked in it. Off: one model for all chats.	Cada conversa guarda o modelo escolhido nela. Desligado: um modelo para todas.
+The provider cut the reply off midway	O provedor cortou a resposta no meio
+This is on the provider's side. It may have charged for the part it sent, so check your balance there before trying again, or pick another model.	Isso é do lado do provedor. Ele pode ter cobrado pela parte enviada, então confira o saldo lá antes de tentar de novo, ou escolha outro modelo.
+Continue after a cut-off	Continuar após um corte
+When the provider drops a reply midway, the agent carries on by itself.	Se o provedor cortar a resposta no meio, o agente continua sozinho.
+Continue from where you stopped.	Continue de onde parou.
+The provider cut the reply off, continuing	O provedor cortou a resposta, continuando
+%d more	mais %d

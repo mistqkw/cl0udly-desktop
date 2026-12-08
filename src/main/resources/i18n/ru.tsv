@@ -1844,3 +1844,13 @@ Deep analysis and hard code	Глубокий анализ и сложный ко
 The most depth for hard tasks	Максимум глубины для сложных задач
 The largest thinking budget	Предельный бюджет размышлений
 Drag the corners	Потяни за углы
+Models in chats	Модели в чатах
+Model per chat	Своя модель в каждом чате
+Each chat keeps the model you picked in it. Off: one model for all chats.	Чат помнит модель, выбранную в нём. Если выключить, у всех чатов одна модель.
+The provider cut the reply off midway	Провайдер оборвал ответ на середине
+This is on the provider's side. It may have charged for the part it sent, so check your balance there before trying again, or pick another model.	Это на стороне провайдера. Он мог списать деньги за уже отправленную часть, так что перед повтором проверь баланс у него или выбери другую модель.
+Continue after a cut-off	Продолжать после обрыва
+When the provider drops a reply midway, the agent carries on by itself.	Если провайдер оборвал ответ, агент сам продолжит с того же места.
+Continue from where you stopped.	Продолжай с того места, где остановился.
+The provider cut the reply off, continuing	Провайдер оборвал ответ, продолжаю
+%d more	ещё %d

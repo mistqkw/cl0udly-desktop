@@ -449,6 +449,7 @@ fun ModelPicker() {
         prefs.megaArmed = false
         prefs.providerId = p.provider.id; prefs.modelId = p.model.id
         if (prefs.variant !in p.model.variantNames) prefs.variant = ""
+        app.cl0udly.data.ChatModels.picked()
         prefs.useModel(p.key); open = false
     }
     Box {
@@ -512,7 +513,7 @@ private fun EffortMenu(pick: app.cl0udly.data.Pick?, done: () -> Unit) {
     val mid = pick.model.id
     val testing = Levels.running == "$pid/$mid"
     PopHeader("Reasoning level")
-    PopItem("Auto", sub = "Let the model decide", checked = prefs.variant.isBlank()) { prefs.variant = ""; done() }
+    PopItem("Auto", sub = "Let the model decide", checked = prefs.variant.isBlank()) { prefs.variant = ""; app.cl0udly.data.ChatModels.picked(); done() }
     val names = Levels.ordered(pick.model)
     val shown = if (testing) (names + Levels.TESTED).distinct().sortedBy { n -> Levels.ALL.indexOfFirst { it.id == n } } else names
     shown.forEach { n ->
@@ -522,7 +523,7 @@ private fun EffortMenu(pick: app.cl0udly.data.Pick?, done: () -> Unit) {
             lv.title, sub = (r as? Levels.Result.Failed)?.why ?: lv.sub.ifBlank { null },
             value = when (r) { is Levels.Result.Running -> "…"; is Levels.Result.Works -> "Works"; is Levels.Result.Failed -> "Refused"; null -> null },
             checked = prefs.variant == n, danger = r is Levels.Result.Failed,
-        ) { if (!testing) { prefs.variant = n; done() } }
+        ) { if (!testing) { prefs.variant = n; app.cl0udly.data.ChatModels.picked(); done() } }
     }
     PopDivider()
     PopItem(if (testing) "Testing levels…" else "Test levels", sub = "Asks the model once at each level and keeps the ones it answers", enabled = !testing) {

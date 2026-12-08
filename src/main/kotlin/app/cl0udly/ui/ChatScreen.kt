@@ -101,6 +101,14 @@ fun ChatScreen(id: String) {
     val hub = Graph.hub
     val chat = remember(id) { hub.chat(id) }
     val busy = hub.statuses[id] != null
+    // this chat's own model in the picker while it is open, the last picked one again after
+    androidx.compose.runtime.DisposableEffect(id) {
+        app.cl0udly.data.ChatModels.enter(id)
+        onDispose { app.cl0udly.data.ChatModels.leave(id) }
+    }
+    // an older chat with nothing saved yet: its model is read from the replies once they load
+    val loaded = chat.messages.isNotEmpty()
+    androidx.compose.runtime.LaunchedEffect(id, loaded) { if (loaded) app.cl0udly.data.ChatModels.enter(id) }
     // a Mega search: while it runs the planet takes the place of the messages, after it the report scrolls up over it
     val megaRun = app.cl0udly.data.MegaSearch.run(id)
     val megaLive = app.cl0udly.data.MegaSearch.searching(id)
@@ -115,7 +123,10 @@ fun ChatScreen(id: String) {
     val atBottom by remember { derivedStateOf { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= list.layoutInfo.totalItemsCount - 2 } ?: true } }
     // at the very bottom it follows the reply as it grows (every frame, so the typed-out text too);
     // scrolled up to read, it stays put and a "down" button shows
-    var stick by remember(id) { mutableStateOf(!app.cl0udly.data.MegaSearch.isMega(id)) }
+    // opened from a search result: to that message instead of the end (it lights up for a moment)
+    val jumpTo = remember(id) { app.cl0udly.data.Search.jump?.takeIf { it.first == id }?.second.also { if (it != null) app.cl0udly.data.Search.jump = null } }
+    var lit by remember(id) { mutableStateOf<String?>(null) }
+    var stick by remember(id) { mutableStateOf(!app.cl0udly.data.MegaSearch.isMega(id) && jumpTo == null) }
     var auto by remember { mutableStateOf(false) }
     // "at the bottom" is near it, not exactly at it: while a reply grows the end moves away, and an
     // exact check left the chat unstuck after you had scrolled all the way down
@@ -151,6 +162,16 @@ fun ChatScreen(id: String) {
                 auto = false
             }
         }
+    }
+    LaunchedEffect(jumpTo, chat.messages.size) {
+        if (jumpTo == null || chat.messages.isEmpty() || lit == "$jumpTo/done") return@LaunchedEffect
+        val at = chat.messages.indexOfFirst { it.info.id == jumpTo }
+        // older than what's loaded: the end, as usual
+        if (at < 0) { lit = "$jumpTo/done"; stick = true; return@LaunchedEffect }
+        list.scrollToItem(at + 1, -with(density) { 96.dp.roundToPx() })
+        lit = jumpTo
+        delay(1600)
+        lit = "$jumpTo/done"
     }
     // the chat's own requests first, then its helpers' (they would wait unseen otherwise)
     val perm = hub.permissions.firstOrNull { it.sessionID == id } ?: hub.permissions.firstOrNull { it.sessionID != id && hub.rootOf(it.sessionID) == id }
@@ -219,7 +240,8 @@ fun ChatScreen(id: String) {
                             // a right click notes which message it was on, for the menu
                             Column(Modifier.width(col).animateItem(fadeInSpec = tween(140), fadeOutSpec = null)
                                 .padding(vertical = when (Graph.prefs.chatDensity) { "roomy" -> 10.dp; else -> 0.dp })
-                                .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e -> if (e.button == PointerButton.Secondary) MessageMenu.target = m }) {
+                                .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e -> if (e.button == PointerButton.Secondary) MessageMenu.target = m }
+                                .then(foundMark(lit == m.info.id))) {
                                 ChapterLine(id, m.info.id)
                                 if (m.info.isUser) UserMessage(m) else AssistantMessage(m)
                                 // sent while the agent works: the server hands it over at the next step, until then it says so
@@ -858,6 +880,9 @@ private fun ErrorCard(name: String?, message: String, sessionId: String) {
             "The model sent a broken step" to "It happens with some free models. Try again, or pick another model."
         m.contains("timeout") || m.contains("timed out") || m.contains("network") || m.contains("fetch failed") || m.contains("econn") || m.contains("unable to connect") ->
             "Couldn't reach the model's server" to "Check the connection and try again."
+        // the provider (often a reseller) dropped the reply midway; it may have charged for the part it sent
+        m.contains("stream_interrupted") || m.contains("stream interrupted") || m.contains("поток прерван") ->
+            "The provider cut the reply off midway" to "This is on the provider's side. It may have charged for the part it sent, so check your balance there before trying again, or pick another model."
         m.contains("overloaded") || m.contains("503") || m.contains("502") || m.contains("unavailable") ->
             "The model's server is busy right now" to "Try again in a moment, or pick another model."
         else -> "Something went wrong with this reply" to "Try again, or pick another model."
@@ -929,4 +954,11 @@ private fun StallCard(s: app.cl0udly.data.Hub.Stall, onAgain: () -> Unit, onHide
             Button("Hide", primary = false, onClick = onHide)
         }
     }
+}
+
+/** The message a search result pointed to: a flat accent tint that fades in fast and out slowly. */
+@Composable
+private fun foundMark(on: Boolean): Modifier {
+    val a by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(if (on) 150 else 600), label = "found")
+    return if (a > 0f) Modifier.background(Oc.c.accent.copy(alpha = 0.12f * a), Oc.round(14.dp)) else Modifier
 }

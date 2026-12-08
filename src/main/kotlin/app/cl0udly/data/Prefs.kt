@@ -143,6 +143,18 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var providerId by str("")
     var modelId by str("")
     var variant by str("")
+    /** Each chat remembers its model (ChatModels); off: one model for all chats. */
+    var modelPerChat by flag(true)
+    var autoContinue by flag(true)
+    /** The model picked last, provider<tab>model<tab>variant: what a new chat starts with. */
+    var defaultModel by str("")
+    /** Models of single chats, chat id to provider<tab>model<tab>variant, one per line. */
+    private var chatModels by str("")
+    fun chatModel(id: String): String = chatModels.lineSequence().firstOrNull { it.startsWith("$id\t") }?.substringAfter('\t').orEmpty()
+    fun setChatModel(id: String, k: String) {
+        // the newest 500 chats are plenty
+        chatModels = (listOf("$id\t$k") + chatModels.lines().filter { it.isNotBlank() && !it.startsWith("$id\t") }).take(500).joinToString("\n")
+    }
     var agent by str("build")
     /** Saved setups (Profiles): name, provider, model, variant, agent, permission mode; tab-separated, one per line. */
     var profiles by str("")

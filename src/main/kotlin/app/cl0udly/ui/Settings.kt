@@ -500,6 +500,10 @@ private fun Models() {
         SettingRow("Pollinations key", "Pollinations works again with a key from enter.pollinations.ai.", last = true) { Button("Add key", primary = false) { custom = "pollinations" } }
     }
     custom?.let { k -> CustomProviderDialog(k == "pollinations") { custom = null; scope.launch { mine = app.cl0udly.data.CustomProviders.list() } } }
+    Group("Models in chats") {
+        SettingRow("Model per chat", "Each chat keeps the model you picked in it. Off: one model for all chats.") { Switch(Graph.prefs.modelPerChat) { Graph.prefs.modelPerChat = it } }
+        SettingRow("Continue after a cut-off", "When the provider drops a reply midway, the agent carries on by itself.", last = true) { Switch(Graph.prefs.autoContinue) { Graph.prefs.autoContinue = it } }
+    }
     Group("Shown in the model picker") {
         val byProvider = hub.picks.groupBy { it.provider.name }
         if (byProvider.isEmpty()) SettingRow("No models yet", "The server is still starting, or no provider is connected.", last = true) { }

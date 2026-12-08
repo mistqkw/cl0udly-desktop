@@ -48,6 +48,30 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     private val cutForSend = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** OpenCode's word for a turn that was cut off, not failed. */
+    /** Replies sent on again after the provider cut them off, per chat, since the user's last message. */
+    private val continued = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** The provider dropped the reply midway (a reseller's "stream interrupted"), not a failure of the request. */
+    fun isCutOff(msg: String) = msg.lowercase().let { it.contains("stream_interrupted") || it.contains("stream interrupted") || it.contains("поток прерван") }
+
+    /**
+     * Picks the task up where the cut-off reply stopped, by sending "continue" the way a person would: the steps
+     * already done stay (sending the message again would undo them). Three times at most per message, so a
+     * provider that keeps cutting off doesn't burn the balance in a loop. Off in Settings.
+     */
+    private fun autoContinue(id: String): Boolean {
+        val n = continued[id] ?: 0
+        if (!prefs.autoContinue || n >= 3) return false
+        continued[id] = n + 1
+        scope.launch {
+            for (i in 0 until 60) { if (statuses[id] == null) break; kotlinx.coroutines.delay(250) }
+            kotlinx.coroutines.delay(2000)
+            runCatching { send(id, I18n.t("Continue from where you stopped."), internal = true) }
+                .onFailure { toasts.tryEmit(it.message ?: "Couldn't send again") }
+        }
+        return true
+    }
+
     private fun isInterrupt(msg: String) = msg.contains("interrupted", ignoreCase = true) || msg.contains("aborted", ignoreCase = true)
 
     /** A server error as one line a person can read: no stack trace, and the cut-off case in plain words. */
@@ -118,7 +142,10 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             // that aren't git repos). A git repo is a project of its own, so each one is asked by its folder.
             val dirs = listOf<String?>(null) + (prefs.projectList + runCatching { api.projects() }.getOrNull().orEmpty()
                 .mapNotNull { (it as? JsonObject)?.str("worktree") }.filter { it != "/" }).distinct()
-            val list = dirs.flatMap { d -> runCatching { api.listSessions(directory = d, limit = 500) }.getOrDefault(emptyList()) }
+            // the chats by themselves: asked together with the helpers, a busy agent's helpers filled the 500 and
+            // older chats dropped off the list as if deleted. The recent ones with helpers are for showing those.
+            val list = dirs.flatMap { d -> runCatching { api.listSessions(directory = d, limit = 500, roots = true) + api.listSessions(directory = d, limit = 200) }.getOrDefault(emptyList()) }
+                .distinctBy { it.id }
             all.clear(); list.forEach { all[it.id] = it }
             statuses.clear(); permissions.clear(); questions.clear()
             dirs.forEach { d ->
@@ -196,7 +223,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 // Auto mode: the agent goes on by itself, like Claude's Auto
                 // a helper model is the user's call even in Auto (always-allowed ones never ask)
                 // the plan (the Progress card) changes nothing on the computer: never worth a question
-                if ((prefs.permMode == "auto" && r.permission != "task") || r.permission == "todowrite" || r.permission == "todoread") { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
+                if ((prefs.permMode == "auto" && r.permission != "task") || r.permission == "todowrite" || r.permission == "todoread" || r.permission == "question") { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
                 permissions.removeAll { it.id == r.id }; permissions.add(r)
                 if (prefs.notifyPermission) Desktop.notify("cl0udly needs your OK", "${all[rootOf(r.sessionID)]?.displayTitle ?: "A session"} " +
                     if (r.permission == "task") "wants help from ${Helpers.label(r.patterns.firstOrNull())}" else "wants to use ${r.permission}")
@@ -210,6 +237,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 val ours = p.str("sessionID")?.let { cutForSend[it]?.let { t -> System.currentTimeMillis() - t < 10_000 } } == true && msg?.let(::isInterrupt) != false
                 val aborted = p.obj("error")?.str("name") == "MessageAbortedError" || p.str("sessionID")?.let(::stoppedByHand) == true || ours
                 if (msg != null && !aborted) p.str("sessionID")?.let { lastError[it] = msg }
+                val sid = p.str("sessionID")
+                if (msg != null && !aborted && sid != null && isCutOff(msg) && autoContinue(sid)) { toasts.tryEmit(I18n.t("The provider cut the reply off, continuing")); return }
                 if (msg != null && msg != "MessageAbortedError" && !aborted) {
                     toasts.tryEmit(readable(msg))
                     Sounds.play(Sounds.S.Error)
@@ -276,6 +305,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false) {
         // a new message makes an undo final (OpenCode drops the reverted messages then)
         Rewind.undone.remove(id)
+        if (!internal) { ChatModels.sent(id); continued.remove(id) }
         val typed = text
         stalled.remove(id)
         lastError.remove(id)
@@ -338,6 +368,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     Memory.systemBlock(id),
                     mega?.system,
                     PLAN_INSTRUCTION,
+                    ASK_INSTRUCTION,
                     Plot.INSTRUCTION,
                     app.cl0udly.ui.Charts.INSTRUCTION,
                 ).joinToString("\n\n").ifBlank { null }
@@ -496,6 +527,13 @@ internal fun nowLine(): String {
     val z = java.time.ZonedDateTime.now()
     return "Now: " + z.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", java.util.Locale.ENGLISH)) + " (" + z.zone.id + ")"
 }
+
+/** Choices the agent would otherwise make quietly come to the user as a question card: up to three options or their own answer. */
+internal const val ASK_INSTRUCTION = "When the request leaves a real choice open (which approach, what it should look like, how much to do) " +
+    "or something is unclear, don't pick silently: ask with the question tool before doing that part. Give two or three short " +
+    "options in the user's language, the one you'd pick first with \"(Recommended)\" after its label; the user can also type " +
+    "their own answer. Ask everything you need in one go, then carry on. Don't ask about what you can find out yourself, " +
+    "about small details, or for permission to continue."
 
 /** The user sees the todo list as a "Progress" card over their input, so the agent keeps one for real work. */
 internal const val PLAN_INSTRUCTION = "For a task with three or more steps, keep a plan with the todowrite tool: write the steps " +
