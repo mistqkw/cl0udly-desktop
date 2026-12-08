@@ -2314,11 +2314,19 @@ Beginner	Новичок
 Casual	Любитель
 Club player	Клубный игрок
 Strong	Сильный
-Play as	Играть за
 Random	Случайно
 Rival	Соперник
-A model	Модель
 No models yet: connect a provider in Models.	Моделей пока нет: подключите провайдера в разделе «Модели».
 The model picks its moves itself. It is slower and plays worse than it talks.	Модель сама выбирает ходы. Она медленнее и играет хуже, чем болтает.
 Talk during the game	Разговоры во время партии
-Off: the rival plays in silence	Выключено: соперник играет молча
+Makes lots of mistakes	Часто ошибается
+Plays like a hobbyist	Играет как любитель
+Spots simple traps	Замечает простые ловушки
+Calculates a few moves ahead	Считает на несколько ходов вперёд
+No mercy	Без поблажек
+Built-in engine, answers at once	Встроенный движок, отвечает сразу
+AI model	Модель ИИ
+Thinks longer, talks better	Думает дольше, болтает лучше
+Difficulty	Сложность
+Your color	Ваш цвет
+cl0udly comments on your moves. You can turn it off during the game too.	cl0udly комментирует ваши ходы. Выключить можно и во время партии.

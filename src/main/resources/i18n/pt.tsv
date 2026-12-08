@@ -2314,11 +2314,19 @@ Beginner	Iniciante
 Casual	Casual
 Club player	Jogador de clube
 Strong	Forte
-Play as	Jogar de
 Random	Aleatório
 Rival	Adversário
-A model	Um modelo
 No models yet: connect a provider in Models.	Ainda não há modelos: conecte um provedor em Modelos.
 The model picks its moves itself. It is slower and plays worse than it talks.	O modelo escolhe os lances sozinho. É mais lento e joga pior do que fala.
 Talk during the game	Conversa durante a partida
-Off: the rival plays in silence	Desligado: o adversário joga em silêncio
+Makes lots of mistakes	Erra bastante
+Plays like a hobbyist	Joga como amador
+Spots simple traps	Percebe armadilhas simples
+Calculates a few moves ahead	Calcula alguns lances à frente
+No mercy	Sem piedade
+Built-in engine, answers at once	Motor embutido, responde na hora
+AI model	Modelo de IA
+Thinks longer, talks better	Pensa mais, conversa melhor
+Difficulty	Dificuldade
+Your color	Sua cor
+cl0udly comments on your moves. You can turn it off during the game too.	O cl0udly comenta seus lances. Dá para desligar durante a partida também.
