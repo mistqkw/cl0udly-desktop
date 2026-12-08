@@ -2255,3 +2255,70 @@ bit.ly, t.co and the like wait for your yes.	bit.ly, t.co e parecidos esperam o 
 One per line.	Um por linha.
 A .md in the chat's folder, linked in the chat.	Um .md na pasta do chat, com link no chat.
 Full plays the solar system once per start, then only the flight to Earth. Off shows the list alone.	Completo mostra o sistema solar uma vez a cada abertura, depois só o voo até a Terra. Desligado mostra só a lista.
+Black	Pretas
+White	Brancas
+Chess	Xadrez
+Let's play. I've been practising on clouds.	Vamos jogar. Treinei com as nuvens.
+Your move. No pressure. Some pressure.	Sua vez. Sem pressão. Tá, um pouco de pressão.
+I'll go easy on you. Maybe.	Vou pegar leve com você. Talvez.
+Chess? My favourite weather.	Xadrez? Meu clima favorito.
+Hey, I needed that!	Ei, eu precisava dessa!
+Okay, that one hurt.	Tá, essa doeu.
+I'll remember this.	Vou lembrar disso.
+Fine. Take it. See if I care.	Tudo bem. Pode levar. Nem ligo.
+My queen! You monster.	Minha dama! Seu monstro.
+That was my favourite piece.	Era minha peça favorita.
+Not the queen…	A dama não…
+Mine now.	Agora é minha.
+Thanks for the snack.	Valeu pelo lanchinho.
+You left that one for me, right?	Você deixou essa pra mim, né?
+Oops. For you.	Ops. Foi mal.
+Check.	Xeque.
+Check! Where to now?	Xeque! E agora, pra onde?
+Knock knock. Check.	Toc toc. Xeque.
+I see you.	Tô te vendo.
+Okay, okay, I'm moving.	Tá bom, tá bom, tô saindo.
+Hmm. Interesting.	Hmm. Interessante.
+I see what you're doing.	Tô vendo o que você tá tramando.
+Brave move.	Jogada corajosa.
+Is that your final answer?	É sua resposta final?
+I've seen worse. Not often.	Já vi piores. Não muitas vezes.
+Checkmate… You got me. Rematch?	Xeque-mate… Você me pegou. Revanche?
+Well played. I'm raining now.	Bem jogado. Agora vou chover.
+You win. I demand a rematch.	Você venceu. Exijo revanche.
+Checkmate! Cloud wins.	Xeque-mate! A nuvem venceu.
+Checkmate. Good game, though.	Xeque-mate. Mas foi um bom jogo.
+And that's mate. Again?	E é mate. De novo?
+A draw. Nobody cries today.	Empate. Hoje ninguém chora.
+Draw. Fair enough.	Empate. Justo.
+Giving up already? I'll take it.	Já desistindo? Eu aceito.
+A win is a win. Again?	Vitória é vitória. De novo?
+You play black	Você joga de pretas
+You play white	Você joga de brancas
+Resign	Desistir
+Talk on	Conversa
+Quiet	Silêncio
+New game	Novo jogo
+You resigned	Você desistiu
+You won	Você venceu
+You lost	Você perdeu
+Draw	Empate
+Checkmate	Xeque-mate
+Stalemate	Afogamento
+50 moves without a capture	50 lances sem captura
+The same position three times	A mesma posição três vezes
+Not enough pieces to mate	Peças insuficientes para mate
+The game is over	A partida acabou
+Look at the board	Ver o tabuleiro
+Beginner	Iniciante
+Casual	Casual
+Club player	Jogador de clube
+Strong	Forte
+Play as	Jogar de
+Random	Aleatório
+Rival	Adversário
+A model	Um modelo
+No models yet: connect a provider in Models.	Ainda não há modelos: conecte um provedor em Modelos.
+The model picks its moves itself. It is slower and plays worse than it talks.	O modelo escolhe os lances sozinho. É mais lento e joga pior do que fala.
+Talk during the game	Conversa durante a partida
+Off: the rival plays in silence	Desligado: o adversário joga em silêncio

@@ -84,6 +84,8 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var language by str("system")
     var trayHintShown by flag(false)
     var seenVersion by str("")
+    /** The chess game in progress with its settings, as JSON. */
+    var chessGame by str("")
     var remoteUrl by str("")
     var remotePassword by str("")
 

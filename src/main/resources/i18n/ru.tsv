@@ -2255,3 +2255,70 @@ bit.ly, t.co and the like wait for your yes.	bit.ly, t.co и подобные ж
 One per line.	По одному на строку.
 A .md in the chat's folder, linked in the chat.	Файл .md в папке чата со ссылкой в чате.
 Full plays the solar system once per start, then only the flight to Earth. Off shows the list alone.	«Полностью» показывает Солнечную систему раз за запуск, потом только полёт к Земле. «Выкл.» показывает один список.
+Black	Чёрные
+White	Белые
+Chess	Шахматы
+Let's play. I've been practising on clouds.	Сыграем. Я тренировался на облаках.
+Your move. No pressure. Some pressure.	Твой ход. Без давления. Ну, чуть-чуть.
+I'll go easy on you. Maybe.	Буду с тобой помягче. Наверное.
+Chess? My favourite weather.	Шахматы? Моя любимая погода.
+Hey, I needed that!	Эй, она мне была нужна!
+Okay, that one hurt.	Ладно, это было больно.
+I'll remember this.	Я это запомню.
+Fine. Take it. See if I care.	Ну и забирай. Мне всё равно.
+My queen! You monster.	Мой ферзь! Ты чудовище.
+That was my favourite piece.	Это была моя любимая фигура.
+Not the queen…	Только не ферзь…
+Mine now.	Теперь моё.
+Thanks for the snack.	Спасибо за угощение.
+You left that one for me, right?	Это ты мне оставил, да?
+Oops. For you.	Упс. Сочувствую.
+Check.	Шах.
+Check! Where to now?	Шах! И куда теперь?
+Knock knock. Check.	Тук-тук. Шах.
+I see you.	Я тебя вижу.
+Okay, okay, I'm moving.	Ладно, ладно, ухожу.
+Hmm. Interesting.	Хм. Интересно.
+I see what you're doing.	Вижу, что ты задумал.
+Brave move.	Смелый ход.
+Is that your final answer?	Это твой окончательный ответ?
+I've seen worse. Not often.	Видал и хуже. Но редко.
+Checkmate… You got me. Rematch?	Мат… Поймал. Реванш?
+Well played. I'm raining now.	Хорошо сыграно. Пойду пролюсь дождём.
+You win. I demand a rematch.	Ты победил. Требую реванш.
+Checkmate! Cloud wins.	Мат! Облако победило.
+Checkmate. Good game, though.	Мат. Но партия была хорошая.
+And that's mate. Again?	А вот и мат. Ещё раз?
+A draw. Nobody cries today.	Ничья. Сегодня никто не плачет.
+Draw. Fair enough.	Ничья. Справедливо.
+Giving up already? I'll take it.	Уже сдаёшься? Засчитываю.
+A win is a win. Again?	Победа есть победа. Ещё?
+You play black	Вы играете чёрными
+You play white	Вы играете белыми
+Resign	Сдаться
+Talk on	Разговор
+Quiet	Тихо
+New game	Новая игра
+You resigned	Вы сдались
+You won	Вы выиграли
+You lost	Вы проиграли
+Draw	Ничья
+Checkmate	Мат
+Stalemate	Пат
+50 moves without a capture	50 ходов без взятий
+The same position three times	Одна и та же позиция три раза
+Not enough pieces to mate	Не хватает фигур для мата
+The game is over	Партия окончена
+Look at the board	Посмотреть доску
+Beginner	Новичок
+Casual	Любитель
+Club player	Клубный игрок
+Strong	Сильный
+Play as	Играть за
+Random	Случайно
+Rival	Соперник
+A model	Модель
+No models yet: connect a provider in Models.	Моделей пока нет: подключите провайдера в разделе «Модели».
+The model picks its moves itself. It is slower and plays worse than it talks.	Модель сама выбирает ходы. Она медленнее и играет хуже, чем болтает.
+Talk during the game	Разговоры во время партии
+Off: the rival plays in silence	Выключено: соперник играет молча

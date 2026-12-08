@@ -451,17 +451,18 @@ private fun Mascot() {
     var game by remember { mutableStateOf<String?>(null) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button("Talk with cl0udly") { app.cl0udly.ui.cloud.TalkUi.open = true }
-        listOf("rain" to "Catch the rain", "cups" to "Cups", "echo" to "Echo").forEach { (id, name) ->
+        listOf("rain" to "Catch the rain", "cups" to "Cups", "echo" to "Echo", "chess" to "Chess").forEach { (id, name) ->
             Button(name, primary = game == id) { game = if (game == id) null else id }
         }
     }
     if (game != null) {
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(460.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))) {
+        Box(Modifier.fillMaxWidth().height(if (game == "chess") 540.dp else 460.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))) {
             when (game) {
                 "rain" -> app.cl0udly.ui.cloud.RainGame()
                 "cups" -> app.cl0udly.ui.cloud.CupsGame()
                 "echo" -> app.cl0udly.ui.cloud.EchoGame()
+                "chess" -> app.cl0udly.ui.cloud.ChessScreen()
             }
         }
     }
