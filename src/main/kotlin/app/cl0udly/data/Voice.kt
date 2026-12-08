@@ -183,7 +183,7 @@ object Voice {
             val full = if (onPath("systemd-run")) listOf("systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=2500M", "nice", "-n", "5") + cmd else cmd
             val p = ProcessBuilder(full).redirectError(ProcessBuilder.Redirect.DISCARD).start()
             val out = p.inputStream.bufferedReader().readText()
-            if (p.waitFor() != 0) throw IllegalStateException("whisper-cli failed (${p.exitValue()})")
+            if (p.waitFor() != 0) throw IllegalStateException("whisper-cli failed (${p.exitValue()})") // i18n-ignore
             return clean(out)
         } finally { wav.delete() }
     }
@@ -198,7 +198,7 @@ object Voice {
         t = t.replace(Regex("(.{6,}?[.!?…]?)(?:\\s*\\1){1,}", RegexOption.IGNORE_CASE), "$1")
         t = t.replace(Regex("\\s+([,.!?…])"), "$1").replace(Regex("\\s+"), " ").trim().trimStart(',', '.', ' ')
         if (t.isNotEmpty()) t = t[0].uppercase() + t.substring(1)
-        val junk = listOf("Продолжение следует", "Субтитры", "Редактор субтитров", "Thank you for watching", "Спасибо за просмотр")
+        val junk = listOf("Продолжение следует", "Субтитры", "Редактор субтитров", "Thank you for watching", "Спасибо за просмотр") // i18n-ignore
         return if (junk.any { t.startsWith(it, true) } && t.length < 60) "" else t
     }
 

@@ -52,10 +52,10 @@ object Portal {
             onPick(if (ch.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) listOf(ch.selectedFile.path) else emptyList())
             return
         }
-        if (folders) System.setProperty("apple.awt.fileDialogForDirectories", "true")
+        if (folders) System.setProperty("apple.awt.fileDialogForDirectories", "true") // i18n-ignore
         val d = java.awt.FileDialog(null as java.awt.Frame?, title, java.awt.FileDialog.LOAD).apply { isMultipleMode = multiple; directory = start }
         d.isVisible = true
-        System.setProperty("apple.awt.fileDialogForDirectories", "false")
+        System.setProperty("apple.awt.fileDialogForDirectories", "false") // i18n-ignore
         onPick(d.files.map { it.path })
     }
 

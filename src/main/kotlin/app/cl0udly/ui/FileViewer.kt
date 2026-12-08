@@ -134,7 +134,7 @@ private fun looksLikeText(f: File): Boolean = runCatching {
 
 private fun readText(f: File): String {
     val s = String(f.inputStream().use { it.readNBytes(TEXT_LIMIT) }, Charsets.UTF_8)
-    return if (f.length() > TEXT_LIMIT) s + "\n\n… (${human(f.length())}: only the first ${human(TEXT_LIMIT.toLong())} are shown)" else s
+    return if (f.length() > TEXT_LIMIT) s + "\n\n… (${human(f.length())}: only the first ${human(TEXT_LIMIT.toLong())} are shown)" else s // i18n-ignore
 }
 
 internal fun human(b: Long) = when { b >= 1_000_000 -> String.format(java.util.Locale.US, "%.1f MB", b / 1e6); b >= 1000 -> "${b / 1000} KB"; else -> "$b B" }

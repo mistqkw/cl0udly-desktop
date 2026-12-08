@@ -49,11 +49,11 @@ object Speech {
         if (clean.isEmpty()) return null
         val ru = clean.count { it in 'а'..'я' || it in 'А'..'Я' } > clean.length / 5
         val pv = piper()?.let { p -> piperVoice(ru)?.let { p to it } }
-        val player = when { has("pw-cat") -> "pw-cat --playback --rate %d --channels 1 --format s16 -"; has("aplay") -> "aplay -q -r %d -f S16_LE -t raw -c 1 -"; else -> null }
+        val player = when { has("pw-cat") -> "pw-cat --playback --rate %d --channels 1 --format s16 -"; has("aplay") -> "aplay -q -r %d -f S16_LE -t raw -c 1 -"; else -> null } // i18n-ignore
         val cmd = when {
             Os.isMac -> listOf("say", clean)
             Os.isWindows -> listOf(
-                "powershell", "-NoProfile", "-Command",
+                "powershell", "-NoProfile", "-Command", // i18n-ignore
                 "Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak(\$env:CL0UDLY_SAY)",
             )
             pv != null && player != null -> listOf(

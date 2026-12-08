@@ -130,7 +130,7 @@ object Helpers {
         val s = Graph.usage.snapshot.value
         val w = listOf(s.fiveHour, s.week, s.month).filter { it.limit > 0 }
         if (w.isEmpty()) return null
-        return "Subscription spent so far (${if (w.all { it.official }) "from opencode.ai" else "counted by cl0udly"}): " + w.joinToString("; ") {
+        return "Subscription spent so far (${if (w.all { it.official }) "from opencode.ai" else "counted by cl0udly"}): " + w.joinToString("; ") { // i18n-ignore
             if (it.official) "${it.label} ${it.percent.toInt()}%"
             else "${it.label} \$${String.format(java.util.Locale.US, "%.2f", it.used)} of \$${String.format(java.util.Locale.US, "%.0f", it.limit)}"
         } +
@@ -147,15 +147,15 @@ object Helpers {
         val os = when {
             Os.isWindows -> System.getProperty("os.name")
             Os.isMac -> "macOS " + System.getProperty("os.version")
-            else -> runCatching { File("/etc/os-release").readLines().firstOrNull { it.startsWith("PRETTY_NAME=") }?.substringAfter('=')?.trim('"') }.getOrNull() ?: "Linux"
+            else -> runCatching { File("/etc/os-release").readLines().firstOrNull { it.startsWith("PRETTY_NAME=") }?.substringAfter('=')?.trim('"') }.getOrNull() ?: "Linux" // i18n-ignore
         }
         val tools = when {
-            Os.isWindows -> "Use normal Windows tools in PowerShell (Start-Process opens a file or link for the user). "
-            Os.isMac -> "Use normal macOS tools (open opens a file or link for the user, osascript -e 'display notification \"…\"' shows a notification). "
-            else -> "Use normal Linux tools (xdg-open opens a file or link for the user, notify-send shows a notification). "
+            Os.isWindows -> "Use normal Windows tools in PowerShell (Start-Process opens a file or link for the user). " // i18n-ignore
+            Os.isMac -> "Use normal macOS tools (open opens a file or link for the user, osascript -e 'display notification \"…\"' shows a notification). " // i18n-ignore
+            else -> "Use normal Linux tools (xdg-open opens a file or link for the user, notify-send shows a notification). " // i18n-ignore
         }
-        return "## Where you are\nYou run in cl0udly for desktop, on the user's own computer: $os" + (if (de.isNotBlank()) ", desktop $de" else "") +
-            ", user ${System.getProperty("user.name")}, home $home. It is not a sandbox and not a phone: commands run for real on this machine, " +
+        return "## Where you are\nYou run in cl0udly for desktop, on the user's own computer: $os" + (if (de.isNotBlank()) ", desktop $de" else "") + // i18n-ignore
+            ", user ${System.getProperty("user.name")}, home $home. It is not a sandbox and not a phone: commands run for real on this machine, " + // i18n-ignore
             "files you write stay on it, the user sees your work in the app's panels (files, terminal, browser). " +
             tools +
             "Ask before anything that touches the system itself (sudo, packages, services, deleting outside the project).\n" +
@@ -212,8 +212,8 @@ object Helpers {
                         put("model", p.key)
                         put("disable", false)
                         val (n, r) = meta(p.key)
-                        put("description", (if (n.isNotBlank()) "$n${if (r.isNotBlank()) ": $r" else ""}. " else "") + "${p.label} by ${p.provider.name} (${cost(p)}). Give it a complete, self-contained task.")
-                        if (r.isNotBlank()) put("prompt", "You are ${n.ifBlank { "a helper" }}, a member of a small team led by the main agent. Your role: $r. Do only the part you were given and finish with a short report of what you did and found.")
+                        put("description", (if (n.isNotBlank()) "$n${if (r.isNotBlank()) ": $r" else ""}. " else "") + "${p.label} by ${p.provider.name} (${cost(p)}). Give it a complete, self-contained task.") // i18n-ignore
+                        if (r.isNotBlank()) put("prompt", "You are ${n.ifBlank { "a helper" }}, a member of a small team led by the main agent. Your role: $r. Do only the part you were given and finish with a short report of what you did and found.") // i18n-ignore
                     }
                 }
                 (old - names).forEach { n -> putJsonObject(n) { put("disable", true) } }

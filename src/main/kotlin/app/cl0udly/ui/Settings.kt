@@ -66,26 +66,26 @@ import kotlinx.coroutines.launch
 private class Sec(val id: String, val ic: Ic, val title: String, val words: String)
 
 private val SECTIONS = listOf(
-    Sec("general", Ic.Settings, "General", "name profile about you language"),
-    Sec("account", Ic.User, "Account", "sign in login photo avatar picture opencode key"),
-    Sec("memory", Ic.Bulb, "Memory", "remember notes forget facts"),
-    Sec("helpers", Ic.Fork, "Helpers", "subagents other models parallel tokens brief check verify style"),
-    Sec("usage", Ic.Gauge, "Usage", "limits spending cost tokens 5 hours week month go"),
-    Sec("appearance", Ic.Palette, "Appearance", "look theme dark light color text size width motion animation font amoled black accent reply line spacing density compact background wallpaper picture quick replies phrases share export import"),
-    Sec("instructions", Ic.Edit, "Your cl0udly", "instructions agents.md memory rules prompt"),
-    Sec("capabilities", Ic.Layers, "Capabilities", "skills commands mcp connectors tools agents new agent temperature prompt profiles"),
-    Sec("layout", Ic.Sidebar, "Layout", "tabs groups group by day state folder plus menu files under reply folder branch hold mic dictate wrap diff signs code size reflect"),
-    Sec("scheduled", Ic.Bell, "Scheduled", "schedule cron timer daily weekly morning task automation"),
-    Sec("integrations", Ic.Share, "Integrations", "bots telegram discord bridge webhook integration"),
-    Sec("mega", Ic.Globe, "Mega search", "mega search beta web sites internet research planet limits"),
-    Sec("notifications", Ic.Bell, "Notifications", "notify desktop done permission errors"),
-    Sec("models", Ic.Box, "Models", "providers api key connect models hide show own server custom ollama vllm lm studio llama local pollinations"),
-    Sec("code", Ic.Code, "Code", "transcript permissions auto browser links terminal shell remote control phone"),
-    Sec("server", Ic.Server, "Server", "opencode serve address remote another computer log restart"),
-    Sec("shortcuts", Ic.Key, "Shortcuts", "keyboard hotkeys keys"),
-    Sec("desktop", Ic.Expand, "Desktop app", "startup autostart keep awake sleep storage data quick entry"),
-    Sec("mascot", Ic.Cloud, "cl0udly", "mascot cloud pet eyes sleepy seasons"),
-    Sec("about", Ic.Info, "About", "version license fonts"),
+    Sec("general", Ic.Settings, "General", "name profile about you language"), // i18n-ignore
+    Sec("account", Ic.User, "Account", "sign in login photo avatar picture opencode key"), // i18n-ignore
+    Sec("memory", Ic.Bulb, "Memory", "remember notes forget facts"), // i18n-ignore
+    Sec("helpers", Ic.Fork, "Helpers", "subagents other models parallel tokens brief check verify style"), // i18n-ignore
+    Sec("usage", Ic.Gauge, "Usage", "limits spending cost tokens 5 hours week month go"), // i18n-ignore
+    Sec("appearance", Ic.Palette, "Appearance", "look theme dark light color text size width motion animation font amoled black accent reply line spacing density compact background wallpaper picture quick replies phrases share export import"), // i18n-ignore
+    Sec("instructions", Ic.Edit, "Your cl0udly", "instructions agents.md memory rules prompt"), // i18n-ignore
+    Sec("capabilities", Ic.Layers, "Capabilities", "skills commands mcp connectors tools agents new agent temperature prompt profiles"), // i18n-ignore
+    Sec("layout", Ic.Sidebar, "Layout", "tabs groups group by day state folder plus menu files under reply folder branch hold mic dictate wrap diff signs code size reflect"), // i18n-ignore
+    Sec("scheduled", Ic.Bell, "Scheduled", "schedule cron timer daily weekly morning task automation"), // i18n-ignore
+    Sec("integrations", Ic.Share, "Integrations", "bots telegram discord bridge webhook integration"), // i18n-ignore
+    Sec("mega", Ic.Globe, "Mega search", "mega search beta web sites internet research planet limits"), // i18n-ignore
+    Sec("notifications", Ic.Bell, "Notifications", "notify desktop done permission errors"), // i18n-ignore
+    Sec("models", Ic.Box, "Models", "providers api key connect models hide show own server custom ollama vllm lm studio llama local pollinations"), // i18n-ignore
+    Sec("code", Ic.Code, "Code", "transcript permissions auto browser links terminal shell remote control phone"), // i18n-ignore
+    Sec("server", Ic.Server, "Server", "opencode serve address remote another computer log restart"), // i18n-ignore
+    Sec("shortcuts", Ic.Key, "Shortcuts", "keyboard hotkeys keys"), // i18n-ignore
+    Sec("desktop", Ic.Expand, "Desktop app", "startup autostart keep awake sleep storage data quick entry"), // i18n-ignore
+    Sec("mascot", Ic.Cloud, "cl0udly", "mascot cloud pet eyes sleepy seasons"), // i18n-ignore
+    Sec("about", Ic.Info, "About", "version license fonts"), // i18n-ignore
 )
 
 /** Claude desktop's settings window: search and sections on the left, the section on the right. */
@@ -640,7 +640,7 @@ private fun About() {
     Spacer(Modifier.height(16.dp))
     Group {
         SettingRow("OpenCode", "The agent itself: anomalyco/opencode, MIT.") { Txt(Graph.runtime.version, size = 13.sp, family = Oc.mono, color = c.textDim) }
-        SettingRow("Fonts", "Inter, Source Serif 4, Red Hat Display, JetBrains Mono: SIL Open Font License.") { }
+        SettingRow("Fonts", "Inter, Source Serif 4, Red Hat Display, JetBrains Mono: SIL Open Font License.") { } // i18n-ignore
         SettingRow("Data", app.cl0udly.data.Paths.data.absolutePath, last = true) { Button("Open", primary = false) { openFolder(app.cl0udly.data.Paths.data.absolutePath) } }
     }
 }
@@ -655,7 +655,7 @@ private fun UsagePage() {
     LaunchedEffect(Unit) { Graph.usage.refreshOfficial(force = true) }
     Head(
         "Usage",
-        snap.officialAt?.let { "Limits from opencode.ai, the same as opencode.ai/console, updated ${((System.currentTimeMillis() - it) / 60_000).let { m -> if (m < 1) "just now" else "$m min ago" }}. Costs by day and model are list prices, estimated." }
+        snap.officialAt?.let { "Limits from opencode.ai, the same as opencode.ai/console, updated ${((System.currentTimeMillis() - it) / 60_000).let { m -> if (m < 1) "just now" else "$m min ago" }}. Costs by day and model are list prices, estimated." } // i18n-ignore
             ?: "No OpenCode Go key, so cl0udly estimates: it adds up the list price of every reply that went through this computer.",
     )
     UsageHero(snap)
@@ -689,7 +689,7 @@ private fun NumField(v: String, onChange: (String) -> Unit) {
 }
 
 /** The global AGENTS.md of our OpenCode: rules every session follows. */
-private val agentsFile get() = java.io.File(app.cl0udly.data.Paths.data, "opencode/config/opencode/AGENTS.md")
+private val agentsFile get() = java.io.File(app.cl0udly.data.Paths.data, "opencode/config/opencode/AGENTS.md") // i18n-ignore
 
 @Composable
 private fun Instructions() {
@@ -750,7 +750,7 @@ private fun Capabilities() {
             Txt("Add a connector", size = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Field(name, { name = it }, "name", Modifier.width(150.dp).clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).padding(10.dp), size = 14)
-                Field(cmd, { cmd = it }, "npx -y @modelcontextprotocol/server-filesystem ~", Modifier.weight(1f).clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).padding(10.dp), size = 14)
+                Field(cmd, { cmd = it }, "npx -y @modelcontextprotocol/server-filesystem ~", Modifier.weight(1f).clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).padding(10.dp), size = 14) // i18n-ignore
                 Button("Add", primary = name.isNotBlank() && cmd.isNotBlank()) {
                     if (name.isBlank() || cmd.isBlank()) return@Button
                     val cfg = kotlinx.serialization.json.buildJsonObject {
@@ -816,7 +816,7 @@ private fun Notifications() {
         SettingRow("A reply is ready") { Switch(prefs.notifyDone) { prefs.notifyDone = it } }
         SettingRow("cl0udly needs your OK", "A tool wants permission or the agent asks a question.") { Switch(prefs.notifyPermission) { prefs.notifyPermission = it } }
         SettingRow("Errors") { Switch(prefs.notifyErrors) { prefs.notifyErrors = it } }
-        SettingRow("Try it", last = true) { Button("Send a test", primary = false) { app.cl0udly.data.Desktop.notify("cl0udly", "Notifications work") } }
+        SettingRow("Try it", last = true) { Button("Send a test", primary = false) { app.cl0udly.data.Desktop.notify("cl0udly", app.cl0udly.data.I18n.t("Notifications work")) } }
     }
 }
 

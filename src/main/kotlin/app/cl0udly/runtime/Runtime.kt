@@ -52,8 +52,8 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     val logFile: File get() = log
     val installed get() = bin.canExecute()
     /** The version in bin/, and the one kept in prev/ (null when there is none). */
-    val version get() = runCatching { File(home, "bin/VERSION").readText().trim() }.getOrNull()?.ifBlank { null } ?: OC_VERSION
-    val previous get() = File(home, "prev/" + app.cl0udly.data.Os.ocExe).takeIf { it.canExecute() }?.let { runCatching { File(home, "prev/VERSION").readText().trim() }.getOrNull() ?: OC_VERSION }
+    val version get() = runCatching { File(home, "bin/VERSION").readText().trim() }.getOrNull()?.ifBlank { null } ?: OC_VERSION // i18n-ignore
+    val previous get() = File(home, "prev/" + app.cl0udly.data.Os.ocExe).takeIf { it.canExecute() }?.let { runCatching { File(home, "prev/VERSION").readText().trim() }.getOrNull() ?: OC_VERSION } // i18n-ignore
     val folder: File get() = home
 
     fun start() {

@@ -28,7 +28,7 @@ You have a persistent memory: plain markdown files in $path. It survives between
 """.trim()) + "\n" + """
 - One file per topic (about-me.md, work.md, projects.md, people.md, ideas.md…); each starts with a one-line description. MEMORY.md is a short index: "- [Title](file.md) — what is inside". Merge duplicates, fix outdated facts.
 - When asked to forget something, delete it. After changing memory, say in one short line what you saved or removed.
-""".trim() else "- Save to memory ONLY when the user explicitly asks you to remember something. Otherwise only read it.")
+""".trim() else "- Save to memory ONLY when the user explicitly asks you to remember something. Otherwise only read it.") // i18n-ignore
 
     private const val INLINE_LIMIT = 24_000
     private const val SHELF_LIMIT = 4_000
@@ -47,12 +47,12 @@ You have a persistent memory: plain markdown files in $path. It survives between
         // too big to send every time: the map (from the graph) instead, the agent opens what it needs
         if (files.sumOf { it.second.length } > MAP_LIMIT) return rules(dir.absolutePath, p.memoryMode) + "\n\n" + MemoryIO.map(dir, dir.absolutePath)
         val snap = buildString {
-            append("## What you remember\n\n### MEMORY.md\n").append(index.ifEmpty { "(empty)" }).append("\n")
-            if (files.isEmpty()) append("\nNo shelves yet.\n")
+            append("## What you remember\n\n### MEMORY.md\n").append(index.ifEmpty { "(empty)" }).append("\n") // i18n-ignore
+            if (files.isEmpty()) append("\nNo shelves yet.\n") // i18n-ignore
             files.forEach { (name, text) ->
                 append("\n### ").append(name).append("\n")
                 if (whole || text.length <= SHELF_LIMIT) append(text).append("\n")
-                else append(text.take(SHELF_LIMIT)).append("\n… (too long: open ${File(dir, name).path} for the rest)\n")
+                else append(text.take(SHELF_LIMIT)).append("\n… (too long: open ${File(dir, name).path} for the rest)\n") // i18n-ignore
             }
         }
         return rules(dir.absolutePath, p.memoryMode) + "\n\n" + snap.trim()

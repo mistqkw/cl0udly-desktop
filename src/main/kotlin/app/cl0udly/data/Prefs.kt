@@ -110,7 +110,7 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var chatBackground by str("")
     var chatBgDim by str("70")
     /** Quick replies above the input, one per line. */
-    var quickPhrases by str("Continue\nExplain simpler\nFix it")
+    var quickPhrases by str("Continue\nExplain simpler\nFix it") // i18n-ignore
     var quickOn by flag(false)
     var textSize by str("default")
     /** Snow, frost and the New Year countdown, 1 December to 15 January. */

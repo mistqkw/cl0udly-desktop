@@ -72,6 +72,6 @@ object Scheduler {
         save()
         runCatching { Graph.hub.startAndSend(t.directory.ifBlank { Paths.chats.absolutePath }, t.prompt) }
             .onFailure { Graph.hub.toasts.tryEmit("Scheduled task failed: ${it.message}") }
-        Desktop.notify("cl0udly", "Started: ${t.title}")
+        Desktop.notify("cl0udly", app.cl0udly.data.I18n.t("Started: ${t.title}"))
     }
 }

@@ -76,8 +76,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
 
     /** A server error as one line a person can read: no stack trace, and the cut-off case in plain words. */
     private fun readable(msg: String): String =
-        if (msg.contains("All fibers interrupted")) "The server cut the reply off. Send the message again."
-        else msg.removePrefix("Error: ").lineSequence().first().trim().take(240)
+        if (msg.contains("All fibers interrupted")) "The server cut the reply off. Send the message again." // i18n-ignore
+        else msg.removePrefix("Error: ").lineSequence().first().trim().take(240) // i18n-ignore
     val permissions = mutableStateListOf<PermissionReq>()
     val questions = mutableStateListOf<QuestionReq>()
     private val chats = HashMap<String, Chat>()
@@ -122,7 +122,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 if (!(open && Desktop.focused) && id !in doneUnseen) doneUnseen.add(id)
                 // a Mega search pauses between steps (a hint, the report): only its end is worth a notification
                 val megaQuiet = MegaSearch.isMega(id) && (MegaSearch.quiet(id) || !prefs.megaNotify)
-                if (prefs.notifyDone && !Desktop.focused && !megaQuiet) Desktop.notify(all[id]?.displayTitle ?: "cl0udly", if (MegaSearch.isMega(id)) "Mega search is done" else "The reply is ready")
+                if (prefs.notifyDone && !Desktop.focused && !megaQuiet) Desktop.notify(all[id]?.displayTitle ?: "cl0udly", app.cl0udly.data.I18n.t(if (MegaSearch.isMega(id)) "Mega search is done" else "The reply is ready"))
             }
         }
         // keep the computer awake while the agent works
@@ -225,8 +225,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 // the plan (the Progress card) changes nothing on the computer: never worth a question
                 if ((prefs.permMode == "auto" && r.permission != "task") || r.permission == "todowrite" || r.permission == "todoread" || r.permission == "question") { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
                 permissions.removeAll { it.id == r.id }; permissions.add(r)
-                if (prefs.notifyPermission) Desktop.notify("cl0udly needs your OK", "${all[rootOf(r.sessionID)]?.displayTitle ?: "A session"} " +
-                    if (r.permission == "task") "wants help from ${Helpers.label(r.patterns.firstOrNull())}" else "wants to use ${r.permission}")
+                if (prefs.notifyPermission) Desktop.notify(app.cl0udly.data.I18n.t("cl0udly needs your OK"), "${all[rootOf(r.sessionID)]?.displayTitle ?: app.cl0udly.data.I18n.t("A session")} " +
+                    app.cl0udly.data.I18n.t(if (r.permission == "task") "wants help from ${Helpers.label(r.patterns.firstOrNull())}" else "wants to use ${r.permission}"))
             }
             "permission.replied" -> p.str("requestID")?.let { rid -> permissions.removeAll { it.id == rid } }
             "question.asked" -> parseQuestion(p).let { q -> questions.removeAll { it.id == q.id }; questions.add(q) }
@@ -242,7 +242,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 if (msg != null && msg != "MessageAbortedError" && !aborted) {
                     toasts.tryEmit(readable(msg))
                     Sounds.play(Sounds.S.Error)
-                    if (prefs.notifyErrors) Desktop.notify("cl0udly ran into an error", msg)
+                    if (prefs.notifyErrors) Desktop.notify(app.cl0udly.data.I18n.t("cl0udly ran into an error"), msg)
                     app.cl0udly.ui.cloud.MascotSignals.outcome = app.cl0udly.ui.cloud.Outcome(ok = false, sessionId = p.str("sessionID"))
                 }
             }
@@ -364,7 +364,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             val system = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 Helpers.writeSettings()
                 listOfNotNull(
-                    prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" },
+                    prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" }, // i18n-ignore
                     Memory.systemBlock(id),
                     mega?.system,
                     PLAN_INSTRUCTION,
@@ -431,7 +431,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         val s = all[id]
         val sb = StringBuilder("# ${s?.displayTitle ?: id}\n\n")
         chat(id).messages.forEach { m ->
-            sb.append(if (m.info.isUser) "## You\n\n" else "## cl0udly\n\n")
+            sb.append(if (m.info.isUser) "## You\n\n" else "## cl0udly\n\n") // i18n-ignore
             m.parts.filter { it.type == "text" }.forEach { sb.append(it.text.trim()).append("\n\n") }
         }
         return sb.toString()
@@ -525,7 +525,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
 /** "Now: Sunday, 15 November 2026, 15:42 (Europe/Warsaw)", for the agent. */
 internal fun nowLine(): String {
     val z = java.time.ZonedDateTime.now()
-    return "Now: " + z.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", java.util.Locale.ENGLISH)) + " (" + z.zone.id + ")"
+    return "Now: " + z.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy, HH:mm", java.util.Locale.ENGLISH)) + " (" + z.zone.id + ")" // i18n-ignore
 }
 
 /** Choices the agent would otherwise make quietly come to the user as a question card: up to three options or their own answer. */
@@ -536,7 +536,7 @@ internal const val ASK_INSTRUCTION = "When the request leaves a real choice open
     "about small details, or for permission to continue."
 
 /** The user sees the todo list as a "Progress" card over their input, so the agent keeps one for real work. */
-internal const val PLAN_INSTRUCTION = "For a task with three or more steps, keep a plan with the todowrite tool: write the steps " +
+internal const val PLAN_INSTRUCTION = "For a task with three or more steps, keep a plan with the todowrite tool: write the steps " + // i18n-ignore
     "(short, in the user's language), then start on the first one right away in the same reply and work through all of them " +
     "without stopping to ask for permission, unless you truly need something from the user. Keep exactly one step in_progress " +
     "and mark each completed with todowrite as soon as it is done, before moving to the next. Don't talk about the list or " +

@@ -505,7 +505,7 @@ private class Term(val dir: String) {
 
     class Settings : DefaultSettingsProvider() {
         override fun getTerminalFont(): Font =
-            Font(if ("JetBrains Mono" in java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames) "JetBrains Mono" else Font.MONOSPACED, Font.PLAIN, 14)
+            Font(if ("JetBrains Mono" in java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames) "JetBrains Mono" else Font.MONOSPACED, Font.PLAIN, 14) // i18n-ignore
         override fun getTerminalFontSize() = 14f
         override fun useAntialiasing() = true
         override fun audibleBell() = false
@@ -641,7 +641,7 @@ private object Webs {
 private data class LocalServer(val port: Int, val program: String)
 
 private fun localServers(): List<LocalServer> = runCatching {
-    val out = ProcessBuilder("ss", "-ltnpH").redirectErrorStream(true).start().inputStream.bufferedReader().readText()
+    val out = ProcessBuilder("ss", "-ltnpH").redirectErrorStream(true).start().inputStream.bufferedReader().readText() // i18n-ignore
     val own = Graph.prefs.serverPort.toIntOrNull()
     out.lines().mapNotNull { l ->
         val cols = l.trim().split(Regex("\\s+"))

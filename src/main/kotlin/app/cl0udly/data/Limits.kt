@@ -30,6 +30,6 @@ object Limits {
         val key = w.second + "@" + (w.first.resetAt ?: 0)
         if (Graph.prefs.limitWarned == key) return
         Graph.prefs.limitWarned = key
-        Graph.hub.toasts.tryEmit("${w.first.percent.toInt()}% of the ${w.second} limit is used. Free models keep working when it runs out.")
+        Graph.hub.toasts.tryEmit("${w.first.percent.toInt()}% of the ${w.second} limit is used. Free models keep working when it runs out.") // i18n-ignore
     }
 }

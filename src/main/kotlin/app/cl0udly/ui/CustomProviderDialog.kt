@@ -42,7 +42,7 @@ private val POLLINATIONS_PICKS = listOf("openai/gpt-5.4-nano", "deepseek/deepsee
 fun CustomProviderDialog(pollinations: Boolean, onDone: () -> Unit) {
     val c = Oc.c
     var kind by remember { mutableStateOf(Kind.OpenAI) }
-    var name by remember { mutableStateOf(if (pollinations) "Pollinations" else "") }
+    var name by remember { mutableStateOf(if (pollinations) "Pollinations" else "") } // i18n-ignore
     var url by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
     var manual by remember { mutableStateOf("") }

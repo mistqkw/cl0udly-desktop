@@ -33,7 +33,7 @@ internal fun ScheduledPage() {
     Group("Tasks") {
         if (Scheduler.tasks.isEmpty()) SettingRow("No tasks yet", last = true) { }
         Scheduler.tasks.forEachIndexed { i, t ->
-            val sub = "%02d:%02d, %s".format(t.hour, t.minute, t.repeat) + (if (t.enabled && t.nextAt > 0) ", next " + fmt.format(java.util.Date(t.nextAt)) else if (!t.enabled) ", off" else "")
+            val sub = "%02d:%02d, %s".format(t.hour, t.minute, t.repeat) + (if (t.enabled && t.nextAt > 0) ", " + app.cl0udly.data.I18n.t("next") + " " + fmt.format(java.util.Date(t.nextAt)) else if (!t.enabled) ", " + app.cl0udly.data.I18n.t("off") else "")
             SettingRow(t.title, sub, last = i == Scheduler.tasks.lastIndex) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Toggle(t.enabled) { Scheduler.upsert(t.copy(enabled = it)) }

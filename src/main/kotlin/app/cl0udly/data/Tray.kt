@@ -55,7 +55,7 @@ object Tray {
                 fun register() = runCatching {
                     c.getRemoteObject(WATCHER, "/StatusNotifierWatcher", Watcher::class.java).RegisterStatusNotifierItem(name)
                     active = true
-                }.onFailure { System.err.println("tray: can't register: $it") }
+                }.onFailure { System.err.println("tray: can't register: $it") } // i18n-ignore
                 register()
                 // the panel restarted (or started after us): introduce ourselves again
                 c.addSigHandler(DBus.NameOwnerChanged::class.java) { s ->
@@ -80,10 +80,10 @@ object Tray {
             if (!java.awt.SystemTray.isSupported()) return@runCatching
             val img = javax.imageio.ImageIO.read(Tray::class.java.getResourceAsStream("/icon.png"))
             val menu = java.awt.PopupMenu().apply {
-                add(java.awt.MenuItem("Show App").apply { addActionListener { onOpen() } })
-                add(java.awt.MenuItem("Open Quick Entry").apply { addActionListener { onQuick() } })
+                add(java.awt.MenuItem(app.cl0udly.data.I18n.t("Show App")).apply { addActionListener { onOpen() } })
+                add(java.awt.MenuItem(app.cl0udly.data.I18n.t("Open Quick Entry")).apply { addActionListener { onQuick() } })
                 addSeparator()
-                add(java.awt.MenuItem("Quit").apply { addActionListener { onQuit() } })
+                add(java.awt.MenuItem(app.cl0udly.data.I18n.t("Quit")).apply { addActionListener { onQuit() } })
             }
             val icon = java.awt.TrayIcon(img, "cl0udly", menu).apply { isImageAutoSize = true; addActionListener { onOpen() } }
             java.awt.SystemTray.getSystemTray().add(icon)
@@ -133,7 +133,7 @@ object Tray {
 
     private val pixmaps by lazy { listOf(16, 22, 24, 32, 48, 64).map(::glyph) }
 
-    private fun tip() = if (busy > 0) "Working on $busy chat${if (busy == 1) "" else "s"}" else "Ready"
+    private fun tip() = app.cl0udly.data.I18n.t(if (busy > 0) "Working on $busy chat${if (busy == 1) "" else "s"}" else "Ready")
 
     @DBusInterfaceName("org.kde.StatusNotifierWatcher")
     interface Watcher : DBusInterface {
@@ -157,10 +157,10 @@ object Tray {
         override fun Scroll(delta: Int, orientation: String) {}
 
         private fun props(): Map<String, Variant<*>> = mapOf(
-            "Category" to Variant("ApplicationStatus"),
-            "Id" to Variant("cl0udly"),
+            "Category" to Variant("ApplicationStatus"), // i18n-ignore
+            "Id" to Variant("cl0udly"), // i18n-ignore
             "Title" to Variant("cl0udly"),
-            "Status" to Variant("Active"),
+            "Status" to Variant("Active"), // i18n-ignore
             "WindowId" to Variant(0),
             "IconName" to Variant(""),
             "IconThemePath" to Variant(""),
@@ -220,13 +220,13 @@ object Tray {
 
         // Claude's tray menu: Show App, Open Quick Entry | plan, usage | Quit
         private fun item(id: Int): Map<String, Variant<*>> = when (id) {
-            1 -> mapOf("label" to Variant("Show App"))
-            2 -> mapOf("label" to Variant("Open Quick Entry"))
+            1 -> mapOf("label" to Variant(app.cl0udly.data.I18n.t("Show App")))
+            2 -> mapOf("label" to Variant(app.cl0udly.data.I18n.t("Open Quick Entry")))
             3, 7 -> mapOf("type" to Variant("separator"))
-            4 -> mapOf("label" to Variant(plan.ifBlank { "No model yet" }), "enabled" to Variant(false))
-            5 -> mapOf("label" to Variant(usage.ifBlank { "Usage: –" }), "enabled" to Variant(false))
-            6 -> mapOf("label" to Variant("Working on $busy chat${if (busy == 1) "" else "s"}"), "enabled" to Variant(false), "visible" to Variant(busy > 0))
-            8 -> mapOf("label" to Variant("Quit"))
+            4 -> mapOf("label" to Variant(plan.ifBlank { app.cl0udly.data.I18n.t("No model yet") }), "enabled" to Variant(false))
+            5 -> mapOf("label" to Variant(usage.ifBlank { app.cl0udly.data.I18n.t("Usage: –") }), "enabled" to Variant(false))
+            6 -> mapOf("label" to Variant(app.cl0udly.data.I18n.t("Working on $busy chat${if (busy == 1) "" else "s"}")), "enabled" to Variant(false), "visible" to Variant(busy > 0))
+            8 -> mapOf("label" to Variant(app.cl0udly.data.I18n.t("Quit")))
             else -> mapOf("children-display" to Variant("submenu"))
         }
         private val ids = listOf(1, 2, 3, 4, 5, 6, 7, 8)
@@ -248,9 +248,9 @@ object Tray {
         override fun AboutToShowGroup(ids: List<Int>): Two<List<Int>, List<Int>> = Two(emptyList(), emptyList())
 
         private fun props(): Map<String, Variant<*>> = mapOf(
-            "Version" to Variant(UInt32(3)),
+            "Version" to Variant(UInt32(3)), // i18n-ignore
             "TextDirection" to Variant("ltr"),
-            "Status" to Variant("normal"),
+            "Status" to Variant("normal"), // i18n-ignore
             "IconThemePath" to Variant(emptyList<String>(), "as"),
         )
         @Suppress("UNCHECKED_CAST")

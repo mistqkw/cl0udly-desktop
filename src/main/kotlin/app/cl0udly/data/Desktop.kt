@@ -13,7 +13,7 @@ object Desktop {
             when {
                 // Windows: a balloon from the tray icon; macOS: Notification Center through AppleScript
                 Os.isWindows -> Tray.balloon(title, body.take(240))
-                Os.isMac -> ProcessBuilder("osascript", "-e", "display notification ${appleQuote(body.take(240))} with title ${appleQuote(title)}").start()
+                Os.isMac -> ProcessBuilder("osascript", "-e", "display notification ${appleQuote(body.take(240))} with title ${appleQuote(title)}").start() // i18n-ignore
                 else -> ProcessBuilder("notify-send", "-a", "cl0udly", "-i", "cl0udly", title, body.take(240)).start()
             }
         }
@@ -31,7 +31,7 @@ object Desktop {
                     Os.isMac -> ProcessBuilder("caffeinate", "-i", "-w", "$pid").start()
                     // Windows: a PowerShell that keeps the system awake (SetThreadExecutionState) while we live
                     Os.isWindows -> ProcessBuilder(
-                        "powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command",
+                        "powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", // i18n-ignore
                         "\$s='[DllImport(\"kernel32.dll\")]public static extern uint SetThreadExecutionState(uint f);';" +
                             "\$t=Add-Type -MemberDefinition \$s -Name P -Namespace W -PassThru;\$t::SetThreadExecutionState(0x80000001)|Out-Null;Wait-Process -Id $pid",
                     ).start()
@@ -44,8 +44,8 @@ object Desktop {
 
     private val home = System.getProperty("user.home")
     private val autostart = when {
-        Os.isWindows -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "Microsoft\\Windows\\Start Menu\\Programs\\Startup\\cl0udly.cmd")
-        Os.isMac -> File(home, "Library/LaunchAgents/app.cl0udly.plist")
+        Os.isWindows -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming", "Microsoft\\Windows\\Start Menu\\Programs\\Startup\\cl0udly.cmd") // i18n-ignore
+        Os.isMac -> File(home, "Library/LaunchAgents/app.cl0udly.plist") // i18n-ignore
         else -> File(home, ".config/autostart/cl0udly.desktop")
     }
     val startsWithSession get() = autostart.exists()
@@ -57,7 +57,7 @@ object Desktop {
             ?: File(home, ".local/share/cl0udly-app/bin/cl0udly").absolutePath
         autostart.parentFile.mkdirs()
         autostart.writeText(when {
-            Os.isWindows -> "@start \"\" \"$exe\"\r\n"
+            Os.isWindows -> "@start \"\" \"$exe\"\r\n" // i18n-ignore
             Os.isMac -> """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>Label</key><string>app.cl0udly</string><key>ProgramArguments</key><array><string>$exe</string></array><key>RunAtLoad</key><true/></dict></plist>

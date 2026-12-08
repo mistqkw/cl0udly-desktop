@@ -29,7 +29,7 @@ object FreeModels {
         if (p.providerId != POLLINATIONS_ID) return
         val next = Limits.nextFree()
         if (next != null) { p.providerId = next.provider.id; p.modelId = next.model.id; p.variant = "" } else { p.providerId = ""; p.modelId = "" }
-        Graph.hub.toasts.tryEmit("Pollinations no longer works without a key. " + (next?.let { "Switched to ${it.label}." } ?: "Pick another model."))
+        Graph.hub.toasts.tryEmit("Pollinations no longer works without a key. " + (next?.let { "Switched to ${it.label}." } ?: "Pick another model.")) // i18n-ignore
     }
 
     /** Through ToolCallFix on this computer; another computer's server can't reach our localhost. */

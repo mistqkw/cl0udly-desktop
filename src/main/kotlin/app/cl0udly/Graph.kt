@@ -16,7 +16,7 @@ import kotlinx.coroutines.swing.Swing
 object Graph {
     // one failed background job shows as a toast instead of an error dumped on the console mid-way
     val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Swing + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
-        System.err.println("cl0udly: background job failed: $e"); e.printStackTrace()
+        System.err.println("cl0udly: background job failed: $e"); e.printStackTrace() // i18n-ignore
         runCatching { hub.toasts.tryEmit(e.message?.take(200) ?: "Something went wrong") }
     })
     val prefs = Prefs()

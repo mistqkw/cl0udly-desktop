@@ -62,7 +62,7 @@ fun main() {
     if (app.cl0udly.data.Single.handOff()) return
     app.cl0udly.data.Single.listen()
     app.cl0udly.data.I18n.lang = Graph.prefs.language
-    System.setProperty("skiko.renderApi", System.getProperty("skiko.renderApi") ?: "OPENGL")
+    System.setProperty("skiko.renderApi", System.getProperty("skiko.renderApi") ?: "OPENGL") // i18n-ignore
     // the terminal and the browser are Swing/JavaFX views: blending lets menus and dialogs draw over them
     System.setProperty("compose.interop.blending", "true")
     System.setProperty("compose.swing.render.on.graphics", "true")
@@ -86,7 +86,7 @@ fun main() {
             shown = false
             if (!Graph.prefs.trayHintShown) {
                 Graph.prefs.trayHintShown = true
-                app.cl0udly.data.Desktop.notify("cl0udly is still here", "It keeps working in the tray. Right-click the cloud to quit.")
+                app.cl0udly.data.Desktop.notify(app.cl0udly.data.I18n.t("cl0udly is still here"), app.cl0udly.data.I18n.t("It keeps working in the tray. Right-click the cloud to quit."))
             }
         }
         LaunchedEffect(Unit) {
@@ -104,14 +104,14 @@ fun main() {
             Graph.usage.snapshot.collect { u ->
                 // like Claude's "Usage: 98%": the fullest limit that is set, else this month's spend
                 val w = listOf(u.fiveHour, u.week, u.month).filter { it.limit > 0 }.maxByOrNull { it.fraction }
-                app.cl0udly.data.Tray.usage = if (w != null) "Usage: ${w.percent.toInt()}%" else "Usage: \$${"%.2f".format(u.totalMonth)} this month"
+                app.cl0udly.data.Tray.usage = app.cl0udly.data.I18n.t(if (w != null) "Usage: ${w.percent.toInt()}%" else "Usage: \$${"%.2f".format(u.totalMonth)} this month")
             }
         }
         // Quit (Ctrl+Q, the menu) while a chat is working would cut the agent off mid-answer: it goes to the tray instead
         Nav.quit = {
             if (Graph.hub.statuses.isNotEmpty() && app.cl0udly.data.Tray.active) {
                 shown = false
-                app.cl0udly.data.Desktop.notify("cl0udly is still working", "It went to the tray so the agent can finish. Quit from the cloud's menu to stop it.")
+                app.cl0udly.data.Desktop.notify(app.cl0udly.data.I18n.t("cl0udly is still working"), app.cl0udly.data.I18n.t("It went to the tray so the agent can finish. Quit from the cloud's menu to stop it."))
             } else quit()
         }
         Window(

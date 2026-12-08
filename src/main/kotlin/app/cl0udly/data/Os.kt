@@ -44,16 +44,16 @@ object Os {
     val dataHome: File get() {
         val home = System.getProperty("user.home")
         return when {
-            isWindows -> File(System.getenv("LOCALAPPDATA") ?: "$home\\AppData\\Local")
-            isMac -> File(home, "Library/Application Support")
+            isWindows -> File(System.getenv("LOCALAPPDATA") ?: "$home\\AppData\\Local") // i18n-ignore
+            isMac -> File(home, "Library/Application Support") // i18n-ignore
             else -> File(System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.local/share")
         }
     }
     val configHome: File get() {
         val home = System.getProperty("user.home")
         return when {
-            isWindows -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming")
-            isMac -> File(home, "Library/Application Support")
+            isWindows -> File(System.getenv("APPDATA") ?: "$home\\AppData\\Roaming") // i18n-ignore
+            isMac -> File(home, "Library/Application Support") // i18n-ignore
             else -> File(System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() } ?: "$home/.config")
         }
     }

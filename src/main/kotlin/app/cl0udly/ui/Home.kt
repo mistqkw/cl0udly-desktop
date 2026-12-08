@@ -108,7 +108,7 @@ private fun Greeting(code: Boolean) {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val part = when (hour) { in 5..11 -> "Morning"; in 12..16 -> "Afternoon"; in 17..22 -> "Evening"; else -> "Night owl" }
     val name = Graph.prefs.name
-    val text = if (code) "What are we building, $name?" else "$part, $name"
+    val text = if (code) "What are we building, $name?" else "${app.cl0udly.data.I18n.t(part)}, $name"
     Column(Modifier.graphicsLayer { translationY = rise.value; this.alpha = alpha.value }, horizontalAlignment = Alignment.CenterHorizontally) {
         if (look.clouds) {
             PixelCloud(Modifier.size(width = 168.dp, height = 120.dp), watching = ComposerState.typing)
@@ -148,7 +148,7 @@ private fun Suggestions(code: Boolean, onPick: (String) -> Unit) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEach { (head, prompt) ->
                 val (ic, label) = head
-                Chip(ic, label) { if (code) onPick(prompt) else ComposerPrefill.text = prompt }
+                Chip(ic, label) { if (code) onPick(app.cl0udly.data.I18n.t(prompt)) else ComposerPrefill.text = app.cl0udly.data.I18n.t(prompt) }
             }
         }
     }

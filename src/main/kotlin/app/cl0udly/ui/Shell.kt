@@ -628,7 +628,7 @@ private fun ServerBanner(modifier: Modifier) {
         lost -> "Reconnecting to OpenCode…"
         else -> when (val s = st) {
             is RuntimeState.Installing -> s.note
-            is RuntimeState.Failed -> if (s.reason.contains("restart", true)) s.reason else s.reason + "  Click to restart."
+            is RuntimeState.Failed -> if (s.reason.contains("restart", true)) s.reason else app.cl0udly.data.I18n.t(s.reason) + "  " + app.cl0udly.data.I18n.t("Click to restart.")
             else -> "Starting OpenCode…"
         }
     }

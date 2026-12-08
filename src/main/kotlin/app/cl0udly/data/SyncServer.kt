@@ -43,7 +43,7 @@ object SyncServer {
     private fun handle(ex: HttpExchange) {
         val auth = ex.requestHeaders.getFirst("Authorization").orEmpty()
         val want = "Basic " + Base64.getEncoder().encodeToString("opencode:${Graph.prefs.serverPassword}".toByteArray())
-        if (auth != want) return send(ex, 401, "wrong password")
+        if (auth != want) return send(ex, 401, "wrong password") // i18n-ignore
         when (ex.requestURI.path) {
             "/sync/info" -> send(ex, 200, buildJsonObject { put("name", Graph.prefs.name); put("chats", Paths.chats.absolutePath) }.toString(), "application/json")
             "/sync/import" -> {
@@ -69,11 +69,11 @@ object SyncServer {
                 } finally { tmp.deleteRecursively() }
                 ex.responseHeaders.add("Content-Type", "application/zip")
                 // the phone takes this set as it is, so a shelf removed here stays removed there
-                ex.responseHeaders.add("X-Memory-Exact", "1")
+                ex.responseHeaders.add("X-Memory-Exact", "1") // i18n-ignore
                 ex.sendResponseHeaders(200, 0)
                 ex.responseBody.use { MemoryIO.zip(Paths.memory, it) }
             }
-            else -> send(ex, 404, "no such thing")
+            else -> send(ex, 404, "no such thing") // i18n-ignore
         }
     }
 

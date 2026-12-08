@@ -558,11 +558,11 @@ private fun Part.title(): String {
     val t = state?.str("title")
     return when (tool) {
         "bash" -> inp?.str("description") ?: inp?.str("command") ?: "Ran a command"
-        "read" -> "Read " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file")
-        "edit" -> "Edited " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file")
-        "write" -> "Wrote " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file")
-        "grep", "glob" -> "Searched for " + (inp?.str("pattern") ?: "files")
-        "webfetch" -> "Opened " + (inp?.str("url") ?: "a page")
+        "read" -> "Read " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
+        "edit" -> "Edited " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
+        "write" -> "Wrote " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
+        "grep", "glob" -> "Searched for " + (inp?.str("pattern") ?: "files") // i18n-ignore
+        "webfetch" -> "Opened " + (inp?.str("url") ?: "a page") // i18n-ignore
         "todowrite" -> "Updated the plan"
         "task" -> inp?.str("description") ?: "Ran a helper"
         else -> t ?: tool
@@ -571,9 +571,9 @@ private fun Part.title(): String {
 
 private fun summary(parts: List<Part>): String {
     val bits = ArrayList<String>()
-    if (parts.any { it.type == "reasoning" }) bits.add("Thought")
+    if (parts.any { it.type == "reasoning" }) bits.add(app.cl0udly.data.I18n.t("thought"))
     val tools = parts.filter { it.type == "tool" }
-    fun count(n: Int, one: String, many: String) { if (n > 0) bits.add(if (n == 1) one else many.format(n)) }
+    fun count(n: Int, one: String, many: String) { if (n > 0) bits.add(if (n == 1) app.cl0udly.data.I18n.t(one) else app.cl0udly.data.I18n.t(many).format(n)) }
     count(tools.count { it.tool == "bash" }, "ran a command", "ran %d commands")
     count(tools.count { it.tool == "read" }, "read a file", "read %d files")
     count(tools.count { it.tool in setOf("edit", "write", "patch") }, "edited a file", "edited %d files")

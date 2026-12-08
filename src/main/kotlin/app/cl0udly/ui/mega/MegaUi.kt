@@ -348,8 +348,8 @@ fun MegaConsentDialog() {
             Txt("Before the first Mega search", size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading)
             listOf(
                 "The model opens websites on its own, without asking about each one.",
-                "Pages can contain text written to trick the model. " + if (prefs.megaActions == "read") "It only reads pages unless you allow more in settings." else "You allowed it to do more than read pages.",
-                "A long search uses a lot of tokens. Your limits now: $time, ${prefs.megaSites} sites, $tokens.",
+                app.cl0udly.data.I18n.t("Pages can contain text written to trick the model.") + " " + app.cl0udly.data.I18n.t(if (prefs.megaActions == "read") "It only reads pages unless you allow more in settings." else "You allowed it to do more than read pages."),
+                "A long search uses a lot of tokens. Your limits now: ${app.cl0udly.data.I18n.t(time)}, ${prefs.megaSites} sites, ${app.cl0udly.data.I18n.t(tokens)}.",
                 "You can pause or stop at any moment and keep what it found.",
             ).forEach { Row { Txt("•", size = 15.sp, color = c.textDim); Spacer(Modifier.width(8.dp)); Txt(it, size = 15.sp, lineHeight = 21.sp) } }
             Row(Modifier.clip(Oc.round(8.dp)).hoverTap(Oc.round(8.dp)) { ok = !ok }.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {

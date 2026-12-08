@@ -1,0 +1,36 @@
+# Texts the check skips: never shown to people, or names that stay as they are in every language.
+# One per line: the exact text, re:<regex>, or file:<path under the sources>.
+file:app/cl0udly/data/MegaGeo.kt
+file:app/cl0udly/data/ToolCallFix.kt
+file:app/cl0udly/data/Search.kt
+# names: brands, products, languages in their own language, files
+Ollama
+Copilot
+Google
+Groq
+Zen
+Hairline
+Kimi
+Deutsch
+Français
+Español
+Italiano
+Polski
+Português
+Türkçe
+MEMORY.md
+SKILL.md
+AGENTS.md
+re:^\d+\.\d+\.\d+ beta-\d+$
+# HTTP headers and protocol words
+Authorization
+Accept
+re:^Bearer \$
+# opencode's own error text, matched, never shown from here
+stream interrupted
+# commit message for the user's repo, kept in English like git itself
+Update 
+re:^# Memory index
+Nothing saved yet.\n
+# keyboard shortcuts read the same in every language
+re:^(Ctrl|Shift|Alt|Cmd|Esc)\b
