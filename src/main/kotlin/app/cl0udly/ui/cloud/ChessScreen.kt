@@ -96,7 +96,6 @@ fun ChessScreen() {
             Box(Modifier.fillMaxWidth()) {
                 Board()
                 if (finished && banner) ResultCard({ banner = false }) { setup = true }
-                SpeechBubble()
             }
             PlayerStrip(you = true)
             MoveList(v)
@@ -113,7 +112,6 @@ fun ChessScreen() {
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     PlayerStrip(you = false)
-                    Box(Modifier.fillMaxWidth()) { SpeechBubble() }
                     PlayerStrip(you = true)
                     Spacer(Modifier.height(8.dp))
                     MoveList(v, Modifier.weight(1f))
@@ -310,7 +308,16 @@ private fun PromoPicker(black: Boolean, onPick: (Int) -> Unit, onCancel: () -> U
 private fun PlayerStrip(you: Boolean) {
     val c = Oc.c
     ChessGame.version
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // what the rival says sits in its strip for a few seconds, in place of what it took: never over the board
+    val line = ChessGame.line
+    var said by remember { mutableStateOf("") }
+    if (!you) LaunchedEffect(line, ChessGame.talk) {
+        if (!ChessGame.talk || line.isEmpty()) { said = ""; return@LaunchedEffect }
+        said = line
+        kotlinx.coroutines.delay(6000)
+        said = ""
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(Oc.round(8.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) {
             if (you) {
                 val photo = remember { Graph.prefs.avatarPath.takeIf { it.isNotBlank() }?.let { runCatching { org.jetbrains.skia.Image.makeFromEncoded(java.io.File(it).readBytes()).toComposeImageBitmap() }.getOrNull() } }
@@ -334,38 +341,15 @@ private fun PlayerStrip(you: Boolean) {
                     Txt(LEVELS[(ChessGame.level - 1).coerceIn(0, 4)].first, size = 13.sp, color = c.textDim, maxLines = 1)
                 }
             }
-            Captured(byYou = you)
+            AnimatedContent(said, label = "said", transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(90)) }) { t ->
+                if (t.isEmpty()) Captured(byYou = you)
+                else Txt(t, size = 13.sp, lineHeight = 17.sp, maxLines = 2, raw = true, modifier = Modifier.padding(top = 2.dp))
+            }
         }
         if (!you && ChessGame.thinking) Txt("Thinking…", size = 12.sp, color = c.textDim)
         // whose turn it is: a small dot by the one to move
         if (!ChessGame.finished && !(!you && ChessGame.thinking) && (ChessGame.pos.black == ChessGame.youBlack) == you)
             Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.accent))
-    }
-}
-
-/** What the rival says: a small bubble from its picture over the top of the board, gone after a few seconds. */
-@Composable
-private fun SpeechBubble() {
-    val c = Oc.c
-    val line = ChessGame.line
-    var shown by remember { mutableStateOf("") }
-    LaunchedEffect(line, ChessGame.talk) {
-        if (!ChessGame.talk || line.isEmpty()) { shown = ""; return@LaunchedEffect }
-        shown = line
-        kotlinx.coroutines.delay(5500)
-        shown = ""
-    }
-    AnimatedVisibility(shown.isNotEmpty(), enter = fadeIn(tween(110)) + scaleIn(tween(130), initialScale = 0.92f), exit = fadeOut(tween(100))) {
-        Column(Modifier.padding(start = 20.dp, end = 40.dp).tap(scale = 1f) { shown = "" }) {
-            // the tail points up at the rival's picture
-            Canvas(Modifier.padding(start = 12.dp).size(width = 14.dp, height = 7.dp)) {
-                val path = Path().apply { moveTo(0f, size.height); lineTo(size.width / 2, 0f); lineTo(size.width, size.height); close() }
-                drawPath(path, c.text)
-            }
-            Box(Modifier.widthIn(max = 280.dp).clip(Oc.round(14.dp)).background(c.text).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Txt(shown, size = 14.sp, color = c.bg, lineHeight = 19.sp, raw = true)
-            }
-        }
     }
 }
 

@@ -235,9 +235,10 @@ object ChessGame {
     private suspend fun ask(pid: String, mid: String, prompt: String): String? {
         val api = Graph.api
         val s = runCatching { api.createSession(DIR, "Chess") }.getOrNull() ?: return null
+        HiddenSessions.add(s.id)
         try {
             api.promptAsync(s.id, DIR, buildJsonArray { add(buildJsonObject { put("type", "text"); put("text", prompt) }) }, pid, mid, null, null)
-            return withTimeoutOrNull(90_000) {
+            return withTimeoutOrNull(60_000) {
                 var text: String? = null
                 while (text == null) {
                     delay(1200)
