@@ -42,6 +42,8 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
                 (v as? JsonPrimitive)?.contentOrNull?.let { values[k] = it }
             }
         }
+        // someone who used cl0udly before the welcome existed doesn't get it now
+        if ("introSeen" in values && "welcomeSeen" !in values) values["welcomeSeen"] = "true" // i18n-ignore
         // only cl0udly's own looks stay: one borrowed from another app reads as cl0udly
         values["edition"]?.let { if (it != "cloud" && it != "graphite") values["edition"] = "cloud" }
         // the chat background and quick replies are gone: drop what they kept, once
@@ -196,6 +198,8 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var lastMorning by str("")
     var petCount by str("0")
     var introSeen by flag(false)
+    /** The first-launch welcome (name, memory, account) was shown or skipped. */
+    var welcomeSeen by flag(false)
 
     /** Pinned session ids, newest first. */
     var pinned by str("")

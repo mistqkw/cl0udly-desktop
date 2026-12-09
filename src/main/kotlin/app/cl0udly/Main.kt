@@ -149,6 +149,7 @@ fun main() {
                     app.cl0udly.ui.PhotoEditorHost()
                     app.cl0udly.ui.FileViewerHost()
                     app.cl0udly.ui.HelperHost()
+                    app.cl0udly.ui.WelcomeHost()
                     Intro()
                     app.cl0udly.ui.WhatsNewHost()
                     app.cl0udly.ui.TimelineHost()
