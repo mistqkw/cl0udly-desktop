@@ -89,10 +89,16 @@ fun SnowField(modifier: Modifier = Modifier) {
         List(46) { Flake(r.nextFloat(), 0.018f + r.nextFloat() * 0.03f, if (r.nextInt(4) == 0) 2.4f else 1.6f, 0.25f + r.nextFloat() * 0.55f, r.nextFloat(), 6f + r.nextFloat() * 10f) }
     }
     var now by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(motion) { if (motion) while (true) androidx.compose.runtime.withFrameMillis { now = it } }
+    // seconds since the snow appeared, from frame nanos: the uptime in milliseconds as a Float only changes every
+    // few dozen ms, so the flakes moved in steps instead of every frame
+    var sec by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(motion) {
+        if (!motion) return@LaunchedEffect
+        val start = androidx.compose.runtime.withFrameNanos { it } - (sec * 1e9).toLong()
+        while (true) androidx.compose.runtime.withFrameNanos { sec = ((it - start) / 1e9 % 3600.0).toFloat(); now = it / 1_000_000 }
+    }
     val newYear = NewYear.celebrating()
     Canvas(modifier) {
-        val sec = now / 1000f
         val h = size.height
         if (falling) flakes.forEach { f ->
             val y = ((f.phase + sec * f.speed) % 1f) * h
