@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -101,8 +103,8 @@ private fun Greeting(code: Boolean) {
     val alpha = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.coroutineScope {
-            launch { rise.animateTo(0f, tween(160, easing = FastOutSlowInEasing)) }
-            alpha.animateTo(1f, tween(140))
+            launch { rise.animateTo(0f, tween(Mo.SMALL, easing = Mo.Out)) }
+            alpha.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out))
         }
     }
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -144,7 +146,7 @@ private fun Suggestions(code: Boolean, onPick: (String) -> Unit) {
     )
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    AnimatedVisibility(shown, enter = fadeIn(tween(160, 60)) + slideInVertically(tween(160, 60)) { it / 3 }) {
+    AnimatedVisibility(shown, enter = fadeIn(tween(Mo.SMALL, 60, Mo.Out)) + slideInVertically(tween(Mo.SMALL, 60, Mo.Out)) { it / 3 }) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEach { (head, prompt) ->
                 val (ic, label) = head

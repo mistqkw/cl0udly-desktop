@@ -1,5 +1,7 @@
 package app.cl0udly.ui.kit
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -71,7 +73,7 @@ fun Txt(
 fun Modifier.tap(enabled: Boolean = true, scale: Float = 0.97f, onClick: () -> Unit): Modifier = composed {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed && enabled) scale else 1f, tween(90), label = "press")
+    val s by animateFloatAsState(if (pressed && enabled) scale else 1f, tween(Mo.TAP, easing = Mo.Out), label = "press")
     this.graphicsLayer { scaleX = s; scaleY = s }
         .pointerHoverIcon(if (enabled) PointerIcon.Hand else PointerIcon.Default)
         .clickable(source, null, enabled = enabled, onClick = onClick)
@@ -82,12 +84,12 @@ fun Modifier.hoverTap(shape: Shape, selected: Boolean = false, enabled: Boolean 
     val c = Oc.c
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
-    val a by animateFloatAsState(if (selected) 1f else if (hovered && enabled) 0.6f else 0f, tween(110), label = "hover")
+    val a by animateFloatAsState(if (selected) 1f else if (hovered && enabled) 0.6f else 0f, tween(Mo.TAP, easing = Mo.Out), label = "hover")
     // a press sinks a touch and springs back, like on the phone
     val pressed by source.collectIsPressedAsState()
     val s by animateFloatAsState(
         if (pressed && enabled) 0.97f else 1f,
-        if (pressed) androidx.compose.animation.core.spring(1f, 1500f) else androidx.compose.animation.core.spring(0.45f, 900f),
+        if (pressed) androidx.compose.animation.core.spring(1f, 1500f) else tween(app.cl0udly.ui.theme.Mo.TAP, easing = app.cl0udly.ui.theme.Mo.Out),
         label = "press",
     )
     this.graphicsLayer { scaleX = s; scaleY = s }

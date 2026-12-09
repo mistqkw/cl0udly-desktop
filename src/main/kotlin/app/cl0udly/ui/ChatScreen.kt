@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -238,7 +240,7 @@ fun ChatScreen(id: String) {
                         item { Spacer(Modifier.height(32.dp + megaBand)) }
                         items(chat.messages, key = { it.key }) { m ->
                             // a right click notes which message it was on, for the menu
-                            Column(Modifier.width(col).animateItem(fadeInSpec = tween(140), fadeOutSpec = null)
+                            Column(Modifier.width(col).animateItem(fadeInSpec = tween(Mo.SMALL, easing = Mo.Out), fadeOutSpec = null)
                                 .padding(vertical = when (Graph.prefs.chatDensity) { "roomy" -> 10.dp; else -> 0.dp })
                                 .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e -> if (e.button == PointerButton.Secondary) MessageMenu.target = m }
                                 .then(foundMark(lit == m.info.id))) {
@@ -271,8 +273,8 @@ fun ChatScreen(id: String) {
                 } }
                 androidx.compose.animation.AnimatedVisibility(
                     !stick && !endSeen, Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPad + 10.dp),
-                    enter = androidx.compose.animation.fadeIn(tween(140)) + androidx.compose.animation.scaleIn(tween(140), initialScale = 0.8f),
-                    exit = androidx.compose.animation.fadeOut(tween(140)) + androidx.compose.animation.scaleOut(tween(140), targetScale = 0.8f),
+                    enter = androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.scaleIn(tween(Mo.SMALL, easing = Mo.Out), initialScale = 0.8f),
+                    exit = androidx.compose.animation.fadeOut(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.scaleOut(tween(Mo.SMALL, easing = Mo.Out), targetScale = 0.8f),
                 ) {
                     Box(
                         Modifier.size(36.dp).clip(CircleShape).background(c.surfaceHigh).border(1.dp, c.border, CircleShape)
@@ -588,13 +590,13 @@ private fun Steps(parts: List<Part>) {
     val view = Graph.prefs.transcriptView
     var open by remember(view) { mutableStateOf(view == "verbose" || view == "thinking" && parts.any { it.type == "reasoning" }) }
     val failed = parts.any { it.status == "error" }
-    Column(Modifier.fillMaxWidth().animateContentSize(tween(140))) {
+    Column(Modifier.fillMaxWidth().animateContentSize(tween(Mo.SMALL, easing = Mo.Out))) {
         Row(Modifier.hoverTap(Oc.round(8.dp)) { open = !open }.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(summary(parts), size = 15.sp, color = if (failed) c.danger else c.textDim)
             Spacer(Modifier.width(4.dp))
             Icon(if (open) Ic.Chevron else Ic.ChevronRight, 14.dp, c.textDim)
         }
-        AnimatedVisibility(open, enter = expandVertically(tween(140)) + fadeIn(tween(120)), exit = shrinkVertically(tween(110)) + fadeOut(tween(80))) {
+        AnimatedVisibility(open, enter = expandVertically(tween(Mo.SMALL, easing = Mo.Out)) + fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = shrinkVertically(tween(Mo.TAP, easing = Mo.Out)) + fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
             Column(Modifier.padding(start = 10.dp, top = 6.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 parts.forEach { p -> Step(p) }
             }
@@ -657,7 +659,7 @@ private fun OutcomeNote(id: String, busy: Boolean) {
     LaunchedEffect(outcome) { if (outcome != null && System.currentTimeMillis() - outcome.at < 1000) { reacting = true; delay(1800); reacting = false } }
     androidx.compose.animation.AnimatedVisibility(
         !busy && reacting && outcome != null && outcome.sessionId == id && Oc.look.clouds,
-        enter = androidx.compose.animation.fadeIn(tween(120)), exit = androidx.compose.animation.fadeOut(tween(160)),
+        enter = androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = androidx.compose.animation.fadeOut(tween(Mo.SMALL, easing = Mo.Out)),
     ) {
         var last by remember { mutableStateOf(outcome) }
         if (outcome != null) last = outcome

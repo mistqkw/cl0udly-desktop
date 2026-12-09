@@ -69,7 +69,7 @@ You have v(\S+)\. GitHub didn't answer, so it's not known yet if there is a newe
 Show hidden providers \((\d+)\)	Mostrar provedores ocultos ($1)
 Plan (\d+)/(\d+)	Plano $1/$2
 Server answered (\d+)	O servidor respondeu $1
-(.+)'s free limit is used up — switched to (.+)	O limite gratuito do $1 acabou: mudei para $2
+(.+)'s free limit is used up, switched to (.+)	O limite gratuito do $1 acabou: mudei para $2
 The server answered (\d+): ([\s\S]*)	O servidor respondeu $1: $2
 Pollinations no longer works without a key\. Switched to (.+)\.	A Pollinations não funciona mais sem chave. Mudei para $1.
 Pollinations no longer works without a key\. Pick another model\.	A Pollinations não funciona mais sem chave. Escolha outro modelo.
@@ -142,11 +142,11 @@ Can't reach (.+)\. Check that it is on and that opencode serve is running\.	Não
 Last time now ago	Última vez: agora
 Last time (\S+) ago	Última vez: há $1
 Sign in with (.+) in your browser	Entre com $1 no navegador
-1\. Sign in on (.+)\.\n2\. Create an API key if you have none\.\n3\. Tap the key's copy button and come back — the app picks it up on its own\.	1. Entre em $1.\n2. Crie uma chave de API se ainda não tiver.\n3. Toque no botão de copiar da chave e volte: o app pega ela sozinho.
+1\. Sign in on (.+)\.\n2\. Create an API key if you have none\.\n3\. Tap the key's copy button and come back: the app picks it up on its own\.	1. Entre em $1.\n2. Crie uma chave de API se ainda não tiver.\n3. Toque no botão de copiar da chave e volte: o app pega ela sozinho.
 (.+) added: (\d+) models in the model menu	$1 adicionado: $2 modelos no menu de modelos
 Couldn't reach (.+)	Não deu para alcançar $1
 Use the (.+) icon	Usar o ícone $1
-You — (.+)	Você · $1
+You: (.+)	Você: $1
 (\d+) to push	$1 para enviar
 (\d+) to pull	$1 para baixar
 Continue with (.+)	Continuar com $1
@@ -159,7 +159,7 @@ Patch · (\d+) files	Patch · $1 arquivos
 Profile (.+) is on	Perfil $1 ativado
 Running · OpenCode (\S+)	Rodando · OpenCode $1
 ✗ Failed \(exit (-?\d+)\)	✗ Falhou (saída $1)
-(.+) is out — tap to install	Saiu a $1: toque para instalar
+(.+) is out. Tap to install	Saiu a $1: toque para instalar
 Downloading (\d+)%	Baixando $1%
 From releases of (.+)	Das releases de $1
 Setting up OpenCode · (.+)	Configurando o OpenCode · $1
@@ -188,7 +188,7 @@ wants help from (.+)	quer ajuda de $1
 wants to use (.+)	quer usar $1
 Could not run /(.+)	Não deu para rodar /$1
 (.+) can't see pictures: it gets the file name only	$1 não enxerga imagens: só recebe o nome do arquivo
-OpenCode Zen's free limit is used up — switched to (.+)	O limite gratuito do OpenCode Zen acabou: mudei para $1
+OpenCode Zen's free limit is used up, switched to (.+)	O limite gratuito do OpenCode Zen acabou: mudei para $1
 Started: (.+)	Iniciada: $1
 To read aloud, put Piper and a voice in (.+) \(or install espeak-ng\)	Para ler em voz alta, coloque o Piper e uma voz em $1 (ou instale o espeak-ng)
 Voice input needs whisper\.cpp: put whisper-cli in (.+) or on PATH	A entrada de voz precisa do whisper.cpp: coloque o whisper-cli em $1 ou no PATH

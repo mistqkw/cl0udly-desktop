@@ -31,7 +31,8 @@ internal fun IntegrationsPage() {
     var list by remember { mutableStateOf(emptyList<Integrations.Integration>()) }
     LaunchedEffect(Unit) { Integrations.installSkill(); list = Integrations.all() }
     Head("Integrations", "Bots and bridges: a Telegram or Discord bot that answers with your agent, a webhook, anything. Their chats show in the chat list with the history. Ask cl0udly to \"make a Telegram bot integration\" and it appears here.")
-    if (list.isEmpty()) Group { SettingRow("None yet", "They live in ${Integrations.root.absolutePath}.", last = true) { Button("Refresh", primary = false) { list = Integrations.all() } } }
+    if (list.isEmpty()) app.cl0udly.ui.cloud.CloudEmpty("No integrations yet", "Ask cl0udly in a chat to make one.")
+    if (list.isEmpty()) Group { SettingRow("Where they live", "${Integrations.root.absolutePath}", last = true) { Button("Refresh", primary = false) { list = Integrations.all() } } }
     list.forEach { i ->
         key(i.id) {
             val values = remember(i.id) { mutableStateMapOf<String, String>().apply { putAll(Integrations.values(i)) } }

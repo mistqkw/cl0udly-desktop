@@ -1,5 +1,7 @@
 package app.cl0udly.ui.mega
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
@@ -259,12 +261,12 @@ private fun SiteCard(id: String, s: MegaSearch.Site, run: MegaSearch.Run, compac
     val shape = RoundedCornerShape(12.dp)
     // a new card slides in from the right
     val inX = remember(s.key) { Animatable(if (Graph.prefs.megaAnim == "off") 0f else 1f) }
-    LaunchedEffect(s.key) { inX.animateTo(0f, tween(140)) }
+    LaunchedEffect(s.key) { inX.animateTo(0f, tween(Mo.SMALL, easing = Mo.Out)) }
     Column(
         modifier.fillMaxWidth().graphicsLayer { translationX = inX.value * 48.dp.toPx(); alpha = (1f - inX.value) * (if (skipped) 0.55f else 1f) }
             .clip(shape).background(CARD_BG).border(1.dp, CARD_LINE, shape)
             .tap(scale = 1f) { open = compact }
-            .animateContentSize(tween(130)).padding(horizontal = 14.dp, vertical = if (compact) 9.dp else 12.dp),
+            .animateContentSize(tween(Mo.SMALL, easing = Mo.Out)).padding(horizontal = 14.dp, vertical = if (compact) 9.dp else 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(CARD_TEXT), contentAlignment = Alignment.Center) {

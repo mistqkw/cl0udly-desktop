@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import app.cl0udly.data.Levels
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -121,7 +123,7 @@ fun Composer(
     }
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    val border by animateColorAsState(if (focused) c.textDim.copy(alpha = 0.6f) else c.border, tween(120), label = "border")
+    val border by animateColorAsState(if (focused) c.textDim.copy(alpha = 0.6f) else c.border, tween(Mo.SMALL, easing = Mo.Out), label = "border")
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     LaunchedEffect(ComposerPrefill.text) {
         val t = ComposerPrefill.text ?: return@LaunchedEffect
@@ -200,7 +202,7 @@ fun Composer(
 
     val field = @Composable { mod: Modifier ->
         // grows line by line instead of jumping; past eight lines it scrolls inside
-        Box(mod.animateContentSize(tween(130)), contentAlignment = Alignment.CenterStart) {
+        Box(mod.animateContentSize(tween(Mo.SMALL, easing = Mo.Out)), contentAlignment = Alignment.CenterStart) {
             if (value.text.isEmpty()) Txt(
                 when (voice.state) { app.cl0udly.data.Voice.State.Listening -> "Listening…"; app.cl0udly.data.Voice.State.Transcribing -> "Writing it down…"; else -> placeholder },
                 size = M.body, color = c.textDim, maxLines = 1, italic = listening,
@@ -265,7 +267,7 @@ fun Composer(
                 }
             }
         } else {
-            Column(Modifier.fillMaxWidth().clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).animateContentSize(tween(130))) {
+            Column(Modifier.fillMaxWidth().clip(shape).background(if (floating) c.surface.copy(alpha = 0.95f) else c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).animateContentSize(tween(Mo.SMALL, easing = Mo.Out))) {
             if (Draft.quotes.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { QuoteRow() }
             if (Draft.files.isNotEmpty()) Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) { AttachRow() }
             Row(
@@ -303,7 +305,7 @@ private fun SendButton(busy: Boolean, ready: Boolean, onSend: () -> Unit, onStop
         IconButton(Ic.Return, onVoiceSend, size = 34.dp, icon = 20.dp, tint = c.text)
         return
     }
-    val bg by animateColorAsState(if (busy || ready) c.text else c.surfaceHigh, tween(120), label = "send")
+    val bg by animateColorAsState(if (busy || ready) c.text else c.surfaceHigh, tween(Mo.SMALL, easing = Mo.Out), label = "send")
     Box(
         Modifier.size(34.dp).clip(Oc.pill).background(bg)
             .hoverTap(Oc.pill) { if (busy && !ready) onStop() else onSend() },
@@ -311,9 +313,9 @@ private fun SendButton(busy: Boolean, ready: Boolean, onSend: () -> Unit, onStop
     ) {
         AnimatedContent(busy && !ready, transitionSpec = {
             // the arrow comes up from below, the stop square grows in place
-            val enter = if (targetState) scaleIn(tween(130), 0.6f) + fadeIn(tween(100))
-            else androidx.compose.animation.slideInVertically(tween(130)) { it / 2 } + fadeIn(tween(100))
-            enter togetherWith (fadeOut(tween(70)) + androidx.compose.animation.scaleOut(tween(70), 0.8f))
+            val enter = if (targetState) scaleIn(tween(Mo.SMALL, easing = Mo.Out), 0.6f) + fadeIn(tween(Mo.TAP, easing = Mo.Out))
+            else androidx.compose.animation.slideInVertically(tween(Mo.SMALL, easing = Mo.Out)) { it / 2 } + fadeIn(tween(Mo.TAP, easing = Mo.Out))
+            enter togetherWith (fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.scaleOut(tween(Mo.TAP, easing = Mo.Out), 0.8f))
         }, label = "sendIcon") { stop ->
             if (stop) Icon(Ic.Stop, 14.dp, c.bg) else Icon(Ic.ArrowUp, 18.dp, if (ready) c.bg else c.textDim, stroke = 2f)
         }
@@ -325,8 +327,8 @@ private fun SendButton(busy: Boolean, ready: Boolean, onSend: () -> Unit, onStop
 private fun androidx.compose.foundation.layout.RowScope.MicSlot(shown: Boolean, content: @Composable () -> Unit) {
     androidx.compose.animation.AnimatedVisibility(
         shown,
-        enter = fadeIn(tween(120)) + androidx.compose.animation.expandHorizontally(tween(140)),
-        exit = fadeOut(tween(90)) + androidx.compose.animation.shrinkHorizontally(tween(140)),
+        enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.expandHorizontally(tween(Mo.SMALL, easing = Mo.Out)),
+        exit = fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.shrinkHorizontally(tween(Mo.SMALL, easing = Mo.Out)),
     ) { Row(verticalAlignment = Alignment.CenterVertically) { content() } }
 }
 
@@ -340,8 +342,8 @@ private fun MicButton(state: app.cl0udly.data.Voice.State, onClick: () -> Unit, 
     val on = state != app.cl0udly.data.Voice.State.Idle
     // Claude's blue while it listens, whatever the theme's accent is
     val blue = Color(0xFF5B9CF6)
-    val bg by animateColorAsState(if (on) blue.copy(alpha = 0.18f) else Color.Transparent, tween(120), label = "micBg")
-    val tint by animateColorAsState(if (on) blue else c.textDim, tween(120), label = "mic")
+    val bg by animateColorAsState(if (on) blue.copy(alpha = 0.18f) else Color.Transparent, tween(Mo.SMALL, easing = Mo.Out), label = "micBg")
+    val tint by animateColorAsState(if (on) blue else c.textDim, tween(Mo.SMALL, easing = Mo.Out), label = "mic")
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val hold = Graph.prefs.micHold
     var held by remember { mutableStateOf(false) }
@@ -370,7 +372,7 @@ private fun MicButton(state: app.cl0udly.data.Voice.State, onClick: () -> Unit, 
 private fun VoiceWave(state: app.cl0udly.data.Voice.State) {
     val c = Oc.c
     val shown = state != app.cl0udly.data.Voice.State.Idle
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(120), label = "wave")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "wave")
     if (alpha == 0f) return
     val levels = app.cl0udly.data.Voice.levels
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "waveT")
@@ -637,7 +639,7 @@ private fun AttachRow() {
         Draft.files.toList().forEach { path ->
             key(path) {
                 val a = remember { androidx.compose.animation.core.Animatable(0f) }
-                LaunchedEffect(Unit) { a.animateTo(1f, tween(130)) }
+                LaunchedEffect(Unit) { a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
                 val f = java.io.File(path)
                 Box(Modifier.graphicsLayer { alpha = a.value; val s = 0.9f + 0.1f * a.value; scaleX = s; scaleY = s }) {
                     if (app.cl0udly.data.Attachments.isImage(path)) {

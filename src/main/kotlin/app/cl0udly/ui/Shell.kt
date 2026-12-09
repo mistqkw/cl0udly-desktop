@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -81,7 +83,7 @@ fun WindowScope.Shell(onClose: () -> Unit) {
     val c = Oc.c
     val prefs = Graph.prefs
     val open = prefs.sidebarOpen
-    val w by animateDpAsState(if (open) M.sidebar else 0.dp, tween(140), label = "sidebar")
+    val w by animateDpAsState(if (open) M.sidebar else 0.dp, tween(Mo.SMALL, easing = Mo.Out), label = "sidebar")
     Row(Modifier.fillMaxSize().background(c.bg)) {
         if (w > 0.dp) {
             Column(Modifier.width(w).fillMaxHeight().background(c.sidebar)) {
@@ -105,8 +107,8 @@ fun WindowScope.Shell(onClose: () -> Unit) {
                         Nav.screen, label = "screen",
                         // the new screen rises a little out of the old one as it fades in, as on the phone
                         transitionSpec = {
-                            (fadeIn(tween(150)) + androidx.compose.animation.scaleIn(tween(190, easing = androidx.compose.animation.core.FastOutSlowInEasing), initialScale = 0.97f)) togetherWith
-                                (fadeOut(tween(100)) + androidx.compose.animation.scaleOut(tween(150), targetScale = 1.02f))
+                            (fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.scaleIn(tween(Mo.MEDIUM, easing = Mo.Out), initialScale = 0.97f)) togetherWith
+                                (fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.scaleOut(tween(Mo.SMALL, easing = Mo.Out), targetScale = 1.02f))
                         },
                         contentKey = { it::class },
                     ) { s ->
@@ -390,7 +392,7 @@ private fun ChatList(list: List<Session>, modifier: Modifier) {
     var open by remember { mutableStateOf(true) }
     Column(modifier) {
         SectionHead("Recents", open) { open = !open }
-        AnimatedVisibility(open, enter = expandVertically(tween(140)) + fadeIn(tween(140)), exit = shrinkVertically(tween(110)) + fadeOut(tween(90))) {
+        AnimatedVisibility(open, enter = expandVertically(tween(Mo.SMALL, easing = Mo.Out)) + fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = shrinkVertically(tween(Mo.TAP, easing = Mo.Out)) + fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
             // a new grouping starts the list from the top, so its first heading isn't scrolled away
             androidx.compose.runtime.key(Graph.prefs.listGroup) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = M.listInset)) {
@@ -463,7 +465,7 @@ private fun SessionRow(s: Session, modifier: Modifier = Modifier) {
         ) {
             // a new chat gets its name a moment after the first reply: it fades in instead of jumping
             androidx.compose.animation.AnimatedContent(s.displayTitle, Modifier.weight(1f), label = "title", transitionSpec = {
-                (fadeIn(tween(220)) + androidx.compose.animation.slideInVertically(tween(220)) { it / 3 }) togetherWith fadeOut(tween(120))
+                (fadeIn(tween(Mo.SCREEN, easing = Mo.Out)) + androidx.compose.animation.slideInVertically(tween(Mo.SCREEN, easing = Mo.Out)) { it / 3 }) togetherWith fadeOut(tween(Mo.SMALL, easing = Mo.Out))
             }) { t -> Txt(t, size = M.navText, maxLines = 1, color = if (selected) c.text else c.text.copy(alpha = 0.92f)) }
             val done = s.id in Graph.hub.doneUnseen
             if (selected && done) androidx.compose.runtime.LaunchedEffect(Unit) { Graph.hub.doneUnseen.remove(s.id) }
@@ -495,7 +497,7 @@ fun ProjectsScreen() {
         Spacer(Modifier.height(6.dp))
         Txt("A project is a folder: its sessions, its AGENTS.md and its terminal live together.", size = 15.sp, color = c.textDim)
         Spacer(Modifier.height(28.dp))
-        if (dirs.isEmpty()) Txt("No projects yet — open a folder to start.", size = 15.sp, color = c.textDim)
+        if (dirs.isEmpty()) Txt("No projects yet. Open a folder to start.", size = 15.sp, color = c.textDim)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             dirs.forEach { d ->
                 val ss = byDir[d].orEmpty()
@@ -632,12 +634,22 @@ private fun ServerBanner(modifier: Modifier) {
             else -> "Starting OpenCode…"
         }
     }
-    AnimatedVisibility(show, modifier, enter = fadeIn(tween(140)), exit = fadeOut(tween(140))) {
+    AnimatedVisibility(
+        show, modifier,
+        enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.slideInVertically(tween(Mo.MEDIUM, easing = Mo.Out)) { it / 3 },
+        exit = fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.slideOutVertically(tween(Mo.SMALL, easing = Mo.Out)) { it / 3 },
+    ) {
         Column(
             Modifier.width(380.dp).clip(Oc.round(12.dp)).background(c.surface).border(1.dp, c.border, Oc.round(12.dp))
                 .then(if (failed) Modifier.hoverTap(Oc.round(12.dp)) { Graph.runtime.restart() } else Modifier).padding(14.dp),
         ) {
-            Txt(text, size = 14.sp, color = if (failed) c.danger else if (!online) c.textDim else c.text)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // the little cloud under its own rain with no network or a broken server, asleep while it starts
+                val mood = when { !online || failed -> app.cl0udly.ui.cloud.MiniMood.Rain; lost -> app.cl0udly.ui.cloud.MiniMood.Search; else -> app.cl0udly.ui.cloud.MiniMood.Sleep }
+                app.cl0udly.ui.cloud.MiniCloudIcon(24.dp, mood)
+                Spacer(Modifier.width(12.dp))
+                Txt(text, Modifier.weight(1f), size = 14.sp, color = if (failed) c.danger else if (!online) c.textDim else c.text)
+            }
             if (inst != null && inst.share >= 0) {
                 Spacer(Modifier.height(10.dp))
                 Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(c.border)) {

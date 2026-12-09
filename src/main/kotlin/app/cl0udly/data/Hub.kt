@@ -279,7 +279,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 val next = Limits.nextFree(avoid = prefs.providerId) ?: return@launch
                 runCatching { api.abort(id, all[id]?.directory) }
                 prefs.providerId = next.provider.id; prefs.modelId = next.model.id; prefs.variant = ""
-                toasts.tryEmit("OpenCode Zen's free limit is used up — switched to ${next.label}")
+                toasts.tryEmit("OpenCode Zen's free limit is used up, switched to ${next.label}")
                 runCatching { api.revert(id, all[id]?.directory, last.id) }
                 c.truncateFrom(last.id)
                 send(id, text)

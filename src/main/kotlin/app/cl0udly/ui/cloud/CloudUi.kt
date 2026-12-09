@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.sp
@@ -1037,6 +1038,59 @@ fun MiniCloudIcon(size: androidx.compose.ui.unit.Dp) {
     }
 }
 
+/** What the little cloud in an empty screen or an error is doing: only its eyes and a few pixels around it move. */
+enum class MiniMood {
+    /** Nothing here yet: it glances aside now and then and blinks. */
+    Idle,
+    /** Nothing found: the eyes go side to side, looking. */
+    Search,
+    /** No network, something broke: a squint and a little rain falling from it. */
+    Rain,
+    /** The server stopped: eyes shut, a "z" rising. */
+    Sleep,
+}
+
+/** The mini cloud with a reaction; the body never changes, only the eyes and the pixels around it. */
+@Composable
+fun MiniCloudIcon(size: androidx.compose.ui.unit.Dp, mood: MiniMood) {
+    val ink = miniInk()
+    val motion = app.cl0udly.ui.theme.Mo.enabled
+    var tick by remember { mutableIntStateOf(0) }
+    if (motion) LaunchedEffect(mood) { while (true) { kotlinx.coroutines.delay(if (mood == MiniMood.Rain) 130L else 160L); tick++ } }
+    // the body is 12 × 7 cells; rain needs 3 rows below it, the "z" 3 rows above
+    val rows = when (mood) { MiniMood.Rain, MiniMood.Sleep -> 10f; else -> 7f }
+    Canvas(Modifier.size(width = size, height = size * rows / 12f)) {
+        val px = this.size.width / 12f
+        val t = tick
+        when (mood) {
+            MiniMood.Idle -> {
+                val cyc = t % 44
+                val dx = when (cyc) { in 12..18 -> -1; in 28..34 -> 1; else -> 0 }
+                drawMini(ink, 0, 0, px, eyeDx = dx, eyes = if (cyc == 22 || cyc == 40) 1 else 3)
+            }
+            MiniMood.Search -> {
+                val seq = intArrayOf(-1, -1, -1, -1, 0, 1, 1, 1, 1, 0)
+                drawMini(ink, 0, 0, px, eyeDx = seq[(t / 2) % seq.size])
+            }
+            MiniMood.Rain -> {
+                drawMini(ink, 0, 0, px, eyes = 2)
+                // three drops, each falling its own way down the three rows under the cloud
+                for (i in 0 until 3) {
+                    val y = 7 + (t + i * 3) % 4
+                    if (y < 10) cell(3 + i * 3, y, px, ink.accent)
+                }
+            }
+            MiniMood.Sleep -> {
+                drawMini(ink, 0, 3, px, eyes = 1)
+                // a pixel "z" above its right side, there for a while, then gone for a breath
+                if ((t / 4) % 3 != 2) {
+                    cell(9, 0, px, ink.dim, w = 3); cell(10, 1, px, ink.dim); cell(9, 2, px, ink.dim, w = 3)
+                }
+            }
+        }
+    }
+}
+
 // ---------- anonymous chat ----------
 
 /**
@@ -1086,4 +1140,22 @@ fun GhostCloudButton(active: Boolean, onClick: () -> Unit) {
             .border(1.dp, if (active) c.textDim else c.border, androidx.compose.foundation.shape.CircleShape).tap(onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) { GhostCloud(26.dp, active, blinks = false) }
+}
+
+/** An empty or not-found place: the little cloud doing [mood] over a title and a line on what to do. */
+@Composable
+fun CloudEmpty(title: String, text: String?, mood: MiniMood = MiniMood.Idle, small: Boolean = false) {
+    val c = Oc.c
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = if (small) 16.dp else 32.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+    ) {
+        MiniCloudIcon(if (small) 40.dp else 64.dp, mood)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(if (small) 10.dp else 16.dp))
+        app.cl0udly.ui.kit.Txt(title, size = if (small) 14.sp else 17.sp, color = c.textDim, align = androidx.compose.ui.text.style.TextAlign.Center)
+        if (text != null) {
+            androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+            app.cl0udly.ui.kit.Txt(text, size = 13.sp, color = c.textDim.copy(alpha = 0.8f), align = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
 }

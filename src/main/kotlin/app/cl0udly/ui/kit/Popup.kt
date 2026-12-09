@@ -1,5 +1,7 @@
 package app.cl0udly.ui.kit
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -104,11 +106,12 @@ fun Pop(
     onBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    if (!open) return
+    // it grows out of what opened it and, when closed, shrinks back there before it goes
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(open) { a.animateTo(if (open) 1f else 0f, tween(if (open) Mo.SMALL else Mo.TAP, easing = Mo.Out)) }
+    if (!open && a.value == 0f) return
     androidx.compose.runtime.DisposableEffect(Unit) { Overlay.count++; onDispose { Overlay.count-- } }
     val c = Oc.c
-    val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { a.animateTo(1f, tween(110)) }
     val gap = with(androidx.compose.ui.platform.LocalDensity.current) { 6.dp.roundToPx() }
     Popup(
         popupPositionProvider = remember(side, at) { Place(side, gap, at) },

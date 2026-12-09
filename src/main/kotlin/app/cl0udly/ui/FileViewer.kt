@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -152,8 +154,8 @@ fun FileViewerHost() {
     val c = Oc.c
     val a = remember(path) { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(path) { a.animateTo(1f, tween(150, easing = FastOutSlowInEasing)) }
-    fun close() = scope.launch { a.animateTo(0f, tween(110)); FileView.path = null }
+    LaunchedEffect(path) { a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
+    fun close() = scope.launch { a.animateTo(0f, tween(Mo.TAP, easing = Mo.Out)); FileView.path = null }
     DisposableEffect(path) { app.cl0udly.ui.kit.Overlay.count++; onDispose { app.cl0udly.ui.kit.Overlay.count-- } }
     val focus = remember { FocusRequester() }
     LaunchedEffect(path) { runCatching { focus.requestFocus() } }

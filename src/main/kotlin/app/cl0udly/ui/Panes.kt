@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -222,7 +224,7 @@ fun SmallButton(label: String, ic: Ic? = null, onClick: () -> Unit) {
 @Composable
 fun Switch(on: Boolean, onChange: (Boolean) -> Unit) {
     val c = Oc.c
-    val x by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(120), label = "switch")
+    val x by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "switch")
     Box(Modifier.size(36.dp, 21.dp).clip(CircleShape).background(if (on) c.accent else c.surfaceHigh).hoverTap(CircleShape) { onChange(!on) }.padding(3.dp)) {
         Box(Modifier.padding(start = (15 * x).dp).size(15.dp).clip(CircleShape).background(if (on) c.bg else c.textDim))
     }
@@ -835,7 +837,7 @@ private fun DiffPane() {
 
 @Composable
 private fun Empty(text: String) {
-    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Txt(text, size = 14.sp, color = Oc.c.textDim) }
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { app.cl0udly.ui.cloud.CloudEmpty(text, null, small = true) }
 }
 
 /** A line diff (LCS) with three lines of context around each change; '~' marks skipped lines. */
@@ -872,7 +874,7 @@ private fun FilesPane() {
     var showHidden by remember { mutableStateOf(false) }
     var tick by remember { mutableStateOf(0) }
     val preview = Panes.preview
-    AnimatedContent(preview, transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(90)) }, label = "files") { p ->
+    AnimatedContent(preview, transitionSpec = { fadeIn(tween(Mo.SMALL, easing = Mo.Out)) togetherWith fadeOut(tween(Mo.TAP, easing = Mo.Out)) }, label = "files") { p ->
         if (p != null) FilePreview(File(p)) { Panes.preview = null }
         else Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -952,7 +954,7 @@ private fun FilePreview(f: File, onBack: () -> Unit) {
                 if (bytes.take(4000).any { it == 0.toByte() }) null else String(bytes, Charsets.UTF_8).lines().take(5000)
             }.getOrNull()
         }
-        if (lines == null) { Empty("A binary file — open it in its own app"); return@Column }
+        if (lines == null) { Empty("A binary file. Open it in its own app"); return@Column }
         val pad = lines.size.toString().length
         LazyColumn(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
             itemsIndexed(lines) { i, l ->

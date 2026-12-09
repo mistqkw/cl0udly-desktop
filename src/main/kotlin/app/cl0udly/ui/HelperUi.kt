@@ -168,7 +168,7 @@ private fun TeamCloud(p: app.cl0udly.data.Pick) {
     val (name, role) = h.meta(p.key)
     Column(
         Modifier.graphicsLayer { translationY = -drop.value * 260.dp.toPx(); alpha = 1f - drop.value * 0.6f; val s = 1f + drop.value * 0.5f; scaleX = s; scaleY = s }
-            .hoverTap(Oc.round(10.dp)) { Graph.hub.toasts.tryEmit(name.ifBlank { p.label } + (if (role.isNotBlank()) ": $role" else "") + " — " + p.label) }
+            .hoverTap(Oc.round(10.dp)) { Graph.hub.toasts.tryEmit(name.ifBlank { p.label } + (if (role.isNotBlank()) ": $role" else "") + ", " + p.label) }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

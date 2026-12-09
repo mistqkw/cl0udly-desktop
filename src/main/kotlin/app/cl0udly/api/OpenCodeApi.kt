@@ -108,7 +108,7 @@ class OpenCodeApi(private val prefs: Prefs) {
                 else -> null
             }
         }
-    } catch (e: Exception) { "Not reachable — is it on, on the same network, and is `opencode serve` running?" }
+    } catch (e: Exception) { "Not reachable. Is it on, on the same network, and is `opencode serve` running?" }
 
     suspend fun healthVersion(): String? = try {
         (call("GET", "/global/health") as? JsonObject)?.takeIf { it.bool("healthy") == true }?.str("version")

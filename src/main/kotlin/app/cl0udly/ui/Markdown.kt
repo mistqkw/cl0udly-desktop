@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -303,8 +305,8 @@ fun CodeBlock(lang: String, code: String) {
             Row(Modifier.hoverTap(Oc.round(6.dp)) { copyText(code); copied = true }.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 // the icon turns into a check in place, without the row jumping
                 androidx.compose.animation.AnimatedContent(copied, label = "copy", transitionSpec = {
-                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(90)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(140), initialScale = 0.6f)) togetherWith
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(70))
+                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(Mo.SMALL, easing = Mo.Out), initialScale = 0.6f)) togetherWith
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Mo.TAP, easing = Mo.Out))
                 }) { d -> Icon(if (d) Ic.Check else Ic.Copy, 14.dp, if (d) c.ok else c.textDim) }
                 Spacer(Modifier.width(6.dp))
                 Txt(if (copied) "Copied" else "Copy", size = 12.sp, color = if (copied) c.ok else c.textDim, modifier = Modifier.width(44.dp))

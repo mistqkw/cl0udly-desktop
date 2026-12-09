@@ -615,7 +615,24 @@ private fun HistoryPage(onClose: () -> Unit, onNew: () -> Unit) {
         }
         if (games.isEmpty()) Txt("No games yet", size = 14.sp, color = c.textDim, modifier = Modifier.padding(horizontal = 16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            games.forEach { g -> HistoryRow(g, g.id == ChessGame.current, { ChessGame.open(g.id); onClose() }) { ChessGame.delete(g.id) } }
+            // a deleted game folds away before the list closes the gap
+            val leaving = remember { androidx.compose.runtime.mutableStateListOf<String>() }
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            games.forEach { g ->
+                androidx.compose.runtime.key(g.id) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        g.id !in leaving,
+                        enter = androidx.compose.animation.EnterTransition.None,
+                        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(app.cl0udly.ui.theme.Mo.TAP, easing = app.cl0udly.ui.theme.Mo.Out)) +
+                            androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(app.cl0udly.ui.theme.Mo.MEDIUM, easing = app.cl0udly.ui.theme.Mo.Out)),
+                    ) {
+                        HistoryRow(g, g.id == ChessGame.current, { ChessGame.open(g.id); onClose() }) {
+                            leaving += g.id
+                            scope.launch { kotlinx.coroutines.delay(app.cl0udly.ui.theme.Mo.MEDIUM.toLong()); ChessGame.delete(g.id); leaving -= g.id }
+                        }
+                    }
+                }
+            }
         }
         Box(
             Modifier.padding(16.dp).fillMaxWidth().clip(Oc.round(16.dp)).background(c.accent).tap { onNew() }.padding(vertical = 15.dp),

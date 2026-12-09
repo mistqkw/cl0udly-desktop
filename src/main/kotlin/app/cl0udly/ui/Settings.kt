@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import app.cl0udly.ui.kit.Pop
 import app.cl0udly.ui.kit.PopItem
 import androidx.compose.animation.AnimatedContent
@@ -35,6 +37,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -95,8 +100,11 @@ private val SECTIONS = listOf(
 @Composable
 fun SettingsDialog() {
     val section = Nav.settings
+    // the last section stays on while the window fades out
+    val last = remember { mutableStateOf<String?>(null) }
+    if (section != null) last.value = section
     Scrim(section != null, { Nav.settings = null }) {
-        val s = section ?: return@Scrim
+        val s = last.value ?: return@Scrim
         val c = Oc.c
         var q by remember { mutableStateOf("") }
         Row(
@@ -123,11 +131,16 @@ fun SettingsDialog() {
                             Txt(sec.title, size = 15.sp, color = if (sec.id == s) c.text else c.textDim)
                         }
                     }
-                    if (shown.isEmpty()) Txt("Nothing found", size = 14.sp, color = c.textDim, modifier = Modifier.padding(10.dp))
+                    if (shown.isEmpty()) app.cl0udly.ui.cloud.CloudEmpty("Nothing found", null, app.cl0udly.ui.cloud.MiniMood.Search, small = true)
                 }
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                AnimatedContent(s, transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(80)) }, label = "section") { id ->
+                AnimatedContent(s, transitionSpec = {
+                    // a section further down the list comes up from below, one higher up from above
+                    val dir = if (SECTIONS.indexOfFirst { it.id == targetState } >= SECTIONS.indexOfFirst { it.id == initialState }) 1 else -1
+                    (fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.slideInVertically(tween(Mo.MEDIUM, easing = Mo.Out)) { dir * it / 24 }) togetherWith
+                        (fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.slideOutVertically(tween(Mo.TAP, easing = Mo.Out)) { -dir * it / 48 })
+                }, label = "section") { id ->
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 36.dp, end = 40.dp, top = 30.dp, bottom = 50.dp)) {
                         Column(Modifier.widthIn(max = 760.dp)) {
                             when (id) {
@@ -197,7 +210,7 @@ internal fun SettingRow(title: String, sub: String? = null, last: Boolean = fals
 @Composable
 internal fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val c = Oc.c
-    val x by animateFloatAsState(if (on) 1f else 0f, tween(120), label = "toggle")
+    val x by animateFloatAsState(if (on) 1f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "toggle")
     if (Oc.almost) {
         // as on the phone: an ink track with a paper knob when on, an outlined empty track when off
         Box(
@@ -214,11 +227,26 @@ internal fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
 @Composable
 internal fun Segmented(options: List<Pair<String, String>>, value: String, onPick: (String) -> Unit) {
     val c = Oc.c
-    Row(Modifier.clip(Oc.round(10.dp)).background(c.surface).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    // where each option sits, so the plate under the pick can slide over to a new one instead of jumping
+    val spots = remember(options) { androidx.compose.runtime.mutableStateMapOf<String, Pair<Float, Float>>() }
+    val spot = spots[value]
+    val first = remember(options) { mutableStateOf(true) }
+    val spec = if (first.value) androidx.compose.animation.core.snap<Float>() else tween(app.cl0udly.ui.theme.Mo.MEDIUM, easing = app.cl0udly.ui.theme.Mo.Out)
+    val x by androidx.compose.animation.core.animateFloatAsState(spot?.first ?: 0f, spec, label = "segX")
+    val w by androidx.compose.animation.core.animateFloatAsState(spot?.second ?: 0f, spec, label = "segW")
+    if (spot != null) androidx.compose.runtime.SideEffect { first.value = false }
+    val r = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+    Row(
+        Modifier.clip(Oc.round(10.dp)).background(c.surface).padding(3.dp)
+            .drawBehind { if (spot != null) drawRoundRect(c.surfaceHigh, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Size(w, size.height), androidx.compose.ui.geometry.CornerRadius(r)) },
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
         options.forEach { (id, label) ->
-            Box(Modifier.hoverTap(Oc.round(8.dp), value == id) { onPick(id) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Txt(label, size = 14.sp, color = if (value == id) c.text else c.textDim)
-            }
+            val col by androidx.compose.animation.animateColorAsState(if (value == id) c.text else c.textDim, tween(app.cl0udly.ui.theme.Mo.SMALL, easing = app.cl0udly.ui.theme.Mo.Out), label = "segText")
+            Box(
+                Modifier.onGloballyPositioned { spots[id] = it.positionInParent().x to it.size.width.toFloat() }
+                    .hoverTap(Oc.round(8.dp)) { onPick(id) }.padding(horizontal = 12.dp, vertical = 6.dp),
+            ) { Txt(label, size = 14.sp, color = col) }
         }
     }
 }
@@ -455,19 +483,19 @@ private fun Mascot() {
     androidx.compose.animation.AnimatedContent(
         game, label = "game",
         transitionSpec = {
-            if (targetState != null) (androidx.compose.animation.fadeIn(tween(140)) + androidx.compose.animation.scaleIn(tween(140), initialScale = 0.97f)) togetherWith androidx.compose.animation.fadeOut(tween(90))
-            else androidx.compose.animation.fadeIn(tween(120)) togetherWith (androidx.compose.animation.fadeOut(tween(90)) + androidx.compose.animation.scaleOut(tween(110), targetScale = 0.97f))
+            if (targetState != null) (androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.scaleIn(tween(Mo.SMALL, easing = Mo.Out), initialScale = 0.97f)) togetherWith androidx.compose.animation.fadeOut(tween(Mo.TAP, easing = Mo.Out))
+            else androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) togetherWith (androidx.compose.animation.fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.scaleOut(tween(Mo.TAP, easing = Mo.Out), targetScale = 0.97f))
         },
     ) { shown ->
         if (shown == null) Column {
             app.cl0udly.ui.cloud.ChessShowcase(onPlay = { game = "chess" }, onHistory = { game = "chess-history" })
             Spacer(Modifier.height(10.dp))
-            val turn by androidx.compose.animation.core.animateFloatAsState(if (more) 90f else 0f, tween(140), label = "more")
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (more) 90f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "more")
             Row(Modifier.fillMaxWidth().clip(Oc.round(12.dp)).tap(scale = 0.99f) { more = !more }.padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt(if (more) "Show less" else "Show more", size = 14.sp, color = c.textDim, modifier = Modifier.weight(1f))
                 Icon(Ic.ChevronRight, 16.dp, c.textDim, Modifier.graphicsLayer { rotationZ = turn })
             }
-            androidx.compose.animation.AnimatedVisibility(more, enter = androidx.compose.animation.fadeIn(tween(140)) + androidx.compose.animation.expandVertically(tween(160)), exit = androidx.compose.animation.fadeOut(tween(90)) + androidx.compose.animation.shrinkVertically(tween(130))) {
+            androidx.compose.animation.AnimatedVisibility(more, enter = androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.expandVertically(tween(Mo.SMALL, easing = Mo.Out)), exit = androidx.compose.animation.fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.shrinkVertically(tween(Mo.SMALL, easing = Mo.Out))) {
                 Column(Modifier.fillMaxWidth().clip(Oc.round(16.dp)).border(1.dp, c.border, Oc.round(16.dp))) {
                     app.cl0udly.ui.cloud.MoreRow("Talk with cl0udly", "A voice conversation, like a call", { app.cl0udly.ui.cloud.TalkUi.open = true }) { Icon(Ic.Mic, 20.dp, c.text) }
                     app.cl0udly.ui.cloud.GAME_CARDS.filter { it.first != "chess" }.forEach { (id, name, what) ->
@@ -739,7 +767,7 @@ private fun Instructions() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Txt(agentsFile.absolutePath, size = 12.sp, color = c.textDim, family = Oc.mono, modifier = Modifier.weight(1f), maxLines = 1)
                 Button("Save", primary = text != saved) {
-                    runCatching { agentsFile.parentFile.mkdirs(); agentsFile.writeText(text); saved = text; Graph.hub.toasts.tryEmit("Saved — new sessions follow it") }
+                    runCatching { agentsFile.parentFile.mkdirs(); agentsFile.writeText(text); saved = text; Graph.hub.toasts.tryEmit("Saved. New sessions follow it") }
                 }
             }
         }
@@ -769,7 +797,7 @@ private fun Capabilities() {
     var cmd by remember { mutableStateOf("") }
     Head("Capabilities", "What the agent can use besides its own tools: connectors (MCP servers), skills, commands and agents.")
     Group("Connectors · MCP") {
-        if (mcp.isEmpty()) SettingRow("No connectors yet", "Add a local MCP server below.") { }
+        if (mcp.isEmpty()) app.cl0udly.ui.cloud.CloudEmpty("No connectors yet", "Add a local MCP server below.")
         mcp.forEach { (n, st) ->
             SettingRow(n, st) {
                 Switch(st == "connected") { on ->

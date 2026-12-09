@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -95,7 +97,7 @@ fun ChatImage(src: String, max: Dp = 340.dp, maxH: Dp = 300.dp) {
     val img = rememberImage(src)
     val shape = Oc.round(14.dp)
     val a = remember { Animatable(if (img != null) 1f else 0f) }
-    LaunchedEffect(img != null) { if (img != null) a.animateTo(1f, tween(140)) }
+    LaunchedEffect(img != null) { if (img != null) a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
     if (img == null) {
         Box(Modifier.size(160.dp, 110.dp).clip(shape).background(c.surfaceHigh))
         return
@@ -131,7 +133,7 @@ fun ImageTile(src: String) {
     val img = rememberImage(src)
     val shape = Oc.round(18.dp)
     val a = remember { Animatable(if (img != null) 1f else 0f) }
-    LaunchedEffect(img != null) { if (img != null) a.animateTo(1f, tween(140)) }
+    LaunchedEffect(img != null) { if (img != null) a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
     Box(Modifier.size(TILE).clip(shape).background(c.surfaceHigh).border(1.dp, c.border, shape).hoverTap(shape) { Lightbox.src = src }) {
         if (img != null) Image(img, null, Modifier.size(TILE).graphicsLayer { alpha = a.value }, contentScale = ContentScale.Crop)
     }
@@ -145,8 +147,8 @@ fun LightboxHost() {
     val img = rememberImage(src)
     val a = remember(src) { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(src) { a.animateTo(1f, tween(150, easing = FastOutSlowInEasing)) }
-    fun close() = scope.launch { a.animateTo(0f, tween(110)); Lightbox.src = null }
+    LaunchedEffect(src) { a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
+    fun close() = scope.launch { a.animateTo(0f, tween(Mo.TAP, easing = Mo.Out)); Lightbox.src = null }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(src) { runCatching { focus.requestFocus() } }
     Box(

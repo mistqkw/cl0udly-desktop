@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import app.cl0udly.ui.theme.Mo
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -129,13 +131,21 @@ fun LookMenu(open: Boolean, onDismiss: () -> Unit) {
 @Composable
 fun Scrim(visible: Boolean, onDismiss: () -> Unit, top: Boolean = false, content: @Composable () -> Unit) {
     val c = Oc.c
-    AnimatedVisibility(visible, enter = fadeIn(tween(120)), exit = fadeOut(tween(100))) {
+    AnimatedVisibility(visible, enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
         Box(
             Modifier.fillMaxSize().background(c.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss)
                 .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { onDismiss(); true } else false },
             contentAlignment = if (top) Alignment.TopCenter else Alignment.Center,
         ) {
-            Box(Modifier.padding(top = if (top) 110.dp else 0.dp).clickable(remember { MutableInteractionSource() }, null) { }) { content() }
+            // the card grows a little out of the middle with the dim and shrinks back as it goes
+            Box(
+                Modifier.padding(top = if (top) 110.dp else 0.dp)
+                    .animateEnterExit(
+                        enter = androidx.compose.animation.scaleIn(tween(Mo.MEDIUM, easing = Mo.Out), initialScale = 0.96f),
+                        exit = androidx.compose.animation.scaleOut(tween(Mo.TAP, easing = Mo.Out), targetScale = 0.97f),
+                    )
+                    .clickable(remember { MutableInteractionSource() }, null) { },
+            ) { content() }
         }
     }
 }
@@ -303,7 +313,7 @@ fun SearchOverlay() {
                         }
                     }
                 }
-                if (found.isEmpty() && hits.isEmpty() && memHits.isEmpty() && (tab != "projects" || dirs.isEmpty())) item { Txt("Nothing found", size = 14.sp, color = c.textDim, modifier = Modifier.padding(16.dp)) }
+                if (found.isEmpty() && hits.isEmpty() && memHits.isEmpty() && (tab != "projects" || dirs.isEmpty())) item { app.cl0udly.ui.cloud.CloudEmpty("Nothing found", "No chat, project or memory has these words.", app.cl0udly.ui.cloud.MiniMood.Search, small = true) }
             }
         }
         LaunchedEffect(Unit) { delay(30); runCatching { focus.requestFocus() } }
@@ -339,7 +349,7 @@ fun Toasts(modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         // "Chat deleted · Undo" for a few seconds after a delete
         val u = Graph.hub.undo
-        AnimatedVisibility(u != null, enter = fadeIn(tween(120)) + slideInVertically(tween(140)) { it / 2 }, exit = fadeOut(tween(100))) {
+        AnimatedVisibility(u != null, enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + slideInVertically(tween(Mo.SMALL, easing = Mo.Out)) { it / 2 }, exit = fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
             var last by remember { mutableStateOf(u) }
             if (u != null) last = u
             Row(
@@ -357,7 +367,7 @@ fun Toasts(modifier: Modifier) {
             androidx.compose.runtime.key(id) {
                 var vis by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { vis = true }
-                AnimatedVisibility(vis, enter = fadeIn(tween(120)) + slideInVertically(tween(140)) { it / 2 }, exit = fadeOut(tween(100)) + slideOutVertically { it / 2 }) {
+                AnimatedVisibility(vis, enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + slideInVertically(tween(Mo.SMALL, easing = Mo.Out)) { it / 2 }, exit = fadeOut(tween(Mo.TAP, easing = Mo.Out)) + slideOutVertically { it / 2 }) {
                     Row(
                         Modifier.widthIn(max = 560.dp).clip(Oc.round(12.dp)).background(c.surfaceHigh).border(1.dp, c.border, Oc.round(12.dp)).padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
