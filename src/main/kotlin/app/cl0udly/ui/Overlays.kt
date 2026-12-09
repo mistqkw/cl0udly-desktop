@@ -96,8 +96,6 @@ fun AppMenu(open: Boolean, onDismiss: () -> Unit) {
             PopItem("Browser", Ic.Globe, hint = "Ctrl+Shift+B", checked = Nav.pane == "browser") { close(); onDismiss(); Nav.toggle("browser") }
             PopItem("Files", Ic.Folder, hint = "Ctrl+Shift+E", checked = Nav.pane == "files") { close(); onDismiss(); Nav.toggle("files") }
             PopDivider()
-            PopItem("Bigger text", hint = "Ctrl+=") { close(); onDismiss(); p.textSize = app.cl0udly.ui.stepText(p.textSize, 1) }
-            PopItem("Smaller text", hint = "Ctrl+-") { close(); onDismiss(); p.textSize = app.cl0udly.ui.stepText(p.textSize, -1) }
         })
         PopItem("Go", submenu = { close ->
             PopItem("Back", Ic.Back, hint = "Ctrl+[", enabled = Nav.canBack) { close(); onDismiss(); Nav.back() }
@@ -108,7 +106,7 @@ fun AppMenu(open: Boolean, onDismiss: () -> Unit) {
             PopItem("Usage", Ic.Gauge) { close(); onDismiss(); Nav.settings = "usage" }
         })
         PopItem("Help", submenu = { close ->
-            PopItem("Keyboard shortcuts", Ic.Key) { close(); onDismiss(); Nav.settings = "shortcuts" }
+            PopItem("Keyboard shortcuts", Ic.Key) { close(); onDismiss(); Nav.settings = "desktop" }
             PopItem("Server log", Ic.File) { close(); onDismiss(); app.cl0udly.data.Desktop.open(Graph.runtime.logFile.absolutePath) }
             PopItem("OpenCode docs", Ic.Globe) { close(); onDismiss(); Nav.openUrl("https://opencode.ai/docs") }
             PopItem("About cl0udly", Ic.Info) { close(); onDismiss(); Nav.settings = "about" }
@@ -119,8 +117,6 @@ fun AppMenu(open: Boolean, onDismiss: () -> Unit) {
 @Composable
 fun LookMenu(open: Boolean, onDismiss: () -> Unit) {
     Menu(open, onDismiss) {
-        Looks.all.forEach { l -> MenuItem(null, l.title, checked = Graph.prefs.edition == l.id) { Graph.prefs.edition = l.id; onDismiss() } }
-        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Oc.c.border))
         listOf("system" to "Match system", "dark" to "Dark", "light" to "Light").forEach { (id, t) ->
             MenuItem(null, t, checked = Graph.prefs.colorMode == id) { Graph.prefs.colorMode = id; onDismiss() }
         }

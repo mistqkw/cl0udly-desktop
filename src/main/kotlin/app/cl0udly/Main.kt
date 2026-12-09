@@ -153,7 +153,6 @@ fun main() {
                     app.cl0udly.ui.WhatsNewHost()
                     app.cl0udly.ui.TimelineHost()
                     app.cl0udly.ui.GitHost()
-                    app.cl0udly.ui.cloud.TalkHost()
                 }
             }
             }
@@ -184,8 +183,6 @@ private fun shortcut(e: KeyEvent): Boolean {
         Key.Q -> { Nav.quit(); return true }
         Key.LeftBracket -> { Nav.back(); return true }
         Key.RightBracket -> { Nav.forward(); return true }
-        Key.Equals, Key.Plus -> { p.textSize = app.cl0udly.ui.stepText(p.textSize, 1); return true }
-        Key.Minus -> { p.textSize = app.cl0udly.ui.stepText(p.textSize, -1); return true }
         else -> {}
     }
     if (e.key == Key.Escape) {

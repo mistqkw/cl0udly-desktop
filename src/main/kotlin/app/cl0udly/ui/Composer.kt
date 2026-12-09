@@ -703,7 +703,7 @@ private fun SubAgentsMenu(done: () -> Unit) {
             }
         }
     })
-    PopItem("Names, roles and settings…", Ic.Settings) { done(); Nav.settings = "helpers" }
+    PopItem("Names, roles and settings…", Ic.Settings) { done(); Nav.settings = "capabilities" }
 }
 
 

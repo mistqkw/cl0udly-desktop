@@ -11,7 +11,7 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /** Where the app keeps its files: XDG folders, like every Linux program. */
-val SIDEBAR_ROWS = listOf("search", "projects", "memory", "customize", "reflect")
+val SIDEBAR_ROWS = listOf("search", "projects", "memory", "customize")
 
 object Paths {
     private val home = System.getProperty("user.home")
@@ -93,50 +93,76 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var name by str(System.getProperty("user.name").replaceFirstChar { it.uppercase() })
 
     // look
-    var edition by str("cloud")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val edition: String get() = "cloud"
     /** cl0udly's design: "new" (paper, almost) or "classic" (night sky with pixel clouds). */
-    var cloudStyle by str("new")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val cloudStyle: String get() = "new"
     var replyCards by flag(true)   // a reply split into cards at its headings, like in Claude
     var colorMode by str("system")
     /** Dark theme on pure black, for OLED screens. */
-    var amoled by flag(false)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val amoled: Boolean get() = false
     /** "" keeps the look's own accent, else #RRGGBB. */
-    var accentColor by str("")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val accentColor: String get() = ""
     /** Replies: "" the look's font, or sans | serif | mono. */
-    var replyFont by str("")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val replyFont: String get() = ""
     /** Line spacing of replies: "" normal, tight or loose. */
-    var lineSpacing by str("")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val lineSpacing: String get() = ""
     /** Space between messages: "" normal, compact or roomy. */
-    var chatDensity by str("")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val chatDensity: String get() = ""
     /** A picture behind the chat (a copy in cl0udly's folder), and how much the background color covers it, 0–90. */
-    var chatBackground by str("")
-    var chatBgDim by str("70")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val chatBackground: String get() = ""
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val chatBgDim: String get() = "70"
     /** Quick replies above the input, one per line. */
     var quickPhrases by str("Continue\nExplain simpler\nFix it") // i18n-ignore
-    var quickOn by flag(false)
-    var textSize by str("default")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val quickOn: Boolean get() = false
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val textSize: String get() = "default"
     /** Snow, frost and the New Year countdown, 1 December to 15 January. */
-    var winter by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val winter: Boolean get() = true
     // each part of it on its own (Settings → Look → Winter)
-    var winterIcons by flag(true)
-    var winterFrost by flag(true)
-    var winterSnowfall by flag(true)
-    var winterCountdown by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val winterIcons: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val winterFrost: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val winterSnowfall: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val winterCountdown: Boolean get() = true
     var sidebarOpen by flag(true)
 
     // Layout (Settings → Layout): the pieces taken from the new Claude app, each one on, off or changed, as on the phone
-    var tabBar by flag(false)                       // icon tabs at the bottom of the sidebar
-    var tabs by str("chats,projects,code,search")
-    var listGroup by str("none")                    // day | status | folder | none
-    var plusStyle by str("popover")                 // popover (short, the rest under More) | full
-    var replyFiles by flag(true)                    // "Files · 3" under a reply that changed files
-    var composerChips by flag(true)                 // folder · branch above the input in Code
-    var micHold by flag(true)                       // hold the mic to dictate, let go to insert
-    var searchProjects by flag(true)
-    var wrapLines by flag(false)
-    var diffSigns by flag(true)
-    var codeSize by str("12")
-    var reflectPeriod by str("month")               // week | month | year
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val tabBar: Boolean get() = false
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val tabs: String get() = "chats,projects,code,search"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val listGroup: String get() = "day"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val plusStyle: String get() = "popover"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val replyFiles: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val composerChips: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val micHold: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val searchProjects: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val wrapLines: Boolean get() = false
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val diffSigns: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val codeSize: String get() = "12"
 
     // chat
     /** chat | code: the switch in the title bar, like Claude desktop. */
@@ -145,8 +171,10 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var modelId by str("")
     var variant by str("")
     /** Each chat remembers its model (ChatModels); off: one model for all chats. */
-    var modelPerChat by flag(true)
-    var autoContinue by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val modelPerChat: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val autoContinue: Boolean get() = true
     /** The model picked last, provider<tab>model<tab>variant: what a new chat starts with. */
     var defaultModel by str("")
     /** Models of single chats, chat id to provider<tab>model<tab>variant, one per line. */
@@ -168,50 +196,58 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var megaEnabled by flag(false)       // shows it in the model menu
     var megaArmed by flag(false)         // picked in the menu: the next message starts one
     var megaModel by str("")             // provider/model; "" = the chat's model
-    var megaTime by str("30")            // minutes, 0 = no limit
-    var megaSites by str("40")
-    var megaTokens by str("400")         // thousands, 0 = no limit
-    var megaParallel by str("3")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaTime: String get() = "30"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaSites: String get() = "40"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaTokens: String get() = "400"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaParallel: String get() = "3"
     var megaActions by str("read")       // read | download | code
     var megaAskLinks by flag(true)
-    var megaBlock by str("pinterest.com\nquora.com")
-    var megaPrefer by str("")
-    var megaReport by str("detailed")    // short | detailed | table
-    var megaSaveFile by flag(false)
-    var megaSaveMemory by flag(false)
-    var megaAnim by str("full")          // full | reduced | off
-    var megaNotify by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaBlock: String get() = ""
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaPrefer: String get() = ""
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaReport: String get() = "detailed"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaSaveFile: Boolean get() = false
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaSaveMemory: Boolean get() = false
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaAnim: String get() = "full"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val megaNotify: Boolean get() = true
     var megaConsent by flag(false)       // the risk notice was accepted
     var megaIds by str("")               // chats that ran one: id@start,…
 
     // the mascot
-    var mascotSleepy by flag(true)
-    var mascotMorning by flag(true)
-    var mascotSeasonal by flag(true)
-    var mascotBattery by flag(true)
-    var mascotFollow by flag(true)
-    var mascotOutfit by str("auto")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val mascotSleepy: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val mascotMorning: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val mascotSeasonal: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val mascotBattery: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val mascotFollow: Boolean get() = true
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val mascotOutfit: String get() = "auto"
     var lastMorning by str("")
     var petCount by str("0")
     var introSeen by flag(false)
 
     /** Pinned session ids, newest first. */
     var pinned by str("")
-    /** Sidebar rows turned off in Appearance → Sidebar, one key per line. */
-    var sidebarHidden by str("")
-    val sidebarHiddenSet get() = sidebarHidden.split('\n').filter { it.isNotBlank() }.toSet()
-    fun sidebarShows(key: String) = key !in sidebarHiddenSet
-    fun toggleSidebar(key: String) { sidebarHidden = (if (key in sidebarHiddenSet) sidebarHiddenSet - key else sidebarHiddenSet + key).joinToString("\n") }
+    /** Every sidebar row is shown: the switches are gone and an old stored value is no longer read. */
+    @Suppress("UNUSED_PARAMETER") fun sidebarShows(key: String) = true
     /** The order of the sidebar's top rows (as the phone's side menu); keys it doesn't know yet go at the end. */
-    var sidebarOrder by str("search,projects,memory,customize")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val sidebarOrder: String get() = "search,projects,memory,customize"
     val sidebarRows get() = (sidebarOrder.split(',').filter { it in SIDEBAR_ROWS } + SIDEBAR_ROWS).distinct()
-    fun moveSidebar(key: String, by: Int) {
-        val o = sidebarRows.toMutableList()
-        val i = o.indexOf(key); val j = i + by
-        if (i < 0 || j !in o.indices) return
-        o.removeAt(i); o.add(j, key)
-        sidebarOrder = o.joinToString(",")
-    }
     /** Recently picked models ("provider/model"), the top four get number keys in the picker. */
     var recentModels by str("")
     /** Models hidden from the picker (OpenCode desktop: Settings → Models toggles). */
@@ -219,18 +255,24 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     /** manual: ask before tools; auto: allow everything, like Claude's Auto. */
     var permMode by str("manual")
     /** normal | thinking | verbose: how much of the agent's work the transcript shows. */
-    var transcriptView by str("normal")
-    var transcriptWidth by str("narrow")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val transcriptView: String get() = "normal"
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val transcriptWidth: String get() = "narrow"
     var motion by str("system")
     var userAbout by str("")
 
     // notifications and the desktop
     var notifyDone by flag(true)
-    var notifyPermission by flag(true)
-    var notifyErrors by flag(false)
-    var keepAwake by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val notifyPermission: Boolean get() = notifyDone
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val notifyErrors: Boolean get() = notifyDone
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val keepAwake: Boolean get() = true
     var runOnStartup by flag(false)
-    var autoOpenFiles by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val autoOpenFiles: Boolean get() = true
     var linksInBrowser by flag(true)
     var terminalShell by str("")
 
@@ -261,9 +303,11 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     /** The team file as cl0udly last wrote it: a different text means the agent changed it. */
     var teamFileLast by str("")
     /** Brief replies and a check of every step, from the cl0udly-brain plugin. */
-    var brainStyle by flag(true)
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val brainStyle: Boolean get() = true
     /** Tool output longer than this many characters is cut to its head and tail; 0 keeps it whole. */
-    var brainPrune by str("8000")
+    /** Chosen for everyone: the switch is gone and an old stored value is no longer read. */
+    val brainPrune: String get() = "8000"
 
     // memory (Settings → Memory)
     var memoryOn by flag(true)

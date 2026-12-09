@@ -399,33 +399,11 @@ fun MegaSettingsPage() {
             }
         }
     }
-    Group("Limits") {
-        SettingRow("Time") { Segmented(listOf("10" to "10 min", "30" to "30 min", "60" to "1 hour", "120" to "2 hours", "0" to "No limit"), p.megaTime) { p.megaTime = it } }
-        SettingRow("Sites per search") { Segmented(listOf("10" to "10", "20" to "20", "40" to "40", "80" to "80", "200" to "200"), p.megaSites) { p.megaSites = it } }
-        SettingRow("Token budget", "When it runs out, it stops and writes the report from what it has.") { Segmented(listOf("200" to "200k", "400" to "400k", "1000" to "1M", "0" to "No limit"), p.megaTokens) { p.megaTokens = it } }
-        SettingRow("Directions at once", "With helpers, each follows its own lead.", last = true) { Segmented(listOf("1" to "1", "2" to "2", "3" to "3", "5" to "5"), p.megaParallel) { p.megaParallel = it } }
-    }
-    if (p.megaTime == "0" || p.megaTokens == "0") Txt("With no limit it runs until you stop it. Keep an eye on it.", Modifier.padding(bottom = 20.dp, start = 2.dp), size = 13.sp, color = c.warn)
     Group("What it may do") {
         SettingRow("Allowed", "Reading only is the safest: pages can contain text written to trick the model.") {
             Segmented(listOf("read" to "Read pages", "download" to "Save files", "code" to "Run commands"), p.megaActions) { p.megaActions = it }
         }
-        SettingRow("Ask before short links", "bit.ly, t.co and the like wait for your yes.", last = true) { Toggle(p.megaAskLinks) { p.megaAskLinks = it } }
-    }
-    Group("Sites") {
-        SettingRow("Never open", "One per line.") { Field(p.megaBlock, { p.megaBlock = it }, "pinterest.com", Modifier.width(260.dp), size = 14, singleLine = false) }
-        SettingRow("Check first", last = true) { Field(p.megaPrefer, { p.megaPrefer = it }, "wikipedia.org", Modifier.width(260.dp), size = 14, singleLine = false) }
-    }
-    Group("Report") {
-        SettingRow("Format") { Segmented(listOf("short" to "Short", "detailed" to "Detailed", "table" to "Comparison table"), p.megaReport) { p.megaReport = it } }
-        SettingRow("Also save as a file", "A .md in the chat's folder, linked in the chat.") { Toggle(p.megaSaveFile) { p.megaSaveFile = it } }
-        SettingRow("Save the key facts to memory") { Toggle(p.megaSaveMemory) { p.megaSaveMemory = it } }
-        SettingRow("Notify when it's done", last = true) { Toggle(p.megaNotify) { p.megaNotify = it } }
-    }
-    Group("Look") {
-        SettingRow("Animation", "Full plays the solar system once per start, then only the flight to Earth. Off shows the list alone.", last = !p.megaConsent) {
-            Segmented(listOf("full" to "Full", "reduced" to "Reduced", "off" to "Off"), p.megaAnim) { p.megaAnim = it }
-        }
+        SettingRow("Ask before short links", "bit.ly, t.co and the like wait for your yes.", last = !p.megaConsent) { Toggle(p.megaAskLinks) { p.megaAskLinks = it } }
         if (p.megaConsent) SettingRow("Show the risk notice again", last = true) {
             Txt("Reset", Modifier.hoverTap(Oc.round(8.dp)) { p.megaConsent = false; Graph.hub.toasts.tryEmit("The notice will show before the next search") }.padding(horizontal = 10.dp, vertical = 6.dp), size = 14.sp, color = c.textDim)
         }

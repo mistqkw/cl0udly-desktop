@@ -33,7 +33,6 @@ App data	Данные приложения
 Appearance	Внешний вид
 App icon	Значок приложения
 Archive	В архив
-A reply is ready	Ответ готов
 Artifacts	Артефакты
 Ask	Спросить
 Ask first	Спрашивать
@@ -42,7 +41,6 @@ Ask me. Give me a task.	Спроси меня. Дай задачу.
 A soft note when a message goes, when a reply is done, when you pet the mascot.	Тихий звук, когда сообщение ушло, ответ готов или вы гладите маскота.
 A task	Задача
 At most	Не больше
-A tool wants permission or the agent asks a question.	Инструмент просит разрешения или агент задаёт вопрос.
 Attach files	Прикрепить файлы
 Auto	Авто
 Auto lets the agent run tools without asking, like Claude's Auto.	В режиме «Авто» агент запускает инструменты без спроса, как Auto у Claude.
@@ -57,7 +55,6 @@ Backups cover the server on this phone. Switch to it first.	Копии дела�
 Battery	Батарея
 Behaviour	Поведение
 Best human ever.	Лучший человек на свете.
-Bigger text	Крупнее текст
 Black, 1px lines, wide headings, one blue accent	Чёрный, линии в 1px, широкие заголовки, один синий акцент
 Blue	Синий
 Boop.	Буп.
@@ -65,7 +62,6 @@ Bow	Бантик
 Brainstorm	Мозговой штурм
 Brainstorm ideas for 	Придумай идеи для 
 Brewing a storm	Завариваю бурю
-Brief, and checks every step	Кратко и с проверкой каждого шага
 Browser	Браузер
 Browser and files	Браузер и файлы
 Browsing the web	Ищет в интернете
@@ -125,7 +121,6 @@ Delete message	Удалить сообщение
 Delete session?	Удалить сессию?
 Describe a task…	Опишите задачу…
 Desktop app	Приложение для ПК
-Desktop notifications while the window is in the background.	Уведомления на рабочем столе, пока окно в фоне.
 Dictate	Диктовать
 Dictation	Диктовка
 Did you know clouds weigh about 500 tonnes?	А ты знал, что облако весит около 500 тонн?
@@ -231,7 +226,6 @@ Keep	Оставить
 Keep calm	Сохраняй спокойствие
 Keep it running	Не выключать
 Keep running in the tray	Работать в трее
-Keep the computer awake	Не давать компьютеру уснуть
 Keyboard shortcuts	Сочетания клавиш
 Knows its name, that it's a cloud living in this app, and names its real model when asked	Знает своё имя, что оно облачко в этом приложении, и называет настоящую модель, если спросить
 Language	Язык
@@ -288,7 +282,6 @@ My team	Моя команда
 Name	Имя
 Name (e.g. github)	Имя (например, github)
 Names, roles and settings…	Имена, роли и настройки…
-Narrow	Узко
 Neutral grey, like the desktop app on this PC	Нейтральный серый, как приложение на этом ПК
 New	Новый
 New chat	Новый чат
@@ -304,10 +297,8 @@ No Git	Без Git
 No MCP servers configured. Connectors give the agent extra tools: databases, browsers, docs.	MCP-серверы не настроены. Коннекторы дают агенту дополнительные инструменты: базы данных, браузеры, документацию.
 No merge conflicts.	Конфликтов слияния нет.
 no model	нет модели
-Nope, I was over here.	Не-а, я было здесь.
 No rain today.	Сегодня без дождя.
 Normal	Обычный
-Normal hides the work in a summary; Verbose shows every step open.	«Обычный» прячет работу в сводку, «Подробный» показывает каждый шаг.
 No scheduled tasks yet	Запланированных задач пока нет
 No skills	Нет навыков
 No speech recognizer on this device	На этом устройстве нет распознавания речи
@@ -322,7 +313,6 @@ Nothing saved yet	Пока ничего не сохранено
 Nothing used in this window	В этом окне ничего не потрачено
 Nothing yet	Пока ничего
 Notifications	Уведомления
-Notifications work	Уведомления работают
 Not the shaking!	Только не трясти!
 No usage in this window	В этом окне ничего не потрачено
 Off	Выкл.
@@ -341,7 +331,6 @@ Open folder…	Открыть папку…
 Open in default browser	Открыть в браузере по умолчанию
 Open links in built-in browser	Открывать ссылки во встроенном браузере
 Open links in the built-in browser	Открывать ссылки во встроенном браузере
-Opens Changes when a session edits files.	Открывает «Изменения», когда сессия правит файлы.
 Opens cl0udly when you log in.	Открывает cl0udly при входе в систему.
 Open the folder	Открыть папку
 Outfit	Наряд
@@ -426,7 +415,6 @@ Select model	Выбор модели
 Select text	Выделить текст
 Semicolons ready.	Точки с запятой наготове.
 Send	Отправить
-Send a test	Отправить тестовое
 Sent with every new session, like Claude's personal preferences.	Отправляется в каждой новой сессии, как личные настройки в Claude.
 Server	Сервер
 Server log	Журнал сервера
@@ -442,19 +430,16 @@ Shelves	Полки
 Shift+Enter	Shift+Enter
 Shortcuts	Сочетания клавиш
 Shorter replies and fewer tokens; re-reads its edits and runs the checks before handing work back.	Ответы короче, токенов меньше; перечитывает свои правки и запускает проверки, прежде чем отдать работу.
-Show files the agent edits	Показывать файлы, которые правит агент
 Show me around	Покажи, что тут есть
 Show me the prompt.	Покажи промпт.
 Show on the home screen	Показывать на главном экране
 Show steps	Показать шаги
-Show thinking	Показывать размышления
 Sidebar	Боковая панель
 Sign out	Выйти из аккаунта
 Skills	Навыки
 Skip	Пропустить
 Slash commands	Слэш-команды
 Small	Мелкий
-Smaller text	Мельче текст
 Small model	Малая модель
 Snow, leaves and confetti	Снег, листья и конфетти
 Soft and warm, with serif replies	Мягкий и тёплый, ответы с засечками
@@ -482,7 +467,6 @@ Tap, hold, pet or shake the phone	Тыкни, подержи, погладь и�
 Tap, hold, pet or shake: try it here.	Тыкни, подержи, погладь или потряси: попробуй здесь.
 Taps, pets and ping-pong	Тыки, поглаживания и пинг-понг
 Tap the ghost for a chat that leaves no trace.	Нажмите на привидение: чат, который не оставит следов.
-Tap to start, then repeat after me.	Нажми, чтобы начать, и повторяй за мной.
 TASK INTERRUPTED	ЗАДАЧА ПРЕРВАНА
 Tasks run while the app and the server are alive. The app keeps its server running in the background.	Задачи идут, пока живы приложение и сервер. Приложение держит свой сервер в фоне.
 Teal	Бирюзовый
@@ -490,7 +474,6 @@ Team	Команда
 Terminal	Терминал
 Terracotta	Терракота
 Tests: let's find out.	Тесты: сейчас узнаем.
-Text size	Размер текста
 That's nice.	Приятно.
 That tickles!	Щекотно!
 The agent runs in a Linux container (Ubuntu via proot) right on your device, no computer needed. 	Агент работает в Linux-контейнере (Ubuntu через proot) прямо на устройстве, компьютер не нужен. 
@@ -506,7 +489,6 @@ There is no try-catch.	Нет никакого try-catch.
 The server listens on the local network with its password. The QR is in the Context panel.	Сервер слушает локальную сеть со своим паролем. QR-код на панели «Контекст».
 The task was interrupted	Задача прервана
 The terminal has you.	Терминал нашёл тебя.
-The window keeps Claude desktop's frame; a look repaints it and changes fonts and messages.	Окно сохраняет рамку Claude desktop; вид перекрашивает его и меняет шрифты и сообщения.
 Thinking	Думает
 this computer	этот компьютер
 This permanently removes the conversation and its history.	Разговор и его история будут удалены навсегда.
@@ -520,8 +502,6 @@ Today	Сегодня
 Together	Вместе
 Toggle sidebar	Боковая панель
 Too slow!	Слишком медленно!
-Transcript	Переписка
-Transcript view	Вид переписки
 Try again	Ещё раз
 Try it	Попробовать
 Tulip	Тюльпан
@@ -538,7 +518,6 @@ Used for new messages	Для новых сообщений
 Used in the greeting.	Используется в приветствии.
 Use memory	Использовать память
 Uses the motion sensor while visible	Использует датчик движения, пока виден
-Verbose	Подробный
 Vibes: immaculate.	Вайб: безупречный.
 Vibration	Вибрация
 View	Вид
@@ -550,9 +529,6 @@ Want me to clean it up?	Прибраться?
 Want one?	Хочешь?
 Warm	Тёплый
 Was I snoring?	Я храпело?
-Watch…	Смотри…
-Watch closely…	Смотри внимательно…
-Watch where I hide. Tap to start.	Смотри, куда я спрячусь. Нажми, чтобы начать.
 Weekly	Каждую неделю
 Welcome to my room.	Добро пожаловать в мою комнату.
 What are we building today?	Что строим сегодня?
@@ -567,7 +543,6 @@ What's the plan?	Какой план?
 What's up?	Как дела?
 What the agent can use besides its own tools: connectors (MCP servers), skills, commands and agents.	Что агент может использовать кроме своих инструментов: коннекторы (MCP-серверы), навыки, команды и агентов.
 What to remember	Что запоминать
-Where am I?	Где я?
 While the agent works (systemd-inhibit).	Пока агент работает (systemd-inhibit).
 Whisper guesses it each time: any language, a few seconds slower.	Whisper угадывает язык каждый раз: любой язык, на пару секунд медленнее.
 Whoa… the sky is spinning.	Ох… небо кружится.
@@ -579,7 +554,6 @@ Winter is coming.	Зима близко.
 Witch hat	Шляпа ведьмы
 Worked	Поработал
 Working	Работает
-Working style	Стиль работы
 Works on my cloud.	На моём облаке работает.
 Write	Написать
 Write a small script that 	Напиши небольшой скрипт, который 
@@ -587,7 +561,6 @@ Writing	Пишет
 Yes, delete all notes	Да, удалить все заметки
 You	Вы
 You came to visit!	Ты пришёл в гости!
-You found me! Faster now.	Нашёл! Теперь быстрее.
 Your cl0udly	Ваш cl0udly
 your computer	ваш компьютер
 You're up to date	У вас последняя версия
@@ -609,13 +582,8 @@ Nothing has happened in this chat yet.	В этом чате пока ничег�
 Attached files	Прикреплены файлы
 now	сейчас
 Who did what and when, with helpers and cost	Кто что и когда делал, с помощниками и стоимостью
-Talk with cl0udly	Поговорить с cl0udly
 Listening…	Слушаю…
 Thinking…	Думаю…
-Got it…	Понял…
-Click the cloud to interrupt	Нажми на облачко, чтобы перебить
-Click the cloud to talk	Нажми на облачко, чтобы говорить
-Open the chat	Открыть чат
 OpenCode updates	Обновления OpenCode
 Check now	Проверить
 Checking for a new OpenCode…	Ищу новую OpenCode…
@@ -660,11 +628,7 @@ The cloud reacts when a reply is done or fails	Облачко реагирует
 The sidebar rows can be reordered in Settings → Appearance	Порядок пунктов боковой панели меняется в Настройки → Appearance
 Code in replies is highlighted, with line numbers; a deleted chat can be brought back	Код в ответах подсвечен, с номерами строк; удалённый чат можно вернуть
 Fixed: the "OK" error with GitHub Copilot, broken replies from GPT-OSS, the chat jumping down when you scroll up	Исправлено: ошибка «OK» с GitHub Copilot, сломанные ответы GPT-OSS, чат прыгал вниз при прокрутке вверх
-AMOLED black	Чёрный AMOLED
 Pure black in the dark theme	Чистый чёрный в тёмной теме
-Pure black in the dark theme, for OLED screens.	Чистый чёрный в тёмной теме, для OLED-экранов.
-Accent color	Акцентный цвет
-Send button, links, toggles and highlights.	Кнопка отправки, ссылки, переключатели и выделение.
 Amber	Янтарный
 Coral	Коралловый
 Your own server	Свой сервер
@@ -747,22 +711,14 @@ Fonts, spacing, chat background, quick replies	Шрифты, интервалы,
 Replies	Ответы
 Reply font	Шрифт ответов
 The look's own	Как в оформлении
-Look's own	Как в оформлении
-Sans	Без засечек
 Serif	С засечками
 Monospace	Моноширинный
 Mono	Моно
 Line spacing	Межстрочный интервал
-Tight	Плотный
-Loose	Свободный
 Space between messages	Расстояние между сообщениями
-Roomy	Просторно
-Chat background	Фон чата
 Pick a picture	Выбрать картинку
 Change the picture	Сменить картинку
 Shown behind the chat, covered so text stays readable	Лежит под чатом, притушена, чтобы текст читался
-Shown behind the chat, covered so text stays readable.	Лежит под чатом, притушена, чтобы текст читался.
-How much it's covered	Насколько притушить
 Remove the picture	Убрать картинку
 Picture	Картинка
 Pick	Выбрать
@@ -771,83 +727,34 @@ Remove	Убрать
 Quick replies	Быстрые фразы
 Above the input	Над полем ввода
 One tap sends a phrase you use often	Одно нажатие отправляет частую фразу
-One click sends a phrase you use often.	Один клик отправляет частую фразу.
-One per line	По одной в строке
 Explain simpler	Объясни проще
 Fix it	Исправь
-Share the look	Поделиться оформлением
 Copy theme	Скопировать тему
 Paste theme	Вставить тему
-Theme as text	Тема текстом
 Interface, colors, fonts and spacing as text to send	Оформление, цвета, шрифты и интервалы текстом, чтобы отправить
-Interface, colors, fonts and spacing, to send or to keep.	Оформление, цвета, шрифты и интервалы: отправить или сохранить.
 Apply a theme someone sent you	Применить тему, которую прислали
-Theme applied	Тема применена
-Theme copied	Тема скопирована
-The clipboard has no cl0udly theme	В буфере обмена нет темы cl0udly
 Paste	Вставить
 Reflect	Итоги
-Past week	Последняя неделя
-Past month	Последний месяц
-Past year	Последний год
-No chats in this time yet. Come back after a few.	За это время чатов ещё нет. Загляните, когда наберётся несколько.
-Your time with cl0udly	Ваше время с cl0udly
-Most active day	Самый активный день
-Peak hour	Пиковый час
-Days with cl0udly	Дней с cl0udly
-Longest streak	Самая длинная серия
-Chats per day	Чатов в день
-What about	О чём
-Folders	Папки
-cl0udly can put this into words: it starts a chat with these numbers and your chat names.	cl0udly может описать это словами: откроется чат с этими цифрами и названиями ваших чатов.
-Write my summary	Подвести итоги
 Starting…	Запускаю…
 Research	Исследования
 Talk	Разговоры
 Sunday	Воскресенье
-Monday	Понедельник
-Tuesday	Вторник
-Wednesday	Среда
-Thursday	Четверг
-Friday	Пятница
-Saturday	Суббота
 Layout	Раскладка
-Chat list	Список чатов
-Group chats	Группировать чаты
-By day	По дням
-By state	По состоянию
-By folder	По папкам
-No groups	Без групп
-Message field	Поле ввода
-Folder and branch above it	Папка и ветка над ним
 Hold the mic to dictate	Удерживать микрофон для диктовки
-Let go and the words go into the field	Отпустите, и текст встанет в поле
-Replies and search	Ответы и поиск
-Changed files under a reply	Изменённые файлы под ответом
-A Files button that lists and opens them	Кнопка «Файлы» со списком, каждый открывается
 + and − in changes	+ и − в изменениях
 Code text size	Размер текста кода
 Needs you	Ждут вас
 New replies	Новые ответы
 Other	Остальные
 Archived	Архив
-Tabs, how chats are grouped, the + menu, files under replies, the folder and branch, the mic and code. Each can be turned off.	Вкладки, группировка чатов, меню «+», файлы под ответами, папка и ветка, микрофон и код. Любое можно выключить.
 Tabs	Вкладки
-Tabs at the bottom of the sidebar	Вкладки внизу боковой панели
-Icons for the main screens; the rows on top stay	Значки главных экранов; строки сверху остаются
-The + menu	Меню «+»
 Short	Короткое
 Everything	Всё
-In Code; a click opens Git	В режиме Code; нажатие открывает Git
-Projects in search	Проекты в поиске
-In the sidebar	В боковой панели
-Your week, month or year with cl0udly	Ваша неделя, месяц или год с cl0udly
 Add files or photos	Добавить файлы или фото
 Add folder	Добавить папку
 Connectors (MCP)	Коннекторы (MCP)
 No skills yet	Навыков пока нет
 Nothing changed yet	Пока ничего не изменено
-Wrap long lines	Переносить длинные строки
 Yesterday	Вчера
 Earlier	Раньше
 Major bug fix: error 413 with Pollinations, copying Russian text on Wayland, Ctrl+, typing a comma	Большая починка: ошибка 413 с Pollinations, копирование русского текста в Wayland, запятая от Ctrl+,
@@ -984,7 +891,6 @@ Allow location	Разрешить геолокацию
 Allow once	Разрешить один раз
 Almost there. It opens as soon as setup finishes.	Почти готово: приложение откроется, как только завершится настройка.
 Also run commands	Также запускать команды
-Also save as a file	Также сохранить как файл
 And the odd autumn sneeze	И случайный осенний чих
 Android asks once to let OpenCode install updates.	Android один раз спросит, можно ли OpenCode устанавливать обновления.
 Android refused the update	Android отказал в обновлении
@@ -1024,7 +930,6 @@ ChatGPT: open your GPT → Edit → Configure and copy Instructions. Claude: cop
 Chats and memory go both ways when the phone is on the same network	Чаты и память синхронизируются в обе стороны, когда телефон в той же сети
 Chats, memory, skills and settings from the file replace the ones here. The app restarts when it is done.	Чаты, память, навыки и настройки из файла заменяют текущие. После завершения приложение перезапустится.
 Check automatically	Проверять автоматически
-Check first	Сначала проверять
 Check for updates	Проверить обновления
 Check the connection and try again.	Проверь соединение и попробуй снова.
 Checking GitHub…	Проверяем GitHub…
@@ -1042,7 +947,6 @@ Compact chat	Компактный чат
 Compact context	Сжать контекст
 Compact it to free up room, or switch to a model with a bigger memory.	Сожми его, чтобы освободить место, или переключись на модель с большей памятью.
 Compact rows	Компактные строки
-Comparison table	Таблица сравнения
 Compatibility mode	Режим совместимости
 Complete sign-in	Завершить вход
 Confirm every file edit and command	Подтверждать каждое изменение файла и каждую команду
@@ -1090,7 +994,6 @@ Deny	Запретить
 Describe it, OpenCode writes it	Опиши, а OpenCode напишет
 Developer options → turn on “Disable child process restrictions”	Параметры разработчика → включи “Disable child process restrictions”
 Dictation and voice mode	Диктовка и голосовой режим
-Directions at once	Направления сразу
 Display size	Размер экрана
 Do a barrel roll,	Сделай бочку,
 Do or do not.	Делай или не делай.
@@ -1255,7 +1158,6 @@ No connected providers yet. Connect one in Settings → Providers.	Пока не
 No facts on this shelf yet.	На этой полке пока нет фактов.
 No file changes in this session yet.	В этой сессии пока нет изменений в файлах.
 No internet. Replies go on when it's back.	Нет интернета. Ответы продолжатся, когда он появится.
-No limit	Без лимита
 No paid usage yet	Пока нет платного использования
 No projects yet	Пока нет проектов
 No sessions match this filter.	Нет сессий, соответствующих этому фильтру.
@@ -1273,7 +1175,6 @@ Nothing picked: OpenCode files facts on any topic.	Ничего не выбра�
 Nothing remembered yet	Пока ничего не запомнено
 Nothing saved yet.	Пока ничего не сохранено.
 Notices lasting facts and saves them	Замечает постоянные факты и сохраняет их
-Notify when it's done	Уведомить, когда будет готово
 Once the agent answers, each model's cost shows up here.	Как только агент ответит, здесь появится стоимость каждой модели.
 One account, one key that unlocks both plans. You pay OpenCode directly; the key stays on this phone.	Один аккаунт, один ключ: он открывает оба плана. Ты платишь напрямую OpenCode; ключ остаётся на этом телефоне.
 One does not simply	Нельзя просто так
@@ -1368,7 +1269,6 @@ Same as the chat	Как в чате
 Save as file	Сохранить как файл
 Save preferences	Сохранить настройки
 Save skill	Сохранить навык
-Save the key facts to memory	Сохрани ключевые факты в память
 Save to Downloads	Сохранить в Загрузки
 Saved to Download/OpenCode	Сохранено в Загрузки/OpenCode
 Saved to Downloads/OpenCode	Сохранено в Загрузки/OpenCode
@@ -1413,7 +1313,6 @@ Signed in with Google	Выполнен вход через Google
 Signed in with email	Выполнен вход через эл. почту
 Signed in. Opening your API keys…	Вход выполнен. Открываю твои ключи API…
 Signing in gh and git	Выполняется вход в gh и git
-Sites per search	Сайтов на поиск
 Skills teach OpenCode how to do a job your way. It loads one when the task fits, or when you type /name in the chat.	Навыки учат OpenCode выполнять задачу по-твоему. Он загружает навык, когда задача подходит, или когда ты вводишь /name в чате.
 Skip site	Пропустить сайт
 Skip this version	Пропустить эту версию
@@ -1498,7 +1397,6 @@ This phone can't run OpenCode. Tap to connect a computer	Этот телефон
 This video can't play here	Это видео здесь не воспроизводится
 To deploy	Для деплоя
 Toggle plan mode	Переключить режим плана
-Token budget	Бюджет токенов
 Tokens in	Входящие токены
 Tokens out	Исходящие токены
 Too many requests to the free model. Wait a minute and try again.	Слишком много запросов к бесплатной модели. Подожди минуту и попробуй снова.
@@ -1548,7 +1446,6 @@ When to use it (optional)	Когда использовать (необязат�
 While I work, tap the summary line to see every step: the commands I run, the files I edit, the live terminal.	Пока я работаю, нажимай на строку сводки, чтобы видеть каждый шаг: команды, которые я запускаю, файлы, которые я редактирую, живой терминал.
 Wingardium Leviosa…	Вингардиум Левиоса…
 With an OpenCode Go key, the three limits are read from opencode.ai: the same percents and reset times as opencode.ai/console,	С ключом OpenCode Go три лимита считываются с opencode.ai: те же проценты и время сброса, что и на opencode.ai/console,
-With no limit it runs until you stop it. Keep an eye on it.	Без лимита он работает, пока ты его не остановишь. Следи за ним.
 Without a key Pollinations now takes only short prompts, shorter than OpenCode's own. With a key from enter.pollinations.ai it works again; requests are paid from your Pollinations balance.	Без ключа Pollinations сейчас принимает только короткие промпты, короче, чем у OpenCode. С ключом с enter.pollinations.ai он снова работает; запросы оплачиваются с баланса Pollinations.
 Working and done marks	Отметки «в работе» и «готово»
 Works with the Go plan	Работает с планом Go
@@ -1708,7 +1605,6 @@ Detailed	Подробно
 Table	Таблица
 A .md in the outbox, linked in the chat	Файл .md в исходящих, ссылка в чате
 Animation	Анимация
-Reduced	Меньше
 Standard	Стандарт
 Medium	Средний
 Basic	Базовый
@@ -1810,15 +1706,7 @@ Winter	Зима
 Snow, frost and the New Year countdown	Снег, иней и отсчёт до Нового года
 It reads this after the current step	Прочтёт после текущего шага
 Change something on the way	Поменять что-то на ходу
-Winter icons, snow, frost and the New Year countdown	Зимние иконки, снег, иней и отсчёт до Нового года
-Winter icons	Зимние иконки
-Snowflakes, fir trees and a jingle bell in place of the usual icons	Снежинки, ёлки и бубенчик вместо обычных иконок
-Frost while it works	Иней, пока работает
-A line of frost runs round the input while the agent works	Пока агент работает, по краю поля бежит иней
-Falling snow	Падающий снег
-Snow falls on the home screen	Снег идёт на главном экране
 New Year countdown	Отсчёт до Нового года
-Days, hours, minutes and seconds to 1 January, then a day of fireworks	Дни, часы, минуты и секунды до 1 января, потом день салюта
 How long the model thinks before it answers	Сколько модель думает перед ответом
 Test levels	Проверить уровни
 Testing levels…	Проверяю уровни…
@@ -1838,13 +1726,9 @@ Deep analysis and hard code	Глубокий анализ и сложный ко
 The most depth for hard tasks	Максимум глубины для сложных задач
 The largest thinking budget	Предельный бюджет размышлений
 Drag the corners	Потяни за углы
-Models in chats	Модели в чатах
 Model per chat	Своя модель в каждом чате
-Each chat keeps the model you picked in it. Off: one model for all chats.	Чат помнит модель, выбранную в нём. Если выключить, у всех чатов одна модель.
 The provider cut the reply off midway	Провайдер оборвал ответ на середине
 This is on the provider's side. It may have charged for the part it sent, so check your balance there before trying again, or pick another model.	Это на стороне провайдера. Он мог списать деньги за уже отправленную часть, так что перед повтором проверь баланс у него или выбери другую модель.
-Continue after a cut-off	Продолжать после обрыва
-When the provider drops a reply midway, the agent carries on by itself.	Если провайдер оборвал ответ, агент сам продолжит с того же места.
 Continue from where you stopped.	Продолжай с того места, где остановился.
 The provider cut the reply off, continuing	Провайдер оборвал ответ, продолжаю
 %d more	ещё %d
@@ -1943,8 +1827,6 @@ Couldn't read:	Не получилось прочитать:
 Searching:	Ищу:
 Searched:	Искал:
 Read:	Прочитал:
-1 hour	1 час
-2 hours	2 часа
 "Mode" follows the chat's permission mode.	«Режим» следует режиму разрешений чата.
 Reply to cl0udly…	Ответить cl0udly…
 Reply to OpenCode…	Ответить OpenCode…
@@ -2157,21 +2039,10 @@ next	следующий
 off	выкл.
 Name, e.g. Morning check	Название, например Утренняя проверка
 What to ask	Что спросить
-cl0udly style	Стиль cl0udly
-What the sidebar shows and in what order. New chat and More always stay.	Что показывает боковая панель и в каком порядке. «Новый чат» и «Ещё» остаются всегда.
 Customize	Настроить
-Pinned chats	Закреплённые чаты
-Server status	Состояние сервера
 The little cloud lives on the home screen in the cl0udly look. It is the same one as on the phone.	Облачко живёт на главном экране в оформлении cl0udly. То же самое, что на телефоне.
 Click it, double-click it, hold it, drag it, rub it back and forth, or shake the cursor over it.	Щёлкни, дважды щёлкни, зажми, перетащи, потри туда-сюда или потряси над ним курсором.
 Life	Жизнь
-Eyes follow the cursor	Глаза следят за курсором
-Gets sleepy when left alone	Засыпает, если его не трогать
-Stretches on the first launch of the day	Потягивается при первом запуске за день
-Holidays and seasons	Праздники и времена года
-Snow in winter, leaves in autumn, a hat on its birthday.	Снег зимой, листья осенью, шапочка в день рождения.
-Notices the charger	Замечает зарядку
-On a laptop: cheers when plugged in, drowsy under 15 %.	На ноутбуке: радуется зарядке, сонный ниже 15 %.
 Shown in the model picker	Показывается в выборе модели
 The server is still starting, or no provider is connected.	Сервер ещё запускается, или ни один провайдер не подключён.
 Add a provider	Добавить провайдера
@@ -2206,7 +2077,6 @@ Put SKILL.md folders in ~/.config/opencode/skill or the project's .opencode/skil
 The model, agent and permission mode you use now, switched in one click from the model menu.	Модель, агент и режим разрешений, которые сейчас в ходу, переключаются одним щелчком в меню моделей.
 Code, Quick…	Код, Быстро…
 Empty uses the system shell.	Пусто: системная оболочка.
-While the agent works.	Пока агент работает.
 Signed in	Вход выполнен
 The key is saved, but OpenCode Go gave no models: check the key or the subscription.	Ключ сохранён, но OpenCode Go не дал моделей: проверь ключ или подписку.
 OpenCode key	Ключ OpenCode
@@ -2218,7 +2088,6 @@ Add a note	Добавить заметку
 I prefer short answers in Russian	Мне нравятся короткие ответы по-русски
 Import memory: a .zip or .md files	Импорт памяти: .zip или файлы .md
 Forget everything	Забыть всё
-Long tool output	Длинный вывод инструментов
 Connect a provider in Models.	Подключи провайдера в разделе «Модели».
 What it does, e.g. checks the change and runs the tests	Что он делает, например проверяет изменение и запускает тесты
 The main agent can change this team itself too: ask it to add, rename or switch off a helper. Click a helper's cloud above the field to see its task, its thinking and its steps.	Главный агент тоже может менять эту команду: попроси его добавить, переименовать или выключить помощника. Щёлкни по облачку помощника над полем ввода, чтобы увидеть его задачу, рассуждения и шаги.
@@ -2245,13 +2114,8 @@ Draw on a picture or crop it before sending: the pencil on an attached picture	�
 Memory graph in districts, one area per topic	Граф памяти по районам, по району на тему
 Fixed: messages shown twice, the server not starting on some Windows computers, no models on first start	Исправлено: сообщения показывались дважды, сервер не запускался на некоторых компьютерах с Windows, не было моделей при первом запуске
 Pick it there before you send.	Выбери там перед отправкой.
-When it runs out, it stops and writes the report from what it has.	Когда он кончится, поиск остановится и напишет отчёт по тому, что нашёл.
-With helpers, each follows its own lead.	С помощниками каждый идёт по своему следу.
 Save files	Сохранять файлы
 bit.ly, t.co and the like wait for your yes.	bit.ly, t.co и подобные ждут твоего «да».
-One per line.	По одному на строку.
-A .md in the chat's folder, linked in the chat.	Файл .md в папке чата со ссылкой в чате.
-Full plays the solar system once per start, then only the flight to Earth. Off shows the list alone.	«Полностью» показывает Солнечную систему раз за запуск, потом только полёт к Земле. «Выкл.» показывает один список.
 Black	Чёрные
 White	Белые
 Chess	Шахматы
@@ -2329,12 +2193,8 @@ Your color	Ваш цвет
 cl0udly comments on your moves. You can turn it off during the game too.	cl0udly комментирует ваши ходы. Выключить можно и во время партии.
 Play against cl0udly or an AI model	Против cl0udly или модели ИИ
 Rally the ball against the cloud	Отбивай мяч против облачка
-Catch the drops in a cup	Лови капли в стаканчик
-Find the cloud under a cup	Найди облачко под стаканчиком
-Repeat the pattern of lights	Повтори порядок огоньков
 times petted	раз погладили
 best ping-pong rally	рекорд в пинг-понге
-A voice conversation, like a call	Голосом, как по телефону
 Games	Игры
 History	История
 Victory	Победа
@@ -2360,3 +2220,4 @@ Ask cl0udly in a chat to make one.	Попроси cl0udly в чате сдела
 Where they live	Где они лежат
 Connectors give the agent extra tools: databases, browsers, docs.	Коннекторы дают агенту дополнительные инструменты: базы данных, браузеры, документацию.
 No chat, project or memory has these words.	Ни в чатах, ни в проектах, ни в памяти нет этих слов.
+When a reply is ready, cl0udly needs your OK or something fails, while the window is in the background.	Когда ответ готов, cl0udly ждёт вашего «да» или что-то сломалось, пока окно в фоне.

@@ -77,20 +77,15 @@ private val SECTIONS = listOf(
     Sec("general", Ic.Settings, "General", "name profile about you language"), // i18n-ignore
     Sec("account", Ic.User, "Account", "sign in login photo avatar picture opencode key"), // i18n-ignore
     Sec("memory", Ic.Bulb, "Memory", "remember notes forget facts"), // i18n-ignore
-    Sec("helpers", Ic.Fork, "Helpers", "subagents other models parallel tokens brief check verify style"), // i18n-ignore
     Sec("usage", Ic.Gauge, "Usage", "limits spending cost tokens 5 hours week month go"), // i18n-ignore
-    Sec("appearance", Ic.Palette, "Appearance", "look theme dark light color text size width motion animation font amoled black accent reply line spacing density compact background wallpaper picture quick replies phrases share export import"), // i18n-ignore
     Sec("instructions", Ic.Edit, "Your cl0udly", "instructions agents.md memory rules prompt"), // i18n-ignore
     Sec("capabilities", Ic.Layers, "Capabilities", "skills commands mcp connectors tools agents new agent temperature prompt profiles"), // i18n-ignore
-    Sec("layout", Ic.Sidebar, "Layout", "tabs groups group by day state folder plus menu files under reply folder branch hold mic dictate wrap diff signs code size reflect"), // i18n-ignore
     Sec("scheduled", Ic.Bell, "Scheduled", "schedule cron timer daily weekly morning task automation"), // i18n-ignore
     Sec("integrations", Ic.Share, "Integrations", "bots telegram discord bridge webhook integration"), // i18n-ignore
     Sec("mega", Ic.Globe, "Mega search", "mega search beta web sites internet research planet limits"), // i18n-ignore
-    Sec("notifications", Ic.Bell, "Notifications", "notify desktop done permission errors"), // i18n-ignore
     Sec("models", Ic.Box, "Models", "providers api key connect models hide show own server custom ollama vllm lm studio llama local pollinations"), // i18n-ignore
     Sec("code", Ic.Code, "Code", "transcript permissions auto browser links terminal shell remote control phone"), // i18n-ignore
     Sec("server", Ic.Server, "Server", "opencode serve address remote another computer log restart"), // i18n-ignore
-    Sec("shortcuts", Ic.Key, "Shortcuts", "keyboard hotkeys keys"), // i18n-ignore
     Sec("desktop", Ic.Expand, "Desktop app", "startup autostart keep awake sleep storage data quick entry"), // i18n-ignore
     Sec("mascot", Ic.Cloud, "Mini game", "mascot cloud pet eyes sleepy seasons chess games"), // i18n-ignore
     Sec("about", Ic.Info, "About", "version license fonts"), // i18n-ignore
@@ -147,21 +142,16 @@ fun SettingsDialog() {
                                 "general" -> General()
                                 "account" -> AccountPage()
                                 "memory" -> MemoryPage()
-                                "helpers" -> HelpersPage()
                                 "usage" -> UsagePage()
-                                "appearance" -> Appearance()
                                 "instructions" -> Instructions()
-                                "capabilities" -> Capabilities()
+                                "capabilities" -> { Capabilities(); Spacer(Modifier.height(28.dp)); HelpersPage() }
                                 "mega" -> app.cl0udly.ui.mega.MegaSettingsPage()
                                 "integrations" -> IntegrationsPage()
                                 "scheduled" -> ScheduledPage()
-                                "layout" -> LayoutPage()
-                                "notifications" -> Notifications()
                                 "models" -> Models()
                                 "code" -> CodeSettings()
                                 "server" -> Server()
-                                "shortcuts" -> Shortcuts()
-                                "desktop" -> DesktopApp()
+                                "desktop" -> { DesktopApp(); Spacer(Modifier.height(28.dp)); Shortcuts() }
                                 "mascot" -> Mascot()
                                 else -> About()
                             }
@@ -273,24 +263,16 @@ private fun General() {
         }
     }
     Group("Look") {
-        SettingRow("Color mode") { Segmented(listOf("system" to "System", "light" to "Light", "dark" to "Dark"), prefs.colorMode) { prefs.colorMode = it } }
-        if (Winter.season) {
-            SettingRow("Winter", sub = "Winter icons, snow, frost and the New Year countdown") { Toggle(prefs.winter) { prefs.winter = it } }
-            // each part on its own, under the main switch while it is on
-            if (prefs.winter) {
-                SettingRow("Winter icons", sub = "Snowflakes, fir trees and a jingle bell in place of the usual icons") { Toggle(prefs.winterIcons) { prefs.winterIcons = it } }
-                SettingRow("Frost while it works", sub = "A line of frost runs round the input while the agent works") { Toggle(prefs.winterFrost) { prefs.winterFrost = it } }
-                SettingRow("Falling snow", sub = "Snow falls on the home screen") { Toggle(prefs.winterSnowfall) { prefs.winterSnowfall = it } }
-                SettingRow("New Year countdown", sub = "Days, hours, minutes and seconds to 1 January, then a day of fireworks") { Toggle(prefs.winterCountdown) { prefs.winterCountdown = it } }
-            }
-        }
-        SettingRow("Text size", last = true) { Segmented(TEXT_SIZES, prefs.textSize) { prefs.textSize = it } }
+        SettingRow("Color mode", last = true) { Segmented(listOf("system" to "System", "light" to "Light", "dark" to "Dark"), prefs.colorMode) { prefs.colorMode = it } }
     }
     Group("Window") {
         SettingRow(
             "Keep running in the tray",
             if (app.cl0udly.data.Tray.active) "Closing the window hides it; the agent keeps working. Quit from the cloud in the panel." else "Your panel has no tray, so closing the window quits.",
         ) { Switch(prefs.closeToTray) { prefs.closeToTray = it } }
+        SettingRow("Notifications", "When a reply is ready, cl0udly needs your OK or something fails, while the window is in the background.") {
+            Switch(prefs.notifyDone) { prefs.notifyDone = it }
+        }
         SettingRow("Sounds", "A soft note when a message goes, when a reply is done, when you pet the mascot.", last = true) {
             Switch(prefs.sounds) { prefs.sounds = it; if (it) app.cl0udly.data.Sounds.play(app.cl0udly.data.Sounds.S.Done) }
         }
@@ -324,147 +306,6 @@ private fun General() {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Appearance() {
-    val prefs = Graph.prefs
-    Head("Appearance", "The window keeps Claude desktop's frame; a look repaints it and changes fonts and messages.")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Looks.all.forEach { l -> LookCard(Looks.of(l.id), prefs.edition == l.id) { prefs.edition = l.id } }
-    }
-    // cl0udly has two designs under one look, as on the phone: the new paper one and the classic night sky
-    if (prefs.edition == "cloud") {
-        Spacer(Modifier.height(14.dp))
-        Group {
-            SettingRow("cl0udly style", "New is paper and ink; Classic is the night sky with pixel clouds.", last = true) {
-                Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).border(1.dp, Oc.c.border, androidx.compose.foundation.shape.RoundedCornerShape(50)).padding(3.dp)) {
-                    listOf("new" to "New", "classic" to "Classic").forEach { (id, label) ->
-                        val on = (prefs.cloudStyle == "classic") == (id == "classic")
-                        Box(
-                            Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(if (on) Oc.c.text else androidx.compose.ui.graphics.Color.Transparent)
-                                .hoverTap(androidx.compose.foundation.shape.RoundedCornerShape(50)) { prefs.cloudStyle = id }.padding(horizontal = 16.dp, vertical = 6.dp),
-                        ) { Txt(label, size = 13.sp, color = if (on) Oc.c.bg else Oc.c.textDim) }
-                    }
-                }
-            }
-        }
-    }
-    Spacer(Modifier.height(28.dp))
-    Group("Color mode") { ColorModeCards() }
-    Group {
-        SettingRow("AMOLED black", "Pure black in the dark theme, for OLED screens.") { Toggle(prefs.amoled) { prefs.amoled = it } }
-        SettingRow("Accent color", "Send button, links, toggles and highlights.", last = true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                app.cl0udly.ui.theme.ACCENTS.forEach { (hex, _) ->
-                    val col = hex.removePrefix("#").toLongOrNull(16)?.let { androidx.compose.ui.graphics.Color(0xFF000000 or it) }
-                    val on = prefs.accentColor == hex
-                    Box(
-                        Modifier.size(24.dp).clip(CircleShape).then(if (on) Modifier.border(2.dp, Oc.c.text, CircleShape) else Modifier)
-                            .hoverTap(CircleShape) { prefs.accentColor = hex }.padding(if (on) 4.dp else 2.dp).clip(CircleShape)
-                            .background(col ?: Oc.c.textDim),
-                    )
-                }
-            }
-        }
-    }
-    Group("Replies") {
-        SettingRow("Reply font") { Segmented(listOf("" to "Look's own", "sans" to "Sans", "serif" to "Serif", "mono" to "Mono"), prefs.replyFont) { prefs.replyFont = it } }
-        SettingRow("Line spacing") { Segmented(listOf("tight" to "Tight", "" to "Normal", "loose" to "Loose"), prefs.lineSpacing) { prefs.lineSpacing = it } }
-        SettingRow("Space between messages", last = true) { Segmented(listOf("compact" to "Compact", "" to "Normal", "roomy" to "Roomy"), prefs.chatDensity) { prefs.chatDensity = it } }
-    }
-    Group("Chat background") {
-        SettingRow("Picture", if (prefs.chatBackground.isBlank()) "Shown behind the chat, covered so text stays readable." else java.io.File(prefs.chatBackground).name, last = prefs.chatBackground.isBlank()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(if (prefs.chatBackground.isBlank()) "Pick" else "Change", primary = false) {
-                    val d = java.awt.FileDialog(null as java.awt.Frame?, "Chat background", java.awt.FileDialog.LOAD).apply { setFilenameFilter { _, n -> n.lowercase().substringAfterLast('.') in setOf("png", "jpg", "jpeg", "webp") }; isVisible = true }
-                    val name = d.file
-                    if (name != null) runCatching {
-                        // a copy of our own: the original may move or go later
-                        val f = java.io.File(app.cl0udly.data.Paths.data, "chat_bg_${System.currentTimeMillis()}." + name.substringAfterLast('.', "img"))
-                        java.io.File(d.directory, name).copyTo(f, overwrite = true)
-                        prefs.chatBackground.takeIf { it.isNotBlank() }?.let { java.io.File(it).delete() }
-                        prefs.chatBackground = f.absolutePath
-                    }
-                }
-                if (prefs.chatBackground.isNotBlank()) Button("Remove", primary = false) { java.io.File(prefs.chatBackground).delete(); prefs.chatBackground = "" }
-            }
-        }
-        if (prefs.chatBackground.isNotBlank()) SettingRow("How much it's covered", last = true) { Segmented(listOf("40" to "40%", "55" to "55%", "70" to "70%", "85" to "85%"), prefs.chatBgDim) { prefs.chatBgDim = it } }
-    }
-    Group("Quick replies") {
-        SettingRow("Above the input", "One click sends a phrase you use often.", last = !prefs.quickOn) { Toggle(prefs.quickOn) { prefs.quickOn = it } }
-        if (prefs.quickOn) Box(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Field(prefs.quickPhrases, { prefs.quickPhrases = it }, "One per line", Modifier.fillMaxWidth().heightIn(min = 70.dp).clip(Oc.round(8.dp)).border(1.dp, Oc.c.border, Oc.round(8.dp)).padding(10.dp), size = 14, singleLine = false)
-        }
-    }
-    Group("Share the look") {
-        SettingRow("Theme as text", "Interface, colors, fonts and spacing, to send or to keep.", last = true) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button("Copy", primary = false) { copyText(app.cl0udly.data.ThemeShare.export()); Graph.hub.toasts.tryEmit("Theme copied") }
-                Button("Paste", primary = false) {
-                    val t = runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as String }.getOrDefault("")
-                    Graph.hub.toasts.tryEmit(if (app.cl0udly.data.ThemeShare.import(t)) "Theme applied" else "The clipboard has no cl0udly theme")
-                }
-            }
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-    Txt("Sidebar", size = 16.sp, weight = FontWeight.Medium)
-    Spacer(Modifier.height(4.dp))
-    Txt("What the sidebar shows and in what order. New chat and More always stay.", size = 13.sp, color = Oc.c.textDim)
-    Spacer(Modifier.height(10.dp))
-    val names = mapOf("search" to "Search", "projects" to "Projects", "memory" to "Memory", "customize" to "Customize", "reflect" to "Reflect", "pinned" to "Pinned chats", "server" to "Server status")
-    // the top rows can move; pinned chats and the server status keep their places lower down
-    val order = prefs.sidebarRows
-    val rows = order + listOf("pinned", "server")
-    rows.forEachIndexed { i, k ->
-        SettingRow(names[k] ?: k, last = i == rows.lastIndex) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (k in order) {
-                    val at = order.indexOf(k)
-                    IconButton(Ic.ArrowUp, { prefs.moveSidebar(k, -1) }, size = 28.dp, icon = 15.dp, tint = if (at > 0) Oc.c.textDim else Oc.c.border)
-                    IconButton(Ic.ArrowDown, { prefs.moveSidebar(k, 1) }, size = 28.dp, icon = 15.dp, tint = if (at < order.lastIndex) Oc.c.textDim else Oc.c.border)
-                    Spacer(Modifier.width(10.dp))
-                }
-                Toggle(prefs.sidebarShows(k)) { prefs.toggleSidebar(k) }
-            }
-        }
-    }
-}
-
-/** A tiny window in the look's colors: sidebar, a bubble, a reply and the input. */
-@Composable
-private fun LookCard(l: Look, selected: Boolean, onClick: () -> Unit) {
-    val c = Oc.c
-    val p = if (c.isDark) l.dark else l.light
-    Column(
-        Modifier.width(232.dp).clip(Oc.round(14.dp)).border(if (selected) 2.dp else 1.dp, if (selected) c.accent else c.border, Oc.round(14.dp))
-            .hoverTap(Oc.round(14.dp), onClick = onClick).padding(10.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().height(128.dp).clip(Oc.round(9.dp)).background(p.bg)) {
-            if (l.sky) Box(Modifier.fillMaxSize().then(with(CloudBackdrop) { Modifier.backdrop(p.bg, p.isDark, "card-${l.id}", true) }))
-            Canvas(Modifier.fillMaxSize()) {
-                val k = size.width / 232f
-                val r = CornerRadius(5f * k * l.radius.coerceAtLeast(0.2f))
-                drawRect(p.sidebar, Offset.Zero, Size(58f * k, size.height))
-                repeat(4) { i -> drawRoundRect(p.textDim.copy(alpha = 0.5f), Offset(8f * k, (16f + i * 13f) * k), Size((30f + (i % 2) * 10f) * k, 4f * k), CornerRadius(2f * k)) }
-                if (l.user == "line") drawRoundRect(p.border, Offset(140f * k, 14f * k), Size(78f * k, 20f * k), r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2f))
-                else drawRoundRect(p.userBubble, Offset(140f * k, 14f * k), Size(78f * k, 20f * k), r)
-                repeat(3) { i -> drawRoundRect(p.text.copy(alpha = 0.7f), Offset(72f * k, (46f + i * 10f) * k), Size((128f - i * 30f) * k, 4f * k), CornerRadius(2f * k)) }
-                drawRoundRect(p.surface, Offset(68f * k, 94f * k), Size(156f * k, 24f * k), CornerRadius(7f * k * l.radius.coerceAtLeast(0.1f)))
-                drawRoundRect(p.border, Offset(68f * k, 94f * k), Size(156f * k, 24f * k), CornerRadius(7f * k * l.radius.coerceAtLeast(0.1f)), style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
-                drawCircle(p.accent, 5f * k, Offset(212f * k, 106f * k))
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt(l.title, size = 15.sp, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
-            if (selected) Icon(Ic.Check, 16.dp, c.accent)
-        }
-        Txt(l.sub, size = 12.sp, color = c.textDim, lineHeight = 17.sp, maxLines = 2)
-    }
-}
-
 @Composable
 private fun Mascot() {
     val c = Oc.c
@@ -477,9 +318,8 @@ private fun Mascot() {
     Spacer(Modifier.height(10.dp))
     Txt("Click it, double-click it, hold it, drag it, rub it back and forth, or shake the cursor over it.", size = 13.sp, color = c.textDim)
     Spacer(Modifier.height(14.dp))
-    // chess in full, the rest under "Show more": the same as the phone's mini game page, played with the mouse
+    // chess in full, the same as the phone's mini game page, played with the mouse
     var game by remember { mutableStateOf<String?>(null) }
-    var more by remember { mutableStateOf(false) }
     androidx.compose.animation.AnimatedContent(
         game, label = "game",
         transitionSpec = {
@@ -490,49 +330,20 @@ private fun Mascot() {
         if (shown == null) Column {
             app.cl0udly.ui.cloud.ChessShowcase(onPlay = { game = "chess" }, onHistory = { game = "chess-history" })
             Spacer(Modifier.height(10.dp))
-            val turn by androidx.compose.animation.core.animateFloatAsState(if (more) 90f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "more")
-            Row(Modifier.fillMaxWidth().clip(Oc.round(12.dp)).tap(scale = 0.99f) { more = !more }.padding(horizontal = 4.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Txt(if (more) "Show less" else "Show more", size = 14.sp, color = c.textDim, modifier = Modifier.weight(1f))
-                Icon(Ic.ChevronRight, 16.dp, c.textDim, Modifier.graphicsLayer { rotationZ = turn })
-            }
-            androidx.compose.animation.AnimatedVisibility(more, enter = androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.expandVertically(tween(Mo.SMALL, easing = Mo.Out)), exit = androidx.compose.animation.fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.shrinkVertically(tween(Mo.SMALL, easing = Mo.Out))) {
-                Column(Modifier.fillMaxWidth().clip(Oc.round(16.dp)).border(1.dp, c.border, Oc.round(16.dp))) {
-                    app.cl0udly.ui.cloud.MoreRow("Talk with cl0udly", "A voice conversation, like a call", { app.cl0udly.ui.cloud.TalkUi.open = true }) { Icon(Ic.Mic, 20.dp, c.text) }
-                    app.cl0udly.ui.cloud.GAME_CARDS.filter { it.first != "chess" }.forEach { (id, name, what) ->
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
-                        app.cl0udly.ui.cloud.MoreRow(name, what, { game = id }) {
-                            val ink = c.text; val dim = c.textDim; val accent = c.accent; val surface = c.surface; val dark = c.isDark
-                            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawGamePreview(id, ink, dim, accent, surface, dark) }
-                        }
-                    }
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
-                    Txt(app.cl0udly.data.I18n.t("Petted %d times").format(prefs.petCount.toIntOrNull() ?: 0), size = 12.sp, color = c.textDim, raw = true, modifier = Modifier.padding(14.dp))
-                }
-            }
+            Txt(app.cl0udly.data.I18n.t("Petted %d times").format(prefs.petCount.toIntOrNull() ?: 0), size = 12.sp, color = c.textDim, raw = true, modifier = Modifier.padding(horizontal = 4.dp))
         } else Column(Modifier.fillMaxWidth().clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp))) {
             Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(Ic.Back, { game = null })
                 Spacer(Modifier.width(4.dp))
-                Txt(if (shown.startsWith("chess")) "Chess" else app.cl0udly.ui.cloud.GAME_CARDS.first { it.first == shown }.second, size = 15.sp, weight = FontWeight.SemiBold)
+                Txt("Chess", size = 15.sp, weight = FontWeight.SemiBold)
             }
-            Box(Modifier.fillMaxWidth().height(if (shown.startsWith("chess")) 560.dp else 460.dp)) {
+            Box(Modifier.fillMaxWidth().height(560.dp)) {
                 when (shown) {
-                    "rain" -> app.cl0udly.ui.cloud.RainGame()
-                    "cups" -> app.cl0udly.ui.cloud.CupsGame()
-                    "echo" -> app.cl0udly.ui.cloud.EchoGame()
                     "chess" -> app.cl0udly.ui.cloud.ChessScreen()
                     "chess-history" -> app.cl0udly.ui.cloud.ChessScreen("history")
                 }
             }
         }
-    }
-    Spacer(Modifier.height(24.dp))
-    Group("Life") {
-        SettingRow("Eyes follow the cursor") { Toggle(prefs.mascotFollow) { prefs.mascotFollow = it } }
-        SettingRow("Gets sleepy when left alone") { Toggle(prefs.mascotSleepy) { prefs.mascotSleepy = it } }
-        SettingRow("Stretches on the first launch of the day") { Toggle(prefs.mascotMorning) { prefs.mascotMorning = it } }
-        SettingRow("Holidays and seasons", "Snow in winter, leaves in autumn, a hat on its birthday.") { Toggle(prefs.mascotSeasonal) { prefs.mascotSeasonal = it } }
-        SettingRow("Notices the charger", "On a laptop: cheers when plugged in, drowsy under 15 %.", last = true) { Toggle(prefs.mascotBattery) { prefs.mascotBattery = it } }
     }
 }
 
@@ -559,10 +370,6 @@ private fun Models() {
         SettingRow("Pollinations key", "Pollinations works again with a key from enter.pollinations.ai.", last = true) { Button("Add key", primary = false) { custom = "pollinations" } }
     }
     custom?.let { k -> CustomProviderDialog(k == "pollinations") { custom = null; scope.launch { mine = app.cl0udly.data.CustomProviders.list() } } }
-    Group("Models in chats") {
-        SettingRow("Model per chat", "Each chat keeps the model you picked in it. Off: one model for all chats.") { Switch(Graph.prefs.modelPerChat) { Graph.prefs.modelPerChat = it } }
-        SettingRow("Continue after a cut-off", "When the provider drops a reply midway, the agent carries on by itself.", last = true) { Switch(Graph.prefs.autoContinue) { Graph.prefs.autoContinue = it } }
-    }
     Group("Shown in the model picker") {
         val byProvider = hub.picks.groupBy { it.provider.name }
         if (byProvider.isEmpty()) SettingRow("No models yet", "The server is still starting, or no provider is connected.", last = true) { }
@@ -868,36 +675,17 @@ private fun Capabilities() {
 }
 
 @Composable
-private fun Notifications() {
-    val prefs = Graph.prefs
-    Head("Notifications", "Desktop notifications while the window is in the background.")
-    Group {
-        SettingRow("A reply is ready") { Switch(prefs.notifyDone) { prefs.notifyDone = it } }
-        SettingRow("cl0udly needs your OK", "A tool wants permission or the agent asks a question.") { Switch(prefs.notifyPermission) { prefs.notifyPermission = it } }
-        SettingRow("Errors") { Switch(prefs.notifyErrors) { prefs.notifyErrors = it } }
-        SettingRow("Try it", last = true) { Button("Send a test", primary = false) { app.cl0udly.data.Desktop.notify("cl0udly", app.cl0udly.data.I18n.t("Notifications work")) } }
-    }
-}
-
-@Composable
 private fun CodeSettings() {
     val c = Oc.c
     val prefs = Graph.prefs
     Head("Code", "How sessions in a project folder behave.")
-    Group("Transcript") {
-        SettingRow("Transcript view", "Normal hides the work in a summary; Verbose shows every step open.") {
-            Segmented(listOf("normal" to "Normal", "thinking" to "Thinking", "verbose" to "Verbose"), prefs.transcriptView) { prefs.transcriptView = it }
-        }
-        SettingRow("Width", last = true) { Segmented(listOf("narrow" to "Narrow", "wide" to "Wide"), prefs.transcriptWidth) { prefs.transcriptWidth = it } }
-    }
     Group("Permissions") {
         SettingRow("Default mode", "Auto lets the agent run tools without asking, like Claude's Auto.", last = true) {
             Segmented(listOf("manual" to "Ask", "auto" to "Auto"), prefs.permMode) { prefs.permMode = it }
         }
     }
     Group("Browser and files") {
-        SettingRow("Open links in the built-in browser") { Switch(prefs.linksInBrowser) { prefs.linksInBrowser = it } }
-        SettingRow("Show files the agent edits", "Opens Changes when a session edits files.", last = true) { Switch(prefs.autoOpenFiles) { prefs.autoOpenFiles = it } }
+        SettingRow("Open links in the built-in browser", last = true) { Switch(prefs.linksInBrowser) { prefs.linksInBrowser = it } }
     }
     Group("Terminal") {
         SettingRow("Shell", "Empty uses the system shell.", last = true) {
@@ -914,8 +702,8 @@ private fun CodeSettings() {
 val SHORTCUTS = listOf(
     "New chat" to "Ctrl+N", "Open a project" to "Ctrl+O", "Open a file" to "Ctrl+Shift+O", "Search" to "Ctrl+K", "Quick entry" to "Ctrl+Shift+Space",
     "Toggle sidebar" to "Ctrl+B", "Settings" to "Ctrl+,", "Context" to "Ctrl+I", "Terminal" to "Ctrl+`", "Browser" to "Ctrl+Shift+B",
-    "Changes" to "Ctrl+Shift+D", "Files" to "Ctrl+Shift+E", "Back" to "Ctrl+[", "Forward" to "Ctrl+]", "Bigger text" to "Ctrl+=",
-    "Smaller text" to "Ctrl+-", "Attach files" to "Ctrl+U", "Stop the reply" to "Esc", "New line" to "Shift+Enter", "Quit" to "Ctrl+Q",
+    "Changes" to "Ctrl+Shift+D", "Files" to "Ctrl+Shift+E", "Back" to "Ctrl+[", "Forward" to "Ctrl+]",
+    "Attach files" to "Ctrl+U", "Stop the reply" to "Esc", "New line" to "Shift+Enter", "Quit" to "Ctrl+Q",
 )
 
 @Composable
@@ -951,7 +739,6 @@ private fun DesktopApp() {
         SettingRow("Start with the session", "Opens cl0udly when you log in.") {
             Switch(prefs.runOnStartup) { prefs.runOnStartup = it; app.cl0udly.data.Desktop.runOnStartup(it) }
         }
-        SettingRow("Keep the computer awake", "While the agent works.") { Switch(prefs.keepAwake) { prefs.keepAwake = it } }
         SettingRow("Quick entry", "Ask from anywhere in the window.", last = true) { Txt("Ctrl+Shift+Space", size = 13.sp, family = Oc.mono, color = c.textDim) }
     }
     Group("Storage") {
@@ -987,51 +774,4 @@ private fun ColorModeCards() {
             }
         }
     }
-}
-
-/** Settings → Layout: the pieces borrowed from the new Claude app, each one on, off or changed here (as on the phone). */
-@Composable
-private fun LayoutPage() {
-    val prefs = Graph.prefs
-    Head("Layout", "Tabs, how chats are grouped, the + menu, files under replies, the folder and branch, the mic and code. Each can be turned off.")
-    Group("Tabs") {
-        SettingRow("Tabs at the bottom of the sidebar", "Icons for the main screens; the rows on top stay", last = !prefs.tabBar) { Toggle(prefs.tabBar) { prefs.tabBar = it } }
-        if (prefs.tabBar) {
-            val on = prefs.tabs.split(',').filter { it.isNotBlank() }
-            TABS.forEachIndexed { i, (k, label, _) ->
-                SettingRow(label, last = i == TABS.lastIndex) {
-                    Toggle(k in on) { v -> prefs.tabs = (if (v) on + k else on - k).let { l -> TABS.map { it.first }.filter { it in l } }.joinToString(",") }
-                }
-            }
-        }
-    }
-    Group("Chat list") {
-        SettingRow("Group chats", last = true) { Segmented(listOf("none" to "No groups", "day" to "By day", "status" to "By state", "folder" to "By folder"), prefs.listGroup) { prefs.listGroup = it } }
-    }
-    Group("Message field") {
-        SettingRow("The + menu") { Segmented(listOf("popover" to "Short", "full" to "Everything"), prefs.plusStyle) { prefs.plusStyle = it } }
-        SettingRow("Folder and branch above it", "In Code; a click opens Git") { Toggle(prefs.composerChips) { prefs.composerChips = it } }
-        SettingRow("Hold the mic to dictate", "Let go and the words go into the field", last = true) { Toggle(prefs.micHold) { prefs.micHold = it } }
-    }
-    Group("Replies and search") {
-        SettingRow("Changed files under a reply", "A Files button that lists and opens them") { Toggle(prefs.replyFiles) { prefs.replyFiles = it } }
-        SettingRow("Projects in search", last = true) { Toggle(prefs.searchProjects) { prefs.searchProjects = it } }
-    }
-    Group("Code") {
-        SettingRow("Wrap long lines") { Toggle(prefs.wrapLines) { prefs.wrapLines = it } }
-        SettingRow("+ and − in changes") { Toggle(prefs.diffSigns) { prefs.diffSigns = it } }
-        SettingRow("Code text size", last = true) { Segmented(listOf("11" to "Small", "12" to "Normal", "14" to "Large"), prefs.codeSize) { prefs.codeSize = it } }
-    }
-    Group("Reflect") {
-        SettingRow("In the sidebar", "Your week, month or year with cl0udly", last = true) { Toggle(prefs.sidebarShows("reflect")) { prefs.toggleSidebar("reflect") } }
-    }
-}
-
-/** Six steps of text size, the same as on the phone: three were too few. */
-internal val TEXT_SIZES = listOf("smaller" to "Smaller", "small" to "Small", "default" to "Default", "large" to "Large", "larger" to "Larger", "largest" to "Largest")
-
-/** One step bigger or smaller, stopping at the ends. */
-fun stepText(now: String, by: Int): String {
-    val i = TEXT_SIZES.indexOfFirst { it.first == now }.let { if (it < 0) 2 else it }
-    return TEXT_SIZES[(i + by).coerceIn(0, TEXT_SIZES.lastIndex)].first
 }

@@ -33,7 +33,6 @@ App data	Dados do app
 Appearance	Aparência
 App icon	Ícone do app
 Archive	Arquivar
-A reply is ready	Uma resposta está pronta
 Artifacts	Artefatos
 Ask	Perguntar
 Ask first	Perguntar primeiro
@@ -42,7 +41,6 @@ Ask me. Give me a task.	Me pergunte. Me dê uma tarefa.
 A soft note when a message goes, when a reply is done, when you pet the mascot.	Um som suave quando uma mensagem é enviada, quando uma resposta fica pronta, quando você faz carinho no mascote.
 A task	Uma tarefa
 At most	No máximo
-A tool wants permission or the agent asks a question.	Uma ferramenta quer permissão ou o agente faz uma pergunta.
 Attach files	Anexar arquivos
 Auto	Automático
 Auto lets the agent run tools without asking, like Claude's Auto.	O modo Automático permite que o agente execute ferramentas sem perguntar, como o Auto do Claude.
@@ -57,7 +55,6 @@ Backups cover the server on this phone. Switch to it first.	Os backups cobrem o 
 Battery	Bateria
 Behaviour	Comportamento
 Best human ever.	Melhor humano de todos.
-Bigger text	Texto maior
 Black, 1px lines, wide headings, one blue accent	Preto, linhas de 1px, títulos largos, um destaque azul
 Blue	Azul
 Boop.	Boop.
@@ -65,7 +62,6 @@ Bow	Laço
 Brainstorm	Brainstorm
 Brainstorm ideas for 	Brainstorm de ideias para 
 Brewing a storm	Armando uma tempestade
-Brief, and checks every step	Breve, e verifica cada passo
 Browser	Navegador
 Browser and files	Navegador e arquivos
 Browsing the web	Navegando na web
@@ -125,7 +121,6 @@ Delete message	Excluir mensagem
 Delete session?	Excluir sessão?
 Describe a task…	Descreva uma tarefa…
 Desktop app	App para desktop
-Desktop notifications while the window is in the background.	Notificações na área de trabalho enquanto a janela estiver em segundo plano.
 Dictate	Ditar
 Dictation	Ditado
 Did you know clouds weigh about 500 tonnes?	Sabia que uma nuvem pesa umas 500 toneladas?
@@ -231,7 +226,6 @@ Keep	Manter
 Keep calm	Mantenha a calma
 Keep it running	Manter em execução
 Keep running in the tray	Manter em execução na bandeja
-Keep the computer awake	Manter o computador acordado
 Keyboard shortcuts	Atalhos de teclado
 Knows its name, that it's a cloud living in this app, and names its real model when asked	Sabe o próprio nome, que é uma nuvem que vive neste app e, se perguntarem, diz o nome do modelo real.
 Language	Idioma
@@ -289,7 +283,6 @@ My team	Minha equipe
 Name	Nome
 Name (e.g. github)	Nome (ex.: github)
 Names, roles and settings…	Nomes, funções e configurações…
-Narrow	Estreito
 Neutral grey, like the desktop app on this PC	Cinza neutro, como o app de desktop neste PC
 New	Novo
 New chat	Novo chat
@@ -305,10 +298,8 @@ No Git	Sem Git
 No MCP servers configured. Connectors give the agent extra tools: databases, browsers, docs.	Nenhum servidor MCP configurado. Os conectores dão ao agente ferramentas extras: bancos de dados, navegadores, documentos.
 No merge conflicts.	Sem conflito de merge.
 no model	sem modelo
-Nope, I was over here.	Não, eu estava aqui.
 No rain today.	Sem chuva hoje.
 Normal	Normal
-Normal hides the work in a summary; Verbose shows every step open.	Normal oculta o trabalho em um resumo; Detalhado mostra cada etapa aberta.
 No scheduled tasks yet	Nenhuma tarefa agendada ainda
 No skills	Nenhuma habilidade
 No speech recognizer on this device	Nenhum reconhecedor de fala neste dispositivo
@@ -323,7 +314,6 @@ Nothing saved yet	Nada salvo ainda
 Nothing used in this window	Nada usado nesta janela
 Nothing yet	Nada ainda
 Notifications	Notificações
-Notifications work	Notificações funcionam
 Not the shaking!	A tremedeira, não!
 No usage in this window	Nenhum uso nesta janela
 Off	Desligado
@@ -342,7 +332,6 @@ Open folder…	Abrir pasta…
 Open in default browser	Abrir no navegador padrão
 Open links in built-in browser	Abrir links no navegador interno
 Open links in the built-in browser	Abrir links no navegador interno
-Opens Changes when a session edits files.	Abre Alterações quando uma sessão edita arquivos.
 Opens cl0udly when you log in.	Abre o cl0udly quando você faz login.
 Open the folder	Abrir a pasta
 Outfit	Visual
@@ -427,7 +416,6 @@ Select model	Selecionar modelo
 Select text	Selecionar texto
 Semicolons ready.	Ponto e vírgula a postos.
 Send	Enviar
-Send a test	Enviar um teste
 Sent with every new session, like Claude's personal preferences.	Enviado com cada nova sessão, como as preferências pessoais do Claude.
 Server	Servidor
 Server log	Log do servidor
@@ -443,19 +431,16 @@ Shelves	Prateleiras
 Shift+Enter	Shift+Enter
 Shortcuts	Atalhos
 Shorter replies and fewer tokens; re-reads its edits and runs the checks before handing work back.	Respostas mais curtas e menos tokens; relê as edições e executa as verificações antes de devolver o trabalho.
-Show files the agent edits	Mostrar arquivos que o agente edita
 Show me around	Fazer um tour
 Show me the prompt.	Quero ver o prompt.
 Show on the home screen	Mostrar na tela inicial
 Show steps	Mostrar etapas
-Show thinking	Mostrar raciocínio
 Sidebar	Barra lateral
 Sign out	Sair da conta
 Skills	Habilidades
 Skip	Pular
 Slash commands	Comandos de barra
 Small	Pequeno
-Smaller text	Texto menor
 Small model	Modelo pequeno
 Snow, leaves and confetti	Neve, folhas e confete
 Soft and warm, with serif replies	Suave e quente, com respostas em serifa
@@ -483,7 +468,6 @@ Tap, hold, pet or shake the phone	Toque, segure, faça carinho ou chacoalhe o ce
 Tap, hold, pet or shake: try it here.	Toque, segure, faça carinho ou chacoalhe: experimente aqui.
 Taps, pets and ping-pong	Toques, carinhos e pingue-pongue
 Tap the ghost for a chat that leaves no trace.	Toque no fantasma para um chat que não deixa rastros.
-Tap to start, then repeat after me.	Toque para começar e repita comigo.
 TASK INTERRUPTED	TAREFA INTERROMPIDA
 Tasks run while the app and the server are alive. The app keeps its server running in the background.	As tarefas rodam enquanto o app e o servidor estiverem ativos. O app mantém o servidor rodando em segundo plano.
 Teal	Azul-petróleo
@@ -491,7 +475,6 @@ Team	Equipe
 Terminal	Terminal
 Terracotta	Terracota
 Tests: let's find out.	Testes: vamos descobrir.
-Text size	Tamanho do texto
 That's nice.	Que bom.
 That tickles!	Isso faz cócegas!
 The agent runs in a Linux container (Ubuntu via proot) right on your device, no computer needed. 	O agente roda em um contêiner Linux (Ubuntu via proot) direto no seu dispositivo: sem precisar de computador. 
@@ -507,7 +490,6 @@ There is no try-catch.	Try-catch não há.
 The server listens on the local network with its password. The QR is in the Context panel.	O servidor escuta na rede local com a senha dele. O QR está no painel Contexto.
 The task was interrupted	A tarefa foi interrompida
 The terminal has you.	O terminal te pegou.
-The window keeps Claude desktop's frame; a look repaints it and changes fonts and messages.	A janela mantém a moldura do Claude desktop; um look a repinta e muda fontes e mensagens.
 Thinking	Pensando
 this computer	este computador
 This permanently removes the conversation and its history.	Isso remove permanentemente a conversa e o histórico dela.
@@ -521,8 +503,6 @@ Today	Hoje
 Together	Juntos
 Toggle sidebar	Alternar barra lateral
 Too slow!	Devagar demais!
-Transcript	Transcrição
-Transcript view	Visualização da transcrição
 Try again	Tentar novamente
 Try it	Experimente
 Tulip	Tulipa
@@ -539,7 +519,6 @@ Used for new messages	Usado para novas mensagens
 Used in the greeting.	Usado na saudação.
 Use memory	Usar memória
 Uses the motion sensor while visible	Usa o sensor de movimento enquanto está visível
-Verbose	Verboso
 Vibes: immaculate.	Vibe: impecável.
 Vibration	Vibração
 View	Ver
@@ -551,9 +530,6 @@ Want me to clean it up?	Quer que eu limpe?
 Want one?	Quer uma?
 Warm	Quente
 Was I snoring?	Eu estava roncando?
-Watch…	Observe…
-Watch closely…	Observe com atenção…
-Watch where I hide. Tap to start.	Veja onde eu me escondo. Toque para começar.
 Weekly	Semanal
 Welcome to my room.	Bem-vindo ao meu quarto.
 What are we building today?	O que a gente constrói hoje?
@@ -568,7 +544,6 @@ What's the plan?	Qual é o plano?
 What's up?	Qual é a boa?
 What the agent can use besides its own tools: connectors (MCP servers), skills, commands and agents.	O que o agente pode usar além das próprias ferramentas: conectores (servidores MCP), habilidades, comandos e agentes.
 What to remember	O que lembrar
-Where am I?	Onde eu estou?
 While the agent works (systemd-inhibit).	Enquanto o agente trabalha (systemd-inhibit).
 Whisper guesses it each time: any language, a few seconds slower.	O Whisper adivinha toda vez: qualquer idioma, alguns segundos mais lento.
 Whoa… the sky is spinning.	Uau… o céu está girando.
@@ -580,7 +555,6 @@ Winter is coming.	O inverno está chegando.
 Witch hat	Chapéu de bruxa
 Worked	Funcionou
 Working	Trabalhando
-Working style	Estilo de trabalho
 Works on my cloud.	Na minha nuvem funciona.
 Write	Escrever
 Write a small script that 	Escreva um pequeno script que 
@@ -588,7 +562,6 @@ Writing	Escrevendo
 Yes, delete all notes	Sim, excluir todas as notas
 You	Você
 You came to visit!	Você veio me visitar!
-You found me! Faster now.	Você me encontrou! Agora mais rápido.
 Your cl0udly	Seu cl0udly
 your computer	seu computador
 You're up to date	Você está em dia
@@ -610,13 +583,8 @@ Nothing has happened in this chat yet.	Ainda não aconteceu nada neste chat.
 Attached files	Arquivos anexados
 now	agora
 Who did what and when, with helpers and cost	Quem fez o quê e quando, com auxiliares e custo
-Talk with cl0udly	Falar com cl0udly
 Listening…	Ouvindo…
 Thinking…	Pensando…
-Got it…	Entendi…
-Click the cloud to interrupt	Clique na nuvem para interromper
-Click the cloud to talk	Clique na nuvem para falar
-Open the chat	Abrir o chat
 OpenCode updates	Atualizações do OpenCode
 Check now	Verificar agora
 Checking for a new OpenCode…	Procurando um novo OpenCode…
@@ -660,11 +628,7 @@ The cloud reacts when a reply is done or fails	A nuvem reage quando uma resposta
 The sidebar rows can be reordered in Settings → Appearance	As linhas da barra lateral podem ser reordenadas em Configurações → Aparência
 Code in replies is highlighted, with line numbers; a deleted chat can be brought back	O código nas respostas é realçado, com números de linha; um chat apagado pode ser recuperado
 Fixed: the "OK" error with GitHub Copilot, broken replies from GPT-OSS, the chat jumping down when you scroll up	Corrigido: o erro "OK" com GitHub Copilot, respostas quebradas do GPT-OSS, o chat pulando para baixo quando você rola para cima
-AMOLED black	Preto AMOLED
 Pure black in the dark theme	Preto puro no tema escuro
-Pure black in the dark theme, for OLED screens.	Preto puro no tema escuro, para telas OLED.
-Accent color	Cor de destaque
-Send button, links, toggles and highlights.	Botão de enviar, links, interruptores e realces.
 Amber	Âmbar
 Coral	Coral
 Your own server	Seu próprio servidor
@@ -747,22 +711,14 @@ Fonts, spacing, chat background, quick replies	Fontes, espaçamento, fundo do ch
 Replies	Respostas
 Reply font	Fonte das respostas
 The look's own	A do visual
-Look's own	Do visual
-Sans	Sem serifa
 Serif	Com serifa
 Monospace	Monoespaçada
 Mono	Mono
 Line spacing	Espaçamento entre linhas
-Tight	Apertado
-Loose	Solto
 Space between messages	Espaço entre mensagens
-Roomy	Amplo
-Chat background	Fundo do chat
 Pick a picture	Escolher uma imagem
 Change the picture	Trocar a imagem
 Shown behind the chat, covered so text stays readable	Exibida atrás do chat, coberta para o texto continuar legível
-Shown behind the chat, covered so text stays readable.	Exibida atrás do chat, coberta para o texto continuar legível.
-How much it's covered	O quanto ela está coberta
 Remove the picture	Remover a imagem
 Picture	Imagem
 Pick	Escolher
@@ -771,83 +727,34 @@ Remove	Remover
 Quick replies	Respostas rápidas
 Above the input	Acima do campo
 One tap sends a phrase you use often	Um toque envia uma frase que você usa com frequência
-One click sends a phrase you use often.	Um clique envia uma frase que você usa com frequência.
-One per line	Uma por linha
 Explain simpler	Explique de forma mais simples
 Fix it	Corrija
-Share the look	Compartilhar o visual
 Copy theme	Copiar tema
 Paste theme	Colar tema
-Theme as text	Tema como texto
 Interface, colors, fonts and spacing as text to send	Interface, cores, fontes e espaçamento como texto para enviar
-Interface, colors, fonts and spacing, to send or to keep.	Interface, cores, fontes e espaçamento, para enviar ou guardar.
 Apply a theme someone sent you	Aplicar um tema que alguém enviou para você
-Theme applied	Tema aplicado
-Theme copied	Tema copiado
-The clipboard has no cl0udly theme	A área de transferência não tem nenhum tema do cl0udly
 Paste	Colar
 Reflect	Refletir
-Past week	Última semana
-Past month	Último mês
-Past year	Último ano
-No chats in this time yet. Come back after a few.	Ainda não há chats nesse período. Volte depois de alguns.
-Your time with cl0udly	Seu tempo com o cl0udly
-Most active day	Dia mais ativo
-Peak hour	Horário de pico
-Days with cl0udly	Dias com o cl0udly
-Longest streak	Maior sequência
-Chats per day	Chats por dia
-What about	Sobre o quê
-Folders	Pastas
-cl0udly can put this into words: it starts a chat with these numbers and your chat names.	O cl0udly pode colocar isso em palavras: ele inicia um chat com esses números e os nomes dos seus chats.
-Write my summary	Escrever meu resumo
 Starting…	Iniciando…
 Research	Pesquisa
 Talk	Conversa
 Sunday	Domingo
-Monday	Segunda-feira
-Tuesday	Terça-feira
-Wednesday	Quarta-feira
-Thursday	Quinta-feira
-Friday	Sexta-feira
-Saturday	Sábado
 Layout	Layout
-Chat list	Lista de chats
-Group chats	Agrupar chats
-By day	Por dia
-By state	Por estado
-By folder	Por pasta
-No groups	Sem grupos
-Message field	Campo de mensagem
-Folder and branch above it	Pasta e branch acima
 Hold the mic to dictate	Segure o microfone para ditar
-Let go and the words go into the field	Solte e as palavras vão para o campo
-Replies and search	Respostas e busca
-Changed files under a reply	Arquivos alterados abaixo de uma resposta
-A Files button that lists and opens them	Um botão Arquivos que lista e abre os arquivos
 + and − in changes	+ e − nas alterações
 Code text size	Tamanho do texto do código
 Needs you	Precisa de você
 New replies	Novas respostas
 Other	Outros
 Archived	Arquivados
-Tabs, how chats are grouped, the + menu, files under replies, the folder and branch, the mic and code. Each can be turned off.	Abas, como os chats são agrupados, o menu +, arquivos sob as respostas, a pasta e a branch, o microfone e o código. Cada um pode ser desativado.
 Tabs	Abas
-Tabs at the bottom of the sidebar	Abas na parte inferior da barra lateral
-Icons for the main screens; the rows on top stay	Ícones para as telas principais; as linhas no topo permanecem
-The + menu	O menu +
 Short	Curto
 Everything	Tudo
-In Code; a click opens Git	No Code; um clique abre o Git
-Projects in search	Projetos na pesquisa
-In the sidebar	Na barra lateral
-Your week, month or year with cl0udly	Sua semana, mês ou ano com cl0udly
 Add files or photos	Adicionar arquivos ou fotos
 Add folder	Adicionar pasta
 Connectors (MCP)	Conectores (MCP)
 No skills yet	Nenhuma habilidade ainda
 Nothing changed yet	Nada mudou ainda
-Wrap long lines	Quebrar linhas longas
 Yesterday	Ontem
 Earlier	Anteriores
 Major bug fix: error 413 with Pollinations, copying Russian text on Wayland, Ctrl+, typing a comma	Correção importante: erro 413 com Pollinations, copiar texto em russo no Wayland, Ctrl+, digitando uma vírgula
@@ -984,7 +891,6 @@ Allow location	Permitir localização
 Allow once	Permitir uma vez
 Almost there. It opens as soon as setup finishes.	Quase lá: ele abre assim que a configuração terminar.
 Also run commands	Também executar comandos
-Also save as a file	Salvar também como arquivo
 And the odd autumn sneeze	E o espirro esquisito de outono
 Android asks once to let OpenCode install updates.	O Android pergunta uma vez para deixar o OpenCode instalar atualizações.
 Android refused the update	O Android recusou a atualização
@@ -1024,7 +930,6 @@ ChatGPT: open your GPT → Edit → Configure and copy Instructions. Claude: cop
 Chats and memory go both ways when the phone is on the same network	Conversas e memória vão nos dois sentidos quando o celular está na mesma rede
 Chats, memory, skills and settings from the file replace the ones here. The app restarts when it is done.	Conversas, memória, habilidades e configurações do arquivo substituem as daqui. O app reinicia quando terminar.
 Check automatically	Verificar automaticamente
-Check first	Verificar primeiro
 Check for updates	Verificar atualizações
 Check the connection and try again.	Verifique a conexão e tente novamente.
 Checking GitHub…	Verificando GitHub…
@@ -1042,7 +947,6 @@ Compact chat	Compactar conversa
 Compact context	Compactar contexto
 Compact it to free up room, or switch to a model with a bigger memory.	Compacte para liberar espaço ou mude para um modelo com mais memória.
 Compact rows	Compactar linhas
-Comparison table	Tabela de comparação
 Compatibility mode	Modo de compatibilidade
 Complete sign-in	Concluir login
 Confirm every file edit and command	Confirmar cada edição de arquivo e comando
@@ -1090,7 +994,6 @@ Deny	Negar
 Describe it, OpenCode writes it	Descreva, o OpenCode escreve
 Developer options → turn on “Disable child process restrictions”	Opções de desenvolvedor → ative “Disable child process restrictions”
 Dictation and voice mode	Ditado e modo de voz
-Directions at once	Direções de uma só vez
 Display size	Tamanho da tela
 Do a barrel roll,	Dá um barrel roll
 Do or do not.	Faça ou não faça.
@@ -1255,7 +1158,6 @@ No connected providers yet. Connect one in Settings → Providers.	Nenhum proved
 No facts on this shelf yet.	Nenhum fato nesta prateleira ainda.
 No file changes in this session yet.	Nenhuma alteração de arquivo nesta sessão ainda.
 No internet. Replies go on when it's back.	Sem internet. As respostas continuam quando voltar.
-No limit	Sem limite
 No paid usage yet	Nenhum uso pago ainda
 No projects yet	Nenhum projeto ainda
 No sessions match this filter.	Nenhuma sessão corresponde a este filtro.
@@ -1273,7 +1175,6 @@ Nothing picked: OpenCode files facts on any topic.	Nada selecionado: o OpenCode 
 Nothing remembered yet	Nada lembrado ainda
 Nothing saved yet.	Nada salvo ainda.
 Notices lasting facts and saves them	Identifica fatos duradouros e os salva
-Notify when it's done	Notificar quando terminar
 Once the agent answers, each model's cost shows up here.	Quando o agente responder, o custo de cada modelo aparece aqui.
 One account, one key that unlocks both plans. You pay OpenCode directly; the key stays on this phone.	Uma conta, uma chave: ela desbloqueia os dois planos. Você paga diretamente ao OpenCode; a chave fica neste celular.
 One does not simply	Ninguém simplesmente
@@ -1368,7 +1269,6 @@ Same as the chat	Igual ao chat
 Save as file	Salvar como arquivo
 Save preferences	Salvar preferências
 Save skill	Salvar habilidade
-Save the key facts to memory	Salvar os fatos-chave na memória
 Save to Downloads	Salvar em Downloads
 Saved to Download/OpenCode	Salvo em Download/OpenCode
 Saved to Downloads/OpenCode	Salvo em Downloads/OpenCode
@@ -1413,7 +1313,6 @@ Signed in with Google	Conectado com Google
 Signed in with email	Conectado com e-mail
 Signed in. Opening your API keys…	Conectado. Abrindo suas chaves de API…
 Signing in gh and git	Conectando gh e git
-Sites per search	Sites por pesquisa
 Skills teach OpenCode how to do a job your way. It loads one when the task fits, or when you type /name in the chat.	As habilidades ensinam o OpenCode a fazer um trabalho do seu jeito. Ele carrega uma quando a tarefa se encaixa, ou quando você digita /name no chat.
 Skip site	Pular site
 Skip this version	Pular esta versão
@@ -1498,7 +1397,6 @@ This phone can't run OpenCode. Tap to connect a computer	Este celular não conse
 This video can't play here	Este vídeo não pode ser reproduzido aqui
 To deploy	Fazer deploy ou não fazer deploy,
 Toggle plan mode	Alternar modo de plano
-Token budget	Orçamento de tokens
 Tokens in	Tokens de entrada
 Tokens out	Tokens de saída
 Too many requests to the free model. Wait a minute and try again.	Muitas solicitações ao modelo gratuito. Espere um minuto e tente novamente.
@@ -1548,7 +1446,6 @@ When to use it (optional)	Quando usar (opcional)
 While I work, tap the summary line to see every step: the commands I run, the files I edit, the live terminal.	Enquanto eu trabalho, toque na linha de resumo para ver cada etapa: os comandos que executo, os arquivos que edito, o terminal ao vivo.
 Wingardium Leviosa…	Wingardium Leviosa…
 With an OpenCode Go key, the three limits are read from opencode.ai: the same percents and reset times as opencode.ai/console,	Com uma chave OpenCode Go, os três limites são lidos de opencode.ai: as mesmas porcentagens e horários de reinicialização de opencode.ai/console,
-With no limit it runs until you stop it. Keep an eye on it.	Sem limite, ele roda até você parar. Fique de olho.
 Without a key Pollinations now takes only short prompts, shorter than OpenCode's own. With a key from enter.pollinations.ai it works again; requests are paid from your Pollinations balance.	Sem uma chave, o Pollinations agora aceita apenas prompts curtos, mais curtos que os do próprio OpenCode. Com uma chave de enter.pollinations.ai, volta a funcionar; as solicitações são pagas com o saldo do seu Pollinations.
 Working and done marks	marcas de em andamento e concluído
 Works with the Go plan	Funciona com o plano Go
@@ -1708,7 +1605,6 @@ Detailed	Detalhado
 Table	Tabela
 A .md in the outbox, linked in the chat	Um .md na caixa de saída, com link no chat
 Animation	Animação
-Reduced	Reduzida
 Standard	Padrão
 Medium	Médio
 Basic	Básico
@@ -1810,15 +1706,7 @@ Winter	Inverno
 Snow, frost and the New Year countdown	Neve, geada e contagem para o Ano Novo
 It reads this after the current step	Vai ler após o passo atual
 Change something on the way	Mudar algo no caminho
-Winter icons, snow, frost and the New Year countdown	Ícones de inverno, neve, geada e a contagem para o Ano Novo
-Winter icons	Ícones de inverno
-Snowflakes, fir trees and a jingle bell in place of the usual icons	Flocos de neve, pinheiros e um guizo no lugar dos ícones comuns
-Frost while it works	Geada enquanto trabalha
-A line of frost runs round the input while the agent works	Uma linha de geada corre ao redor do campo enquanto o agente trabalha
-Falling snow	Neve caindo
-Snow falls on the home screen	Neve cai na tela inicial
 New Year countdown	Contagem para o Ano Novo
-Days, hours, minutes and seconds to 1 January, then a day of fireworks	Dias, horas, minutos e segundos até 1 de janeiro, depois um dia de fogos
 How long the model thinks before it answers	Quanto o modelo pensa antes de responder
 Test levels	Testar níveis
 Testing levels…	Testando níveis…
@@ -1838,13 +1726,9 @@ Deep analysis and hard code	Análise profunda e código difícil
 The most depth for hard tasks	Máxima profundidade para tarefas difíceis
 The largest thinking budget	O maior orçamento de raciocínio
 Drag the corners	Arraste os cantos
-Models in chats	Modelos nas conversas
 Model per chat	Modelo por conversa
-Each chat keeps the model you picked in it. Off: one model for all chats.	Cada conversa guarda o modelo escolhido nela. Desligado: um modelo para todas.
 The provider cut the reply off midway	O provedor cortou a resposta no meio
 This is on the provider's side. It may have charged for the part it sent, so check your balance there before trying again, or pick another model.	Isso é do lado do provedor. Ele pode ter cobrado pela parte enviada, então confira o saldo lá antes de tentar de novo, ou escolha outro modelo.
-Continue after a cut-off	Continuar após um corte
-When the provider drops a reply midway, the agent carries on by itself.	Se o provedor cortar a resposta no meio, o agente continua sozinho.
 Continue from where you stopped.	Continue de onde parou.
 The provider cut the reply off, continuing	O provedor cortou a resposta, continuando
 %d more	mais %d
@@ -1943,8 +1827,6 @@ Couldn't read:	Não deu para ler:
 Searching:	Pesquisando:
 Searched:	Pesquisou:
 Read:	Leu:
-1 hour	1 hora
-2 hours	2 horas
 "Mode" follows the chat's permission mode.	"Modo" segue o modo de permissão do chat.
 Reply to cl0udly…	Responder ao cl0udly…
 Reply to OpenCode…	Responder ao OpenCode…
@@ -2157,21 +2039,10 @@ next	próxima
 off	desligada
 Name, e.g. Morning check	Nome, ex.: Checagem da manhã
 What to ask	O que perguntar
-cl0udly style	Estilo cl0udly
-What the sidebar shows and in what order. New chat and More always stay.	O que a barra lateral mostra e em que ordem. Novo chat e Mais ficam sempre.
 Customize	Personalizar
-Pinned chats	Chats fixados
-Server status	Status do servidor
 The little cloud lives on the home screen in the cl0udly look. It is the same one as on the phone.	A nuvenzinha mora na tela inicial do visual cl0udly. É a mesma do celular.
 Click it, double-click it, hold it, drag it, rub it back and forth, or shake the cursor over it.	Clique, dê clique duplo, segure, arraste, esfregue de um lado pro outro ou balance o cursor em cima dela.
 Life	Vida
-Eyes follow the cursor	Os olhos seguem o cursor
-Gets sleepy when left alone	Fica com sono quando fica sozinha
-Stretches on the first launch of the day	Se espreguiça na primeira abertura do dia
-Holidays and seasons	Feriados e estações
-Snow in winter, leaves in autumn, a hat on its birthday.	Neve no inverno, folhas no outono, chapéu no aniversário.
-Notices the charger	Percebe o carregador
-On a laptop: cheers when plugged in, drowsy under 15 %.	No notebook: comemora quando liga na tomada, fica sonolenta abaixo de 15 %.
 Shown in the model picker	Aparece no seletor de modelos
 The server is still starting, or no provider is connected.	O servidor ainda está iniciando, ou nenhum provedor está conectado.
 Add a provider	Adicionar um provedor
@@ -2206,7 +2077,6 @@ Put SKILL.md folders in ~/.config/opencode/skill or the project's .opencode/skil
 The model, agent and permission mode you use now, switched in one click from the model menu.	O modelo, o agente e o modo de permissão que você usa agora, trocados com um clique no menu de modelos.
 Code, Quick…	Código, Rápido…
 Empty uses the system shell.	Vazio usa o shell do sistema.
-While the agent works.	Enquanto o agente trabalha.
 Signed in	Conectado
 The key is saved, but OpenCode Go gave no models: check the key or the subscription.	A chave foi salva, mas o OpenCode Go não trouxe nenhum modelo: confira a chave ou a assinatura.
 OpenCode key	Chave do OpenCode
@@ -2218,7 +2088,6 @@ Add a note	Adicionar uma nota
 I prefer short answers in Russian	Prefiro respostas curtas em português
 Import memory: a .zip or .md files	Importar memória: um .zip ou arquivos .md
 Forget everything	Esquecer tudo
-Long tool output	Saída longa de ferramentas
 Connect a provider in Models.	Conecte um provedor em Modelos.
 What it does, e.g. checks the change and runs the tests	O que ele faz, ex.: confere a mudança e roda os testes
 The main agent can change this team itself too: ask it to add, rename or switch off a helper. Click a helper's cloud above the field to see its task, its thinking and its steps.	O agente principal também pode mudar essa equipe: peça para ele adicionar, renomear ou desligar um auxiliar. Clique na nuvem de um auxiliar acima do campo para ver a tarefa, o raciocínio e os passos dele.
@@ -2245,13 +2114,8 @@ Draw on a picture or crop it before sending: the pencil on an attached picture	D
 Memory graph in districts, one area per topic	Grafo da memória em bairros, uma área por assunto
 Fixed: messages shown twice, the server not starting on some Windows computers, no models on first start	Corrigido: mensagens aparecendo duas vezes, o servidor que não iniciava em alguns computadores com Windows, nenhum modelo na primeira abertura
 Pick it there before you send.	Escolha lá antes de enviar.
-When it runs out, it stops and writes the report from what it has.	Quando acaba, ele para e escreve o relatório com o que tiver.
-With helpers, each follows its own lead.	Com auxiliares, cada um segue uma pista.
 Save files	Salvar arquivos
 bit.ly, t.co and the like wait for your yes.	bit.ly, t.co e parecidos esperam o seu sim.
-One per line.	Um por linha.
-A .md in the chat's folder, linked in the chat.	Um .md na pasta do chat, com link no chat.
-Full plays the solar system once per start, then only the flight to Earth. Off shows the list alone.	Completo mostra o sistema solar uma vez a cada abertura, depois só o voo até a Terra. Desligado mostra só a lista.
 Black	Pretas
 White	Brancas
 Chess	Xadrez
@@ -2329,12 +2193,8 @@ Your color	Sua cor
 cl0udly comments on your moves. You can turn it off during the game too.	O cl0udly comenta seus lances. Dá para desligar durante a partida também.
 Play against cl0udly or an AI model	Contra o cl0udly ou um modelo de IA
 Rally the ball against the cloud	Rebata a bola contra a nuvem
-Catch the drops in a cup	Pegue as gotas no copo
-Find the cloud under a cup	Ache a nuvem embaixo do copo
-Repeat the pattern of lights	Repita a sequência de luzes
 times petted	carinhos recebidos
 best ping-pong rally	recorde no pingue-pongue
-A voice conversation, like a call	Por voz, como uma ligação
 Games	Jogos
 History	Histórico
 Victory	Vitória
@@ -2360,3 +2220,4 @@ Ask cl0udly in a chat to make one.	Peça ao cl0udly em um chat para criar uma.
 Where they live	Onde elas ficam
 Connectors give the agent extra tools: databases, browsers, docs.	Os conectores dão ao agente ferramentas extras: bancos de dados, navegadores, documentação.
 No chat, project or memory has these words.	Nenhum chat, projeto ou memória tem essas palavras.
+When a reply is ready, cl0udly needs your OK or something fails, while the window is in the background.	Quando uma resposta fica pronta, o cl0udly precisa do seu OK ou algo falha, com a janela em segundo plano.
