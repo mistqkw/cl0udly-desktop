@@ -126,7 +126,7 @@ object Looks {
         radius = 0f, radiusMax = 0f, user = "line",
     )
 
-    val all = listOf(cloud, warm, graphite, desktop, terminal)
+    val all = listOf(cloud, graphite)
     fun of(id: String): Look = all.firstOrNull { it.id == id }?.let { if (it === cloud && classic) cloudClassic else it } ?: of("cloud")
     /** cl0udly in its classic pixel design. */
     val classic: Boolean get() = Graph.prefs.cloudStyle == "classic"

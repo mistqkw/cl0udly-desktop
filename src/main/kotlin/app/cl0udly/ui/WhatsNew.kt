@@ -53,7 +53,6 @@ private val NOTES: Map<String, List<String>> = mapOf(
     ),
     "0.0.1 beta-3" to listOf(
         "Major bug fix: error 413 with Pollinations, copying Russian text on Wayland, Ctrl+, typing a comma",
-        "Reflect in the sidebar: your time with cl0udly over a week, a month or a year",
         "A right-click menu on messages and chats",
         "Chats grouped by day, state or folder, a small + menu",
         "A Files button under a reply; folder and branch above the input in code chats",

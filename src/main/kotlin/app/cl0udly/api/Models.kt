@@ -83,6 +83,8 @@ data class MessageInfo(
     val model: ModelRef? = null,
     val agent: String? = null,
     val mode: String? = null,
+    /** true on the reply that holds the summary written by /compact (or by auto-compaction). */
+    val summary: Boolean? = null,
     val cost: Double? = null,
     val tokens: Tokens? = null,
     val finish: String? = null,

@@ -96,6 +96,8 @@ fun AppMenu(open: Boolean, onDismiss: () -> Unit) {
             PopItem("Browser", Ic.Globe, hint = "Ctrl+Shift+B", checked = Nav.pane == "browser") { close(); onDismiss(); Nav.toggle("browser") }
             PopItem("Files", Ic.Folder, hint = "Ctrl+Shift+E", checked = Nav.pane == "files") { close(); onDismiss(); Nav.toggle("files") }
             PopDivider()
+            PopItem("Bigger text", hint = "Ctrl+=") { close(); onDismiss(); p.textSize = app.cl0udly.ui.stepText(p.textSize, 1) }
+            PopItem("Smaller text", hint = "Ctrl+-") { close(); onDismiss(); p.textSize = app.cl0udly.ui.stepText(p.textSize, -1) }
         })
         PopItem("Go", submenu = { close ->
             PopItem("Back", Ic.Back, hint = "Ctrl+[", enabled = Nav.canBack) { close(); onDismiss(); Nav.back() }
@@ -117,6 +119,8 @@ fun AppMenu(open: Boolean, onDismiss: () -> Unit) {
 @Composable
 fun LookMenu(open: Boolean, onDismiss: () -> Unit) {
     Menu(open, onDismiss) {
+        Looks.all.forEach { l -> MenuItem(null, l.title, checked = Graph.prefs.edition == l.id) { Graph.prefs.edition = l.id; onDismiss() } }
+        Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(Oc.c.border))
         listOf("system" to "Match system", "dark" to "Dark", "light" to "Light").forEach { (id, t) ->
             MenuItem(null, t, checked = Graph.prefs.colorMode == id) { Graph.prefs.colorMode = id; onDismiss() }
         }

@@ -197,7 +197,7 @@ fun ChatScreen(id: String) {
         else hub.undoFrom(id, m)
     } }
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides links) {
-    BoxWithConstraints(Modifier.fillMaxSize().chatPicture().fileDrop()) {
+    BoxWithConstraints(Modifier.fillMaxSize().fileDrop()) {
         val col = minOf(if (Graph.prefs.transcriptWidth == "wide") 1240.dp else M.column, maxWidth - 64.dp)
         // the messages run under the input, which floats over them half see-through: no edge the text
         // stops at, and the padding keeps the last line clear of it
@@ -306,17 +306,6 @@ fun ChatScreen(id: String) {
                 // the plan was written after the last message of yours: it is this reply's, done or not
                 val fresh = chat.messages.takeLastWhile { !it.info.isUser }.any { m -> m.parts.any { it.type == "tool" && it.raw.str("tool") == "todowrite" } }
                 if (perm == null && question == null) ProgressCard(chat.todos, busy, id, fresh)
-                // quick replies: one click sends a phrase you use often
-                if (Graph.prefs.quickOn && !busy && editing == null && perm == null && question == null && chat.messages.isNotEmpty()) {
-                    val phrases = Graph.prefs.quickPhrases.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                    if (phrases.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        phrases.take(6).forEach { ph ->
-                            Txt(ph, Modifier.clip(Oc.round(14.dp)).background(c.surface.copy(alpha = 0.92f)).border(1.dp, c.border, Oc.round(14.dp))
-                                .hoverTap(Oc.round(14.dp)) { stick = true; Graph.scope.launchIt { hub.send(id, ph) } }
-                                .padding(horizontal = 12.dp, vertical = 6.dp), size = 13.sp, raw = true)
-                        }
-                    }
-                }
                 if (editing != null || app.cl0udly.data.Rewind.undone[id] == true) Row(
                     Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Oc.round(12.dp)).background(c.surface).border(1.dp, c.border, Oc.round(12.dp)).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -363,22 +352,6 @@ private fun RewindDialog(messages: List<app.cl0udly.data.ChatMessage>, m: app.cl
     }
 }
 
-/** Your own picture behind the chat, covered by the background color so the text stays readable (as on the phone). */
-@Composable
-fun Modifier.chatPicture(): Modifier {
-    val pic = Graph.prefs.chatBackground
-    if (pic.isBlank()) return this
-    val img = remember(pic) { runCatching { org.jetbrains.skia.Image.makeFromEncoded(java.io.File(pic).readBytes()).toComposeImageBitmap() }.getOrNull() } ?: return this
-    val bg = Oc.c.bg
-    val dim = (Graph.prefs.chatBgDim.toIntOrNull() ?: 70).coerceIn(0, 90) / 100f
-    return this.drawBehind {
-        val k = maxOf(size.width / img.width, size.height / img.height)
-        val sw = (size.width / k).toInt().coerceIn(1, img.width); val sh = (size.height / k).toInt().coerceIn(1, img.height)
-        drawImage(img, androidx.compose.ui.unit.IntOffset((img.width - sw) / 2, (img.height - sh) / 2), androidx.compose.ui.unit.IntSize(sw, sh), dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt()))
-        drawRect(bg.copy(alpha = dim))
-    }
-}
-
 fun kotlinx.coroutines.CoroutineScope.launchIt(block: suspend () -> Unit) = launch { block() }
 
 /** Your message: pictures and files first (like Claude), the text bubble under them. */
@@ -421,6 +394,11 @@ private fun UserMessageBody(m: ChatMessage) {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun AssistantMessage(m: ChatMessage) {
+    // the summary of a compacted chat is a line across the chat, like Claude's; its text opens on a click
+    if (m.info.summary == true || m.info.mode == "compaction") {
+        CompactedLine(m.parts.filter { it.type == "text" }.joinToString("\n\n") { it.text }, m.info.time.completed != null)
+        return
+    }
     val c = Oc.c
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
@@ -963,4 +941,32 @@ private fun StallCard(s: app.cl0udly.data.Hub.Stall, onAgain: () -> Unit, onHide
 private fun foundMark(on: Boolean): Modifier {
     val a by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(if (on) 150 else 600), label = "found")
     return if (a > 0f) Modifier.background(Oc.c.accent.copy(alpha = 0.12f * a), Oc.round(14.dp)) else Modifier
+}
+
+/** "Compacted conversation" between two lines; a click shows the summary the model kept. */
+@Composable
+private fun CompactedLine(summary: String, done: Boolean) {
+    val c = Oc.c
+    var open by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().then(if (done && summary.isNotBlank()) Modifier.hoverTap(Oc.round(10.dp)) { open = !open } else Modifier).padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).height(1.dp).background(c.border))
+            Txt(if (done) "Compacted conversation" else "Compacting the conversation…", Modifier.padding(horizontal = 14.dp), size = 14.sp, color = c.textDim)
+            Box(Modifier.weight(1f).height(1.dp).background(c.border))
+        }
+        AnimatedVisibility(
+            open,
+            enter = androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.expandVertically(tween(Mo.MEDIUM, easing = Mo.Out)),
+            exit = androidx.compose.animation.fadeOut(tween(Mo.TAP, easing = Mo.Out)) + androidx.compose.animation.shrinkVertically(tween(Mo.SMALL, easing = Mo.Out)),
+        ) {
+            Column(Modifier.fillMaxWidth().clip(Oc.round(14.dp)).border(1.dp, c.border, Oc.round(14.dp)).padding(16.dp)) {
+                Txt("What the model kept", size = 12.sp, color = c.textDim)
+                Spacer(Modifier.height(8.dp))
+                Txt(summary, size = 13.sp, color = c.textDim, lineHeight = 19.sp, raw = true)
+            }
+        }
+    }
 }

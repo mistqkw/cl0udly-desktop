@@ -117,6 +117,7 @@ fun WindowScope.Shell(onClose: () -> Unit) {
                             is Screen.Chat -> ChatScreen(s.id)
                             Screen.Projects -> ProjectsScreen()
                             Screen.Memory -> MemoryScreen()
+                            Screen.Reflect -> ReflectScreen()
                         }
                     }
                     ServerBanner(Modifier.align(Alignment.TopCenter).padding(top = 10.dp))
@@ -182,6 +183,7 @@ private fun TitleCenter(modifier: Modifier) {
         when (s) {
             is Screen.Chat -> Graph.hub.session(s.id)?.let { SessionTitle(it) }
             Screen.Projects -> Txt("Projects", size = M.navText)
+            Screen.Reflect -> Txt("Reflect", size = M.navText)
             Screen.Memory -> Txt("Memory", size = M.navText)
             Screen.Home -> if (Graph.prefs.mode == "code" && Nav.project != null) Txt(File(Nav.project!!).name, size = M.navText)
         }
@@ -209,6 +211,11 @@ fun SessionMenu(s: Session, close: () -> Unit, inTitle: Boolean = false) {
     PopItem("Git", Ic.Code, sub = if (inTitle) "Changes, commit, pull and push in this chat's folder" else null) { close(); GitUi.id = s.id }
     PopItem("Files", Ic.File, submenu = { c2 -> FileItems(remember(s.id) { Graph.hub.chat(s.id).messages.flatMap { changedFiles(it.parts) }.distinct() }) { c2(); close() } })
     if (inTitle) {
+        PopItem("Transcript view", Ic.Layers, value = prefs.transcriptView.replaceFirstChar { it.uppercase() }, submenu = { c2 ->
+            listOf("normal" to "Normal", "thinking" to "Show thinking", "verbose" to "Verbose").forEach { (id, l) ->
+                PopItem(l, checked = prefs.transcriptView == id) { c2(); close(); prefs.transcriptView = id }
+            }
+        })
         PopItem("Compact", Ic.Layers, sub = "Summarize to free up the context") { close(); hub.compact(s.id) }
         PopItem("Export as Markdown", Ic.Download) {
             close()
@@ -316,6 +323,7 @@ private fun Sidebar() {
                     "projects" -> NavRow(Ic.Folder, "Projects", selected = Nav.screen == Screen.Projects) { Nav.go(Screen.Projects) }
                     "memory" -> NavRow(MEMORY_ICON, "Memory", selected = Nav.screen == Screen.Memory) { Nav.go(Screen.Memory) }
                     "customize" -> NavRow(Ic.Sliders, "Customize") { Nav.settings = "capabilities" }
+                    "mascot" -> NavRow(Ic.Cloud, "Mini game", selected = Nav.settings == "mascot") { Nav.settings = "mascot" }
                 }
             }
             Box {
@@ -576,7 +584,9 @@ private fun AccountRow() {
             PopItem("Account", Ic.User, value = if (prefs.signedIn.isBlank()) "Sign in" else null) { menu = false; Nav.settings = "account" }
             PopItem("Memory", Ic.Bulb) { menu = false; Nav.settings = "memory" }
             PopItem("Usage", Ic.Gauge) { menu = false; Nav.settings = "usage" }
-            PopItem("Color mode", Ic.Palette, submenu = { close ->
+            PopItem("Look", Ic.Palette, value = Looks.of(prefs.edition).title, submenu = { close ->
+                Looks.all.forEach { l -> PopItem(l.title, checked = prefs.edition == l.id) { close(); menu = false; prefs.edition = l.id } }
+                PopDivider()
                 listOf("system" to "Match system", "dark" to "Dark", "light" to "Light").forEach { (id, t) ->
                     PopItem(t, checked = prefs.colorMode == id) { close(); menu = false; prefs.colorMode = id }
                 }
@@ -731,6 +741,7 @@ private fun TabRow() {
                 "code" -> prefs.mode == "code" && (Nav.screen is Screen.Chat || Nav.screen == Screen.Home)
                 "projects" -> Nav.screen == Screen.Projects
                 "memory" -> Nav.screen == Screen.Memory
+                "reflect" -> Nav.screen == Screen.Reflect
                 else -> false
             }
             Box(
@@ -740,6 +751,7 @@ private fun TabRow() {
                         "code" -> { prefs.mode = "code"; Nav.go(Screen.Home) }
                         "projects" -> Nav.go(Screen.Projects)
                         "memory" -> Nav.go(Screen.Memory)
+                        "reflect" -> Nav.go(Screen.Reflect)
                         "search" -> Nav.search = true
                         "scheduled" -> Nav.settings = "scheduled"
                     }

@@ -210,6 +210,14 @@ internal fun HelpersPage() {
     val scope = rememberCoroutineScope()
     fun apply() = scope.launch { Helpers.sync() }
     Head("Helpers", "How cl0udly works, and which other models it may call for help. A helper works on its own piece and reports back; it shows as a small cloud above the field.")
+    Group("Working style") {
+        SettingRow("Brief, and checks every step", "Shorter replies, fewer tokens; it re-reads its edits and runs the checks before handing work back.") {
+            Toggle(prefs.brainStyle) { prefs.brainStyle = it; Helpers.writeSettings() }
+        }
+        SettingRow("Long tool output", "Cut to its beginning and end; the full text goes to a file it can read in parts. Saves tokens.", last = true) {
+            Segmented(listOf("0" to "Keep", "8000" to "8k", "12000" to "12k", "20000" to "20k"), prefs.brainPrune) { prefs.brainPrune = it; Helpers.writeSettings() }
+        }
+    }
     Group("Helpers at once") {
         SettingRow("At most", "How many helpers it may start in one go.", last = true) {
             Segmented((1..5).map { "$it" to "$it" }, prefs.helperParallel) { prefs.helperParallel = it; Helpers.writeSettings() }
