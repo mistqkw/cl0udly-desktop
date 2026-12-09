@@ -284,8 +284,8 @@ fun Composer(
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            below?.invoke()
-            Spacer(Modifier.weight(1f))
+            // the folder on the left takes what the model and the rest leave: in a narrow window it ends with "…"
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { below?.invoke() }
             VoiceWave(voice.state)
             if (sessionId != null) ContextRing(sessionId)
             ModelPicker()

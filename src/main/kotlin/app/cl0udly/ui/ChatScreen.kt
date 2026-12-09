@@ -395,7 +395,7 @@ private fun UserMessageBody(m: ChatMessage) {
 @Composable
 internal fun AssistantMessage(m: ChatMessage) {
     // the summary of a compacted chat is a line across the chat, like Claude's; its text opens on a click
-    if (m.info.summary == true || m.info.mode == "compaction") {
+    if (m.info.isSummary) {
         CompactedLine(m.parts.filter { it.type == "text" }.joinToString("\n\n") { it.text }, m.info.time.completed != null)
         return
     }

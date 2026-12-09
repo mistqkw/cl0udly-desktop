@@ -77,7 +77,7 @@ fun Home() {
             Composer(
                 big = true, busy = false,
                 onSend = { t, files -> Graph.scope.launchSend(dir, t, files) },
-                placeholder = if (code) "Describe a task for ${File(dir).name}" else "How can I help you today?",
+                placeholder = if (code) "Describe a task" else "How can I help you today?",
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
                 directory = if (code) dir else null,
             )
@@ -216,7 +216,7 @@ private fun FolderChip(dir: String) {
         Row(Modifier.hoverTap(Oc.round(8.dp)) { open = true }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.Folder, 15.dp, c.textDim)
             Spacer(Modifier.width(8.dp))
-            Txt(File(dir).name, size = 14.sp, color = c.textDim)
+            Txt(File(dir).name, size = 14.sp, color = c.textDim, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(4.dp))
             Icon(Ic.Chevron, 14.dp, c.textDim)
         }
