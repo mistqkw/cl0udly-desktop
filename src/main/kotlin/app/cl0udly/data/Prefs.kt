@@ -222,6 +222,12 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var recentModels by str("")
     /** Models hidden from the picker (OpenCode desktop: Settings → Models toggles). */
     var hiddenModels by str("")
+    /** Custom instruction sets (JSON), the one in use, and the switch for them all. */
+    var instructionSets by str("")
+    var activeInstructions by str("")
+    var instructionsOn by flag(true)
+    /** OpenCode's undo history (project snapshots before each edit); off saves gigabytes. */
+    var undoHistory by flag(true)
     /** manual: ask before tools; auto: allow everything, like Claude's Auto. */
     var permMode by str("manual")
     /** normal | thinking | verbose: how much of the agent's work the transcript shows. */

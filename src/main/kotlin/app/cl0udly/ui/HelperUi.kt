@@ -289,6 +289,7 @@ private fun HelperCard(sessionId: String, r: HelperRun, variant: Int, close: () 
             }
             app.cl0udly.ui.kit.IconButton(Ic.Close, { close() }, size = 30.dp, icon = 15.dp)
         }
+        Txt(Helpers.role(r.agent), Modifier.padding(start = 22.dp, end = 22.dp, bottom = 12.dp), size = 13.sp, color = c.textDim)
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 16.dp)) {
             Txt("Task", size = 12.sp, color = c.textDim, weight = FontWeight.Medium)

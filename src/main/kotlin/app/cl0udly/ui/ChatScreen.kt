@@ -419,7 +419,7 @@ internal fun AssistantMessage(m: ChatMessage) {
         }
         m.info.errorMessage?.takeIf { m.info.errorName != "MessageAbortedError" }?.let {
             if (app.cl0udly.data.Limits.isLimit(m.info.errorName, it)) LimitCard(it, m.info.sessionID)
-            else ErrorCard(m.info.errorName, it, m.info.sessionID)
+            else ErrorCard(m.info.errorName, it, m.info.sessionID, (m.info.providerID ?: m.info.model?.providerID)?.let { pr -> (m.info.modelID ?: m.info.model?.model)?.let { md -> "$pr/$md" } })
         }
         val text = groups.filterIsInstance<Group.Text>().joinToString("\n\n") { it.text }
         val pics = remember(text, m.parts.size) { picturesIn(m, text) }
@@ -451,19 +451,39 @@ internal fun AssistantMessage(m: ChatMessage) {
     }
 }
 
-/** A sent file or folder under the message: an icon and its name. */
+/**
+ * A sent file or folder, as on the phone: a flat card with a hairline, the kind on the left as a small square
+ * with the extension ("PDF", "KT"), the name and "PDF, 1.2 MB" under it. A click opens it.
+ */
 @Composable
 private fun FileChip(name: String, folder: Boolean, path: String?) {
     val c = Oc.c
     val open = path?.let { p -> { if (folder) app.cl0udly.data.Desktop.open(p) else FileView.open(p) } }
+    val shape = Oc.round(14.dp)
+    val size = remember(path) { path?.let { java.io.File(it) }?.takeIf { it.isFile }?.length() }
+    val kind = if (folder) app.cl0udly.data.I18n.t("Folder") else name.substringAfterLast('.', "").uppercase().ifBlank { "FILE" } // i18n-ignore
     Row(
-        Modifier.height(40.dp).clip(Oc.round(10.dp)).border(1.dp, c.border, Oc.round(10.dp))
-            .then(if (open != null) Modifier.hoverTap(Oc.round(10.dp), onClick = open) else Modifier).padding(horizontal = 12.dp),
+        Modifier.widthIn(min = 180.dp, max = 300.dp).clip(shape).background(c.surface).border(1.dp, c.border, shape)
+            .then(if (open != null) Modifier.hoverTap(shape, onClick = open) else Modifier).padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (folder) Ic.Folder else iconFor(name), 15.dp, c.textDim)
-        Spacer(Modifier.width(8.dp))
-        Txt(name, size = 13.sp, maxLines = 1, modifier = Modifier.widthIn(max = 220.dp))
+        ExtBadge(name, folder)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Txt(name, size = 14.sp, weight = FontWeight.Medium, maxLines = 1, raw = true)
+            Txt(listOfNotNull(kind, size?.let { human(it) }).joinToString(", "), size = 12.sp, color = c.textDim, maxLines = 1, raw = true)
+        }
+    }
+}
+
+/** The file's kind as a small square with its extension in mono; a folder gets its icon. */
+@Composable
+internal fun ExtBadge(name: String, folder: Boolean = false, side: androidx.compose.ui.unit.Dp = 36.dp) {
+    val c = Oc.c
+    val ext = name.substringAfterLast('.', "").take(4).uppercase()
+    Box(Modifier.size(side).clip(Oc.round(9.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) {
+        if (folder || ext.isBlank()) Icon(if (folder) Ic.Folder else iconFor(name), side * 0.45f, c.textDim)
+        else Txt(ext, size = if (ext.length > 3) 9.sp else 10.sp, color = c.textDim, weight = FontWeight.Medium, family = Oc.mono, raw = true, maxLines = 1)
     }
 }
 
@@ -848,10 +868,14 @@ private fun smoothText(target: String, live: Boolean): String {
  */
 /** What went wrong in plain words, a way on, and the raw message under "Details" (as on the phone). */
 @Composable
-private fun ErrorCard(name: String?, message: String, sessionId: String) {
+private fun ErrorCard(name: String?, message: String, sessionId: String, modelKey: String? = null) {
     val c = Oc.c
     val m = message.lowercase()
+    // the key works, only not for this model: the provider lists models a plan doesn't include ("API key is
+    // not allowed to use model …"); before "api key" below, which would ask to sign in again for nothing
+    val noAccess = m.contains("not allowed to use model") || m.contains("does not have access to model") || m.contains("no access to model") || m.contains("model_not_found") || m.contains("not available for your") // i18n-ignore
     val (title, hint) = when {
+        noAccess -> "Your key can't use this model" to "The provider lists it, but your plan or key doesn't include it. Hide it from the menu and pick another."
         name == "ProviderAuthError" || m.contains("unauthorized") || m.contains("api key") || m.contains("401") ->
             "The model's service didn't accept the sign-in" to "Sign in again in Settings, or pick a model that needs no account."
         m.contains("context") && (m.contains("length") || m.contains("too long") || m.contains("maximum") || m.contains("window")) ->
@@ -875,7 +899,13 @@ private fun ErrorCard(name: String?, message: String, sessionId: String) {
         }
         Txt(hint, size = 13.sp, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.clip(Oc.round(8.dp)).background(c.text).hoverTap(Oc.round(8.dp)) { Graph.hub.retryLast(sessionId) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
+            if (noAccess && modelKey != null) Box(Modifier.clip(Oc.round(8.dp)).background(c.text).hoverTap(Oc.round(8.dp)) {
+                if (modelKey !in Graph.prefs.hiddenModelSet) Graph.prefs.toggleHidden(modelKey)
+                Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Hidden. Settings, Models brings it back"))
+            }.padding(horizontal = 14.dp, vertical = 7.dp)) {
+                Txt("Hide this model", size = 13.sp, color = c.bg, weight = FontWeight.Medium)
+            }
+            else Box(Modifier.clip(Oc.round(8.dp)).background(c.text).hoverTap(Oc.round(8.dp)) { Graph.hub.retryLast(sessionId) }.padding(horizontal = 14.dp, vertical = 7.dp)) {
                 Txt("Try again", size = 13.sp, color = c.bg, weight = FontWeight.Medium)
             }
             Spacer(Modifier.width(14.dp))

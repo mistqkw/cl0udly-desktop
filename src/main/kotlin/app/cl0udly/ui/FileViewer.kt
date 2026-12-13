@@ -562,16 +562,17 @@ internal fun MediaTile(path: String) {
 internal fun FileCard(path: String) {
     val c = Oc.c
     val f = remember(path) { File(path) }
+    val shape = Oc.round(14.dp)
     Row(
-        Modifier.widthIn(max = 420.dp).clip(Oc.round(12.dp)).border(1.dp, c.border, Oc.round(12.dp)).hoverTap(Oc.round(12.dp)) { if (f.isDirectory) Desktop.open(path) else FileView.open(path) }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+        Modifier.widthIn(max = 420.dp).clip(shape).background(c.surface).border(1.dp, c.border, shape).hoverTap(shape) { if (f.isDirectory) Desktop.open(path) else FileView.open(path) }
+            .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(34.dp).clip(Oc.round(8.dp)).background(c.surfaceHigh), contentAlignment = Alignment.Center) { Icon(if (f.isDirectory) Ic.Folder else Ic.File, 16.dp, c.textDim) }
-        Spacer(Modifier.width(10.dp))
+        ExtBadge(f.name, f.isDirectory)
+        Spacer(Modifier.width(12.dp))
         Column {
-            Txt(f.name, size = 14.sp, weight = FontWeight.Medium, maxLines = 1)
-            Txt((if (f.isDirectory) "Folder" else f.extension.uppercase().ifBlank { "File" } + "  " + human(f.length())), size = 12.sp, color = c.textDim, maxLines = 1)
+            Txt(f.name, size = 14.sp, weight = FontWeight.Medium, maxLines = 1, raw = true)
+            Txt(if (f.isDirectory) app.cl0udly.data.I18n.t("Folder") else f.extension.uppercase().ifBlank { "FILE" } + ", " + human(f.length()), size = 12.sp, color = c.textDim, maxLines = 1, raw = true) // i18n-ignore
         }
         if (f.isFile) {
             Spacer(Modifier.width(14.dp))

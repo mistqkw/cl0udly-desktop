@@ -217,3 +217,4 @@ Couldn't export: (.*)	Не получилось экспортировать: $1
 (\d+) sessions · updated (.+)	Сессий: $1 · обновлено $2
 Frees up (.+)	Освободится $1
 (\S+) is out	Вышла $1
+Show in the model menu: tick the ones your key can use \((\d+) of (\d+)\)	Показывать в меню моделей: отметь те, что доступны ключу ($1 из $2)

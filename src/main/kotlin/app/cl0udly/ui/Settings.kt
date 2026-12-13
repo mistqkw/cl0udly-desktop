@@ -498,6 +498,7 @@ private fun Models() {
     var keyFor by remember { mutableStateOf<AllProvider?>(null) }
     // "custom" for your own server, "pollinations" for its key
     var custom by remember { mutableStateOf<String?>(null) }
+    var addTo by remember { mutableStateOf<Pair<String, String>?>(null) }
     var mine by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     suspend fun load() = runCatching { Graph.api.allProviders() }.getOrNull()?.let { all = it.all; connected = it.connected }
     LaunchedEffect(Unit) { load(); mine = app.cl0udly.data.CustomProviders.list() }
@@ -536,8 +537,37 @@ private fun Models() {
                 if (p.id in connected) Row(verticalAlignment = Alignment.CenterVertically) {
                     Txt("Connected", size = 13.sp, color = c.ok)
                     Spacer(Modifier.width(10.dp))
+                    // models the catalogue doesn't list, added by their id
+                    Button("Add model ID", primary = false) { addTo = p.id to p.name.ifBlank { p.id } }
+                    Spacer(Modifier.width(8.dp))
                     Button("Remove", primary = false) { scope.launch { runCatching { Graph.api.removeAuth(p.id); Graph.api.disposeAll() }; load(); hub.loadModels() } }
                 } else Button("Add key", primary = false) { keyFor = p }
+            }
+        }
+    }
+    addTo?.let { (pid, pname) ->
+        var ids by remember(pid) { mutableStateOf("") }
+        androidx.compose.ui.window.Dialog(onDismissRequest = { addTo = null }) {
+            Column(Modifier.width(460.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(20.dp)) {
+                Txt(pname, size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading, raw = true)
+                Spacer(Modifier.height(6.dp))
+                Txt("Add models by their ID, as the provider names them. Separate several with commas.", size = 13.sp, color = c.textDim)
+                Spacer(Modifier.height(14.dp))
+                Field(ids, { ids = it }, "e.g. gpt-4.1-mini", Modifier.fillMaxWidth().clip(Oc.round(10.dp)).border(1.dp, c.border, Oc.round(10.dp)).padding(12.dp))
+                Spacer(Modifier.height(16.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    Button("Cancel", primary = false) { addTo = null }
+                    Button("Add") {
+                        val list = ids.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                        if (list.isEmpty()) return@Button
+                        addTo = null
+                        scope.launch {
+                            runCatching { app.cl0udly.data.CustomProviders.addModels(pid, list) }
+                                .onSuccess { Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Added to the model menu") + ": " + list.joinToString(", ")) }
+                                .onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't add") }
+                        }
+                    }
+                }
             }
         }
     }
@@ -589,7 +619,24 @@ private fun Server() {
         SettingRow("Address", "Only this computer can reach it.") { Txt("127.0.0.1:${prefs.serverPort}", size = 13.sp, family = Oc.mono, color = c.textDim) }
         SettingRow("Live updates", null) { Txt(if (connected) "Connected" else "Not connected", size = 14.sp, color = if (connected) c.ok else c.warn) }
         SettingRow("Log", Graph.runtime.logFile.absolutePath) { Button("Open", primary = false) { openFolder(Graph.runtime.logFile.parent) } }
-        SettingRow("Restart the server", last = true) { Button("Restart", primary = false) { Graph.runtime.restart() } }
+        SettingRow("Restart the server") { Button("Restart", primary = false) { Graph.runtime.restart() } }
+        // the database couldn't update (desktop issue #1): moved aside, a fresh one, nothing deleted
+        SettingRow("Repair the database", "When the server won't start because of its database. The old one is kept as a copy") {
+            Button("Repair", primary = false) { Graph.runtime.repairDatabase() }
+        }
+        // OpenCode's copies of the project before each edit: gigabytes after long tasks
+        SettingRow("Keep undo history", "OpenCode saves a copy of the project before each edit, so changes can be undone. Off saves a lot of space") {
+            var on by remember { mutableStateOf(prefs.undoHistory) }
+            val scope = rememberCoroutineScope()
+            Switch(on) { v ->
+                on = v; prefs.undoHistory = v
+                scope.launch { runCatching { Graph.api.patchGlobalConfig(kotlinx.serialization.json.buildJsonObject { put("snapshot", kotlinx.serialization.json.JsonPrimitive(v)) }) } }
+            }
+        }
+        val snaps by androidx.compose.runtime.produceState(-1L, st) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Graph.runtime.snapshotsSize() } }
+        SettingRow("Clear undo history", when { snaps < 0 -> app.cl0udly.data.I18n.t("Counting…"); snaps == 0L -> app.cl0udly.data.I18n.t("Empty"); else -> human(snaps) }, last = true) {
+            Button("Clear", primary = false) { Graph.runtime.clearSnapshots() }
+        }
     }
     Group("OpenCode updates") {
         val up = Graph.ocUpdater
@@ -713,6 +760,7 @@ private fun Instructions() {
     var ptext by remember(project) { mutableStateOf(project?.let { runCatching { java.io.File(it, "AGENTS.md").readText() }.getOrNull() }.orEmpty()) }
     var psaved by remember(project) { mutableStateOf(ptext) }
     Head("Your cl0udly", "Instructions every session follows. OpenCode reads them from AGENTS.md, the same file the terminal version uses.")
+    InstructionSets()
     Group("For every session") {
         Column(Modifier.padding(18.dp)) {
             Field(text, { text = it }, "Answer in Russian. Prefer small commits. Never touch the release keys…",
@@ -737,6 +785,60 @@ private fun Instructions() {
             }
         }
     }
+}
+
+/**
+ * Custom instructions in named sets, as on the phone: one in use, a switch for them all. What a set says is
+ * the user's choice and responsibility, and the page says so.
+ */
+@Composable
+private fun InstructionSets() {
+    val c = Oc.c
+    val p = Graph.prefs
+    val I = app.cl0udly.data.Instructions
+    var sets by remember { mutableStateOf(I.sets()) }
+    var active by remember { mutableStateOf(p.activeInstructions) }
+    var on by remember { mutableStateOf(p.instructionsOn) }
+    fun reload() { sets = I.sets(); active = p.activeInstructions }
+    fun pick(id: String) { p.activeInstructions = id; active = id }
+    Group("Custom instructions") {
+        SettingRow("Use custom instructions", "Sent to the model with every message, in every chat") { Switch(on) { on = it; p.instructionsOn = it } }
+        sets.forEach { s ->
+            val sel = s.id == active
+            if (!sel) SettingRow(s.name, s.text.ifBlank { app.cl0udly.data.I18n.t("Empty") }.lineSequence().first().take(90)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button("Use", primary = false) { pick(s.id) }
+                    Spacer(Modifier.width(8.dp))
+                    Button("Delete", primary = false) { I.remove(s.id); reload() }
+                }
+            } else Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+                var name by remember(s.id) { mutableStateOf(s.name) }
+                var text by remember(s.id) { mutableStateOf(s.text) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Field(name, { name = it; I.upsert((I.sets().firstOrNull { x -> x.id == s.id } ?: s).copy(name = it)) }, "Name", Modifier.weight(1f), size = 15)
+                    Txt("In use", size = 13.sp, color = c.ok)
+                    Spacer(Modifier.width(10.dp))
+                    Button("Use no set", primary = false) { pick("") }
+                }
+                Spacer(Modifier.height(8.dp))
+                Field(
+                    text, { text = it; I.upsert((I.sets().firstOrNull { x -> x.id == s.id } ?: s).copy(text = it)) },
+                    "For example: answer briefly, in Russian, explain code step by step",
+                    Modifier.fillMaxWidth().height(160.dp).clip(Oc.round(10.dp)).border(1.dp, c.border, Oc.round(10.dp)).padding(12.dp), size = 14, singleLine = false,
+                )
+            }
+        }
+        SettingRow("New set", "Several sets to switch between: short answers, a teacher, a code reviewer", last = true) {
+            Button("Add", primary = false) {
+                val n = app.cl0udly.data.Instructions.Set(I.newId(), app.cl0udly.data.I18n.t("Set") + " ${sets.size + 1}", "")
+                I.upsert(n); pick(n.id); reload()
+            }
+        }
+    }
+    Txt(
+        "You decide what goes here and you are responsible for it. The model and its provider still decide what they answer.",
+        Modifier.padding(start = 4.dp, top = 6.dp, bottom = 18.dp), size = 12.sp, color = c.textDim,
+    )
 }
 
 @Composable

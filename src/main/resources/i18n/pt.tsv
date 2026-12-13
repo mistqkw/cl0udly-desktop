@@ -2377,3 +2377,40 @@ Clipboard, camera, Downloads and links	Área de transferência, câmera, Downloa
 Welcome	Boas-vindas
 Free models work without one. Sign in to unlock more: keys stay on this computer.	Modelos gratuitos funcionam sem conta. Entre para liberar mais: as chaves ficam neste computador.
 Describe a task	Descreva uma tarefa
+OpenCode's own helper: the main agent sends it to search the code and read files, then it reports back	Ajudante do próprio OpenCode: o agente principal o manda buscar no código e ler arquivos, depois ele relata
+OpenCode's own helper: the main agent hands it a part of the task	Ajudante do próprio OpenCode: o agente principal passa a ele uma parte da tarefa
+A helper you chose in Settings	Um ajudante que você escolheu nas Configurações
+A helper the main agent started for part of the task	Um ajudante que o agente principal iniciou para parte da tarefa
+Undo history cleared	Histórico para desfazer limpo
+OpenCode's database couldn't update. Settings, Server: Repair the database (a copy of the old one is kept).	O banco de dados do OpenCode não conseguiu atualizar. Configurações, Servidor: Reparar o banco (uma cópia do antigo é mantida).
+The server keeps stopping.	O servidor continua parando.
+See the log in Settings, Server.	Veja o log em Configurações, Servidor.
+Another cl0udly runs the server, but it doesn't answer. Close the other window and restart.	Outro cl0udly está rodando o servidor, mas ele não responde. Feche a outra janela e reinicie.
+Your key can't use this model	Sua chave não pode usar este modelo
+The provider lists it, but your plan or key doesn't include it. Hide it from the menu and pick another.	O provedor o lista, mas seu plano ou chave não o inclui. Oculte-o do menu e escolha outro.
+Hidden. Settings, Models brings it back	Oculto. Configurações, Modelos traz de volta
+Hide this model	Ocultar este modelo
+Your own model IDs, separated by commas	Seus próprios IDs de modelo, separados por vírgulas
+e.g. llama3.1:8b, gpt-4.1-mini	ex.: llama3.1:8b, gpt-4.1-mini
+Couldn't save the provider	Não foi possível salvar o provedor
+Add model ID	Adicionar ID de modelo
+Add models by their ID, as the provider names them. Separate several with commas.	Adicione modelos pelo ID, como o provedor os chama. Separe vários com vírgulas.
+e.g. gpt-4.1-mini	ex.: gpt-4.1-mini
+Couldn't add	Não foi possível adicionar
+Repair the database	Reparar o banco de dados
+When the server won't start because of its database. The old one is kept as a copy	Quando o servidor não inicia por causa do banco de dados. O antigo fica como cópia
+Repair	Reparar
+Keep undo history	Manter histórico para desfazer
+OpenCode saves a copy of the project before each edit, so changes can be undone. Off saves a lot of space	O OpenCode salva uma cópia do projeto antes de cada edição, para poder desfazer. Desligado economiza muito espaço
+Clear undo history	Limpar histórico para desfazer
+Empty	Vazio
+Custom instructions	Instruções personalizadas
+Use custom instructions	Usar instruções personalizadas
+Sent to the model with every message, in every chat	Enviadas ao modelo com cada mensagem, em todos os chats
+In use	Em uso
+Use no set	Nenhum conjunto
+New set	Novo conjunto
+Several sets to switch between: short answers, a teacher, a code reviewer	Vários conjuntos para alternar: respostas curtas, um professor, um revisor de código
+Set	Conjunto
+You decide what goes here and you are responsible for it. The model and its provider still decide what they answer.	Você decide o que vai aqui e é responsável por isso. O modelo e o provedor ainda decidem o que respondem.
+Added to the model menu	Adicionado ao menu de modelos

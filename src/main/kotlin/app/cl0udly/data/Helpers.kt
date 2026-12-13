@@ -106,6 +106,13 @@ object Helpers {
         else -> pickFor(agent)?.let { p -> meta(p.key).first.ifBlank { p.label } } ?: agent.removePrefix("helper-")
     }
 
+    /** Who a helper is, in one line: people saw "Explorer" over a cloud and asked who that was. */
+    fun role(agent: String?): String = when (agent) {
+        "explore" -> "OpenCode's own helper: the main agent sends it to search the code and read files, then it reports back"
+        "general" -> "OpenCode's own helper: the main agent hands it a part of the task"
+        else -> if (pickFor(agent) != null) "A helper you chose in Settings" else "A helper the main agent started for part of the task"
+    }
+
     /** What a model costs the user: free, part of a subscription, or the price per million tokens. */
     fun cost(p: Pick): String {
         val c = p.model.cost

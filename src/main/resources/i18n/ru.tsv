@@ -2377,3 +2377,40 @@ Clipboard, camera, Downloads and links	Буфер обмена, камера, З
 Welcome	Добро пожаловать
 Free models work without one. Sign in to unlock more: keys stay on this computer.	Бесплатные модели работают и без него. Войдите, чтобы открыть больше: ключи остаются на этом компьютере.
 Describe a task	Опишите задачу
+OpenCode's own helper: the main agent sends it to search the code and read files, then it reports back	Встроенный помощник OpenCode: главный агент отправляет его искать по коду и читать файлы, потом он докладывает
+OpenCode's own helper: the main agent hands it a part of the task	Встроенный помощник OpenCode: главный агент отдаёт ему часть задачи
+A helper you chose in Settings	Помощник, которого ты выбрал в настройках
+A helper the main agent started for part of the task	Помощник, которого главный агент запустил для части задачи
+Undo history cleared	История отмены очищена
+OpenCode's database couldn't update. Settings, Server: Repair the database (a copy of the old one is kept).	База OpenCode не смогла обновиться. Настройки, Сервер: «Починить базу» (копия старой сохранится).
+The server keeps stopping.	Сервер всё время останавливается.
+See the log in Settings, Server.	Смотри лог в Настройках, Сервер.
+Another cl0udly runs the server, but it doesn't answer. Close the other window and restart.	Сервер запущен другим окном cl0udly, но не отвечает. Закрой то окно и перезапусти.
+Your key can't use this model	Твой ключ не может использовать эту модель
+The provider lists it, but your plan or key doesn't include it. Hide it from the menu and pick another.	Провайдер её показывает, но в твой тариф или ключ она не входит. Скрой её из меню и выбери другую.
+Hidden. Settings, Models brings it back	Скрыто. Вернуть можно в Настройках, Модели
+Hide this model	Скрыть модель
+Your own model IDs, separated by commas	Свои ID моделей через запятую
+e.g. llama3.1:8b, gpt-4.1-mini	например llama3.1:8b, gpt-4.1-mini
+Couldn't save the provider	Не удалось сохранить провайдера
+Add model ID	Добавить ID модели
+Add models by their ID, as the provider names them. Separate several with commas.	Добавь модели по их ID, как их называет провайдер. Несколько через запятую.
+e.g. gpt-4.1-mini	например gpt-4.1-mini
+Couldn't add	Не удалось добавить
+Repair the database	Починить базу
+When the server won't start because of its database. The old one is kept as a copy	Когда сервер не запускается из-за своей базы. Старая сохранится копией
+Repair	Починить
+Keep undo history	Хранить историю отмены
+OpenCode saves a copy of the project before each edit, so changes can be undone. Off saves a lot of space	OpenCode сохраняет копию проекта перед каждой правкой, чтобы её можно было отменить. Если выключить, места уйдёт гораздо меньше
+Clear undo history	Очистить историю отмены
+Empty	Пусто
+Custom instructions	Свои инструкции
+Use custom instructions	Использовать свои инструкции
+Sent to the model with every message, in every chat	Уходят модели с каждым сообщением, во всех чатах
+In use	Используется
+Use no set	Без набора
+New set	Новый набор
+Several sets to switch between: short answers, a teacher, a code reviewer	Несколько наборов, чтобы переключаться: короткие ответы, учитель, ревьюер кода
+Set	Набор
+You decide what goes here and you are responsible for it. The model and its provider still decide what they answer.	Что здесь писать, решаешь ты, и ответственность за это на тебе. Что отвечать, всё равно решают модель и её провайдер.
+Added to the model menu	Добавлено в меню моделей

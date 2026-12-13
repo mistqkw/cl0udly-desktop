@@ -64,16 +64,28 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
             if (!installed) try { install() } catch (e: Exception) {
                 state.value = RuntimeState.Failed("Could not download OpenCode: ${e.message}"); return@launch
             }
+            // one server per data folder: two OpenCodes updating one database at once broke it (desktop issue #1).
+            // Another cl0udly window already runs ours: use that one instead of starting a second.
+            if (!lockServer()) {
+                state.value = RuntimeState.Starting
+                var v: String? = null
+                withTimeoutOrNull(60_000) { while (v == null) { v = runCatching { Graph.api.healthVersionOrThrow() }.getOrNull(); if (v == null) delay(500) } }
+                state.value = if (v != null) RuntimeState.Running(v!!) else RuntimeState.Failed("Another cl0udly runs the server, but it doesn't answer. Close the other window and restart.")
+                return@launch
+            }
             var pause = 1000L
+            var fails = 0
             while (isActive && !stopping) {
                 state.value = RuntimeState.Starting
                 val p = try { spawn() } catch (e: Exception) { state.value = RuntimeState.Failed(e.message ?: "Could not start"); return@launch }
                 process = p
                 val version = waitReady(p)
-                if (version != null) { state.value = RuntimeState.Running(version); pause = 1000L }
+                if (version != null) { state.value = RuntimeState.Running(version); pause = 1000L; fails = 0 } else fails++
                 runCatching { p.waitFor() }
                 process = null
                 if (stopping) break
+                // it never came up three times in a row: restarting forever only hides the reason, so stop and say it
+                if (fails >= 3) { state.value = RuntimeState.Failed(failureReason()); return@launch }
                 state.value = RuntimeState.Failed("The server stopped, restarting…")
                 delay(pause); pause = (pause * 2).coerceAtMost(30_000)
             }
@@ -90,6 +102,60 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     }
 
     fun restart() { scope.launch { withContext(Dispatchers.IO) { stop() }; start() } }
+
+    private var lock: java.nio.channels.FileLock? = null
+
+    /** Holds a lock file while this app runs the server; false when another cl0udly holds it. */
+    private fun lockServer(): Boolean {
+        if (lock?.isValid == true) return true
+        home.mkdirs()
+        lock = runCatching { java.io.RandomAccessFile(File(home, "serve.lock"), "rw").channel.tryLock() }.getOrNull()
+        return lock != null
+    }
+
+    private val snapshots get() = File(home, "data/opencode/snapshot")
+
+    /** Size of OpenCode's undo history (project snapshots). */
+    fun snapshotsSize(): Long = runCatching { snapshots.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L)
+
+    /** Stops the server, deletes the undo history, starts it again. Chats stay. */
+    fun clearSnapshots() {
+        scope.launch {
+            withContext(Dispatchers.IO) { stop(); snapshots.deleteRecursively() }
+            start()
+            Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Undo history cleared"))
+        }
+    }
+
+    /** What the log says about why the server wouldn't come up, in plain words. */
+    private fun failureReason(): String {
+        val tail = runCatching { log.readLines().takeLast(60) }.getOrDefault(emptyList())
+        val text = tail.joinToString("\n")
+        return when {
+            text.contains("Failed query") || text.contains("database is locked") || text.contains("SQLITE") -> // i18n-ignore
+                "OpenCode's database couldn't update. Settings, Server: Repair the database (a copy of the old one is kept)."
+            else -> {
+                val err = tail.lastOrNull { it.contains("Error", true) }?.replace(Regex("\u001B\\[[0-9;]*m"), "")?.trim()?.take(200) // i18n-ignore
+                app.cl0udly.data.I18n.t("The server keeps stopping.") + " " + (err ?: app.cl0udly.data.I18n.t("See the log in Settings, Server."))
+            }
+        }
+    }
+
+    /**
+     * The database OpenCode couldn't open or update goes aside (into broken-<time>/, nothing deleted) and the
+     * server starts with a fresh one. Projects and files stay; the old chat history stays in the moved copy.
+     */
+    fun repairDatabase() {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                stop()
+                val dir = File(home, "data/opencode")
+                val aside = File(dir, "broken-" + System.currentTimeMillis()).apply { mkdirs() }
+                dir.listFiles()?.filter { it.isFile && it.name.startsWith("opencode.db") }?.forEach { it.renameTo(File(aside, it.name)) }
+            }
+            start()
+        }
+    }
 
     /** Runs `opencode <args>` against our server's data (import, export): exit code and output. */
     fun cli(vararg args: String): Pair<Int, String> {

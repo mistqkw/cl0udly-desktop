@@ -367,6 +367,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             val system = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 Helpers.writeSettings()
                 listOfNotNull(
+                    Instructions.block(),
                     prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" }, // i18n-ignore
                     Memory.systemBlock(id),
                     mega?.system,

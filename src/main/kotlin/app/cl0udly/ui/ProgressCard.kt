@@ -57,33 +57,37 @@ fun ProgressCard(todos: List<Todo>, working: Boolean, sessionId: String, fresh: 
     val steps = todos.filter { it.status != "cancelled" }
     val done = steps.count { it.status == "completed" }
     // a finished plan stays while it belongs to the last reply
-    val show = steps.size >= 2 && (working || done < steps.size || fresh)
+    // the cross puts this plan away; a new plan (other steps) shows again
+    val key = "plan:$sessionId:" + steps.joinToString("\n") { it.content }.hashCode()
+    val show = steps.size >= 2 && (working || done < steps.size || fresh) && !Dismissed.has(key)
     // open while the agent works, folded to one line when it stops; a click decides for good
     var userOpen by remember(sessionId) { mutableStateOf<Boolean?>(null) }
     val open = userOpen ?: working
     AnimatedVisibility(show, enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + expandVertically(tween(Mo.SMALL, easing = Mo.Out)), exit = fadeOut(tween(Mo.TAP, easing = Mo.Out)) + shrinkVertically(tween(Mo.SMALL, easing = Mo.Out))) {
         val current = steps.firstOrNull { it.status == "in_progress" } ?: steps.firstOrNull { it.status == "pending" }
         val turn by animateFloatAsState(if (open) 0f else -90f, tween(Mo.SMALL, easing = Mo.Out), label = "progressChevron")
+        val shape = Oc.round(14.dp)
         Column(
-            Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(Oc.round(14.dp))
-                .background(c.bg.copy(alpha = 1f)).background(androidx.compose.ui.graphics.lerp(c.surface, c.surfaceHigh, 0.5f))
-                .border(1.dp, c.border, Oc.round(14.dp)).animateContentSize(tween(Mo.SMALL, easing = Mo.Out)),
+            // the page's own colour with a hairline, as on the phone: the reply under it must not show through
+            Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(shape)
+                .background(c.bg).border(1.dp, c.border, shape).animateContentSize(tween(Mo.SMALL, easing = Mo.Out)),
         ) {
             Row(
-                Modifier.fillMaxWidth().hoverTap(Oc.round(14.dp)) { userOpen = !open }.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = if (open) 4.dp else 10.dp),
+                Modifier.fillMaxWidth().hoverTap(shape) { userOpen = !open }.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ProgressRing(done, steps.size)
                 Spacer(Modifier.width(10.dp))
-                Txt("Progress", size = 14.sp, weight = FontWeight.SemiBold)
-                Txt(" $done/${steps.size}", size = 14.sp, weight = FontWeight.SemiBold, raw = true)
+                Txt("Progress", size = 14.sp, weight = FontWeight.Medium)
+                Txt(" $done/${steps.size}", size = 14.sp, color = c.textDim, raw = true)
                 if (current != null && !open) {
                     Spacer(Modifier.width(10.dp))
                     Txt(current.content, Modifier.weight(1f), size = 14.sp, color = c.textDim, maxLines = 1, raw = true)
                 } else Spacer(Modifier.weight(1f))
                 Icon(Ic.Chevron, 16.dp, c.textDim, Modifier.rotate(turn))
+                Box(Modifier.size(32.dp).hoverTap(Oc.round(16.dp)) { Dismissed.add(key) }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 14.dp, c.textDim) }
             }
-            if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp, top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 steps.forEach { t ->
                     Row(verticalAlignment = Alignment.Top) {
                         Box(Modifier.padding(top = 1.dp)) { StepMark(t.status) }
@@ -127,4 +131,11 @@ private fun StepMark(status: String) {
         })
         else -> Box(Modifier.size(16.dp).clip(CircleShape).border(1.5.dp, c.textDim.copy(alpha = 0.6f), CircleShape))
     }
+}
+
+/** What the user closed over the input, per chat, so it doesn't come back with the next frame. */
+object Dismissed {
+    val keys = androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+    fun has(k: String) = keys[k] == true
+    fun add(k: String) { keys[k] = true }
 }

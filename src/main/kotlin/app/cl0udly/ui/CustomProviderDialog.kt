@@ -46,6 +46,7 @@ fun CustomProviderDialog(pollinations: Boolean, onDone: () -> Unit) {
     var url by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
     var manual by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("") }
     val found = remember { mutableStateListOf<CustomProviders.Model>() }
     val picked = remember { mutableStateListOf<String>() }
     var busy by remember { mutableStateOf(false) }
@@ -77,7 +78,9 @@ fun CustomProviderDialog(pollinations: Boolean, onDone: () -> Unit) {
                     runCatching { CustomProviders.fetchModels(kind, base, key.trim()) }
                         .onSuccess { list ->
                             found.clear(); found.addAll(list); picked.clear()
-                            val wanted = if (pollinations) list.filter { it.id in POLLINATIONS_PICKS }.ifEmpty { list.take(4) } else list
+                            // nothing ticked by itself (as on the phone): a server lists every model, also ones the key
+                            // can't use, and hundreds at once made the provider fail to save. A short list is ticked whole.
+                            val wanted = if (pollinations) list.filter { it.id in POLLINATIONS_PICKS }.ifEmpty { list.take(4) } else if (list.size <= 8) list else emptyList()
                             picked.addAll(wanted.map { it.id })
                             if (list.isEmpty()) error = "The server didn't list its models. Type a model name below."
                         }
@@ -86,8 +89,9 @@ fun CustomProviderDialog(pollinations: Boolean, onDone: () -> Unit) {
                 }
             }
             if (found.isNotEmpty()) {
-                Txt("Show in the model menu", size = 13.sp, color = c.textDim)
-                found.forEach { m ->
+                Txt("Show in the model menu: tick the ones your key can use (${picked.size} of ${found.size})", size = 13.sp, color = c.textDim)
+                if (found.size > 8) Field(filter, { filter = it }, "Search models", box, size = 14)
+                found.filter { filter.isBlank() || it.id.contains(filter.trim(), true) || it.name.contains(filter.trim(), true) }.forEach { m ->
                     val on = m.id in picked
                     Row(Modifier.fillMaxWidth().hoverTap(Oc.round(8.dp)) { if (on) picked.remove(m.id) else picked.add(m.id) }.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (on) Ic.Check else Ic.Plus, 15.dp, if (on) c.accent else c.textDim)
@@ -96,9 +100,14 @@ fun CustomProviderDialog(pollinations: Boolean, onDone: () -> Unit) {
                     }
                 }
             }
-            if (looked && found.isEmpty()) Field(manual, { manual = it }, "Model name, e.g. llama3.1:8b", box, size = 14)
+            // your own model ids, always: the server's list may lack the one you need (or not list any)
+            if (looked || pollinations) {
+                Txt("Your own model IDs, separated by commas", size = 13.sp, color = c.textDim)
+                Field(manual, { manual = it }, "e.g. llama3.1:8b, gpt-4.1-mini", box, size = 14)
+            }
             error?.let { Txt(it, size = 13.sp, color = c.danger) }
-            val models = found.filter { it.id in picked } + manual.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.map { CustomProviders.Model(it, it) }
+            val typed = manual.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() && found.none { f -> f.id == it } }
+            val models = found.filter { it.id in picked } + typed.distinct().map { CustomProviders.Model(it, it) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 Button("Cancel", primary = false) { onDone() }
                 Button("Save") {
@@ -108,7 +117,7 @@ fun CustomProviderDialog(pollinations: Boolean, onDone: () -> Unit) {
                     Graph.scope.launch {
                         runCatching { CustomProviders.save(id, name.ifBlank { id }, kind, base, key.trim(), models, priced = pollinations) }
                             .onSuccess { Graph.hub.toasts.tryEmit("${name.ifBlank { id }} added: ${models.size} models in the model menu"); onDone() }
-                            .onFailure { error = it.message }
+                            .onFailure { error = app.cl0udly.data.I18n.t("Couldn't save the provider") + ": " + (it.message ?: it.javaClass.simpleName) }
                         busy = false
                     }
                 }

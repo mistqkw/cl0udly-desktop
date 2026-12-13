@@ -1,5 +1,9 @@
 package app.cl0udly.ui
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
 import app.cl0udly.ui.theme.Mo
 
 import androidx.compose.animation.core.Animatable
@@ -95,11 +99,11 @@ fun rememberImage(src: String): ImageBitmap? = produceState(Images.cached(src), 
 fun ChatImage(src: String, max: Dp = 340.dp, maxH: Dp = 300.dp) {
     val c = Oc.c
     val img = rememberImage(src)
-    val shape = Oc.round(14.dp)
+    val shape = Oc.round(18.dp)
     val a = remember { Animatable(if (img != null) 1f else 0f) }
     LaunchedEffect(img != null) { if (img != null) a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
     if (img == null) {
-        Box(Modifier.size(160.dp, 110.dp).clip(shape).background(c.surfaceHigh))
+        Box(Modifier.size(160.dp, 160.dp).clip(shape).background(c.surfaceHigh))
         return
     }
     // the picture's own proportions, no wider than [max] and no taller than [maxH]
@@ -108,7 +112,7 @@ fun ChatImage(src: String, max: Dp = 340.dp, maxH: Dp = 300.dp) {
     Image(
         img, null,
         Modifier.size(w, w / ratio)
-            .graphicsLayer { alpha = a.value }.clip(shape).border(1.dp, c.border, shape)
+            .graphicsLayer { alpha = a.value }.clip(shape).border(1.dp, c.border.copy(alpha = 0.6f), shape)
             .hoverTap(shape) { Lightbox.src = src },
         contentScale = ContentScale.Crop,
     )
@@ -117,9 +121,22 @@ fun ChatImage(src: String, max: Dp = 340.dp, maxH: Dp = 300.dp) {
 @Composable
 fun ImageStrip(srcs: List<String>, max: Dp = 340.dp) {
     if (srcs.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        val each = if (srcs.size == 1) max else 200.dp
-        srcs.forEach { ChatImage(it, each, if (srcs.size == 1) 300.dp else 180.dp) }
+    // as on the phone: one picture at its own shape; two side by side; more as squares, three to a row
+    if (srcs.size == 1) { ChatImage(srcs[0], max, 300.dp); return }
+    val side = if (srcs.size == 2) 168.dp else 112.dp
+    FlowRow(Modifier.widthIn(max = side * 3 + 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        srcs.forEach { SquareImage(it, side) }
+    }
+}
+
+/** A picture cut to a square: in a group of three or more, so they line up. */
+@Composable
+fun SquareImage(src: String, side: Dp) {
+    val c = Oc.c
+    val img = rememberImage(src)
+    val shape = Oc.round(16.dp)
+    Box(Modifier.size(side).clip(shape).background(c.surfaceHigh).border(1.dp, c.border.copy(alpha = 0.6f), shape).hoverTap(shape) { Lightbox.src = src }) {
+        if (img != null) Image(img, null, Modifier.size(side), contentScale = ContentScale.Crop)
     }
 }
 
@@ -139,20 +156,24 @@ fun ImageTile(src: String) {
     }
 }
 
-/** Full-size picture: it grows from 92 % with a fade, Esc or a click closes it. */
+/**
+ * Full-size picture: it grows from 92 % with a fade; Esc, a click or dragging it down (or up), as a swipe on
+ * the phone, closes it. Let go before it's far enough and it springs back.
+ */
 @Composable
 fun LightboxHost() {
     val src = Lightbox.src ?: return
     val c = Oc.c
     val img = rememberImage(src)
     val a = remember(src) { Animatable(0f) }
+    val dy = remember(src) { Animatable(0f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(src) { a.animateTo(1f, tween(Mo.SMALL, easing = Mo.Out)) }
-    fun close() = scope.launch { a.animateTo(0f, tween(Mo.TAP, easing = Mo.Out)); Lightbox.src = null }
+    fun close() = scope.launch { a.animateTo(0f, tween(Mo.TAP, easing = Mo.Out)); Lightbox.src = null; dy.snapTo(0f) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(src) { runCatching { focus.requestFocus() } }
     Box(
-        Modifier.fillMaxSize().graphicsLayer { alpha = a.value }.background(c.scrim.copy(alpha = 0.86f))
+        Modifier.fillMaxSize().graphicsLayer { alpha = a.value * (1f - (kotlin.math.abs(dy.value) / (size.height * 0.6f)).coerceIn(0f, 0.8f)) }.background(c.scrim.copy(alpha = 0.86f))
             .clickable(remember { MutableInteractionSource() }, null) { close() }
             .focusRequester(focus).focusable()
             .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { close(); true } else false },
@@ -160,7 +181,16 @@ fun LightboxHost() {
     ) {
         if (img != null) Image(
             img, null,
-            Modifier.padding(48.dp).graphicsLayer { val s = 0.92f + 0.08f * a.value; scaleX = s; scaleY = s }.clip(Oc.round(12.dp)),
+            Modifier.padding(48.dp)
+                .pointerInput(src) {
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { ch, d -> ch.consume(); scope.launch { dy.snapTo(dy.value + d) } },
+                        onDragEnd = { scope.launch { if (kotlin.math.abs(dy.value) > size.height * 0.15f) close() else dy.animateTo(0f, spring(stiffness = Spring.StiffnessMedium)) } },
+                        onDragCancel = { scope.launch { dy.animateTo(0f) } },
+                    )
+                }
+                .graphicsLayer { val s = (0.92f + 0.08f * a.value) * (1f - 0.08f * (kotlin.math.abs(dy.value) / size.height).coerceIn(0f, 1f)); scaleX = s; scaleY = s; translationY = dy.value }
+                .clip(Oc.round(12.dp)),
             contentScale = ContentScale.Fit,
         )
     }

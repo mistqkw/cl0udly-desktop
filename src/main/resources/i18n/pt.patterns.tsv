@@ -217,3 +217,4 @@ Couldn't export: (.*)	Não deu para exportar: $1
 (\d+) sessions · updated (.+)	$1 sessões · atualizado $2
 Frees up (.+)	Libera $1
 (\S+) is out	Saiu a $1
+Show in the model menu: tick the ones your key can use \((\d+) of (\d+)\)	Mostrar no menu de modelos: marque os que sua chave pode usar ($1 de $2)
