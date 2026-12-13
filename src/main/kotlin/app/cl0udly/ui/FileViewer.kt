@@ -139,7 +139,7 @@ private fun readText(f: File): String {
     return if (f.length() > TEXT_LIMIT) s + "\n\n… (${human(f.length())}: only the first ${human(TEXT_LIMIT.toLong())} are shown)" else s // i18n-ignore
 }
 
-internal fun human(b: Long) = when { b >= 1_000_000 -> String.format(java.util.Locale.US, "%.1f MB", b / 1e6); b >= 1000 -> "${b / 1000} KB"; else -> "$b B" }
+internal fun human(b: Long) = when { b >= 1_000_000_000 -> String.format(java.util.Locale.US, "%.1f GB", b / 1e9); b >= 1_000_000 -> String.format(java.util.Locale.US, "%.1f MB", b / 1e6); b >= 1000 -> "${b / 1000} KB"; else -> "$b B" }
 
 private fun label(k: Kind, f: File) = when (k) {
     Kind.Image -> "Image"; Kind.Pdf -> "PDF"; Kind.Video -> "Video"; Kind.Audio -> "Audio"; Kind.Markdown -> "Markdown"

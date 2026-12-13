@@ -127,6 +127,26 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
         }
     }
 
+    private fun size(f: File): Long = runCatching { f.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L)
+
+    /** What the server's folder holds that can go without touching chats, projects or settings. */
+    data class Use(val total: Long, val snapshots: Long, val caches: Long, val previous: Long) {
+        val freeable get() = caches + previous
+    }
+
+    fun measure(): Use = Use(size(home), snapshotsSize(), size(File(home, "cache")), size(File(home, "prev")))
+
+    /** Deletes download caches and the previous OpenCode, and the undo history when [undo]; the server restarts for it. */
+    suspend fun free(undo: Boolean) {
+        withContext(Dispatchers.IO) {
+            if (undo) stop()
+            File(home, "cache").listFiles()?.forEach { it.deleteRecursively() }
+            File(home, "prev").deleteRecursively()
+            if (undo) snapshots.deleteRecursively()
+        }
+        if (undo) start()
+    }
+
     /** What the log says about why the server wouldn't come up, in plain words. */
     private fun failureReason(): String {
         val tail = runCatching { log.readLines().takeLast(60) }.getOrDefault(emptyList())

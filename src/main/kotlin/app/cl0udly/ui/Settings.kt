@@ -821,17 +821,43 @@ private fun InstructionSets() {
                     Button("Use no set", primary = false) { pick("") }
                 }
                 Spacer(Modifier.height(8.dp))
+                fun setText(t: String) { text = t; I.upsert((I.sets().firstOrNull { x -> x.id == s.id } ?: s).copy(text = t)) }
                 Field(
-                    text, { text = it; I.upsert((I.sets().firstOrNull { x -> x.id == s.id } ?: s).copy(text = it)) },
-                    "For example: answer briefly, in Russian, explain code step by step",
-                    Modifier.fillMaxWidth().height(160.dp).clip(Oc.round(10.dp)).border(1.dp, c.border, Oc.round(10.dp)).padding(12.dp), size = 14, singleLine = false,
+                    text, { setText(it) },
+                    "Paste a prompt or write your own. For example: answer briefly, in Russian, explain code step by step",
+                    Modifier.fillMaxWidth().height(200.dp).clip(Oc.round(10.dp)).border(1.dp, c.border, Oc.round(10.dp)).padding(12.dp), size = 14, singleLine = false,
                 )
+                Spacer(Modifier.height(6.dp))
+                Txt("${text.length} " + app.cl0udly.data.I18n.t("characters") + ", ~${(text.length + 3) / 4} " + app.cl0udly.data.I18n.t("tokens with every message"), size = 12.sp, color = c.textDim)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button("Paste", primary = false) { pasteText()?.let { t -> setText(if (text.isBlank()) t else text.trimEnd() + "\n\n" + t) } }
+                    Button("Add from file", primary = false) {
+                        Pickers.files("Add from file") { list -> list.mapNotNull { readInstructionFile(it) }.forEach { (_, t) -> setText(if (text.isBlank()) t else text.trimEnd() + "\n\n" + t) } }
+                    }
+                    Button("Copy set", primary = false) {
+                        val n = app.cl0udly.data.Instructions.Set(I.newId(), name + " 2", text)
+                        I.upsert(n); pick(n.id); reload()
+                    }
+                    Button("Save as .md", primary = false) {
+                        val d = java.awt.FileDialog(null as java.awt.Frame?, app.cl0udly.data.I18n.t("Save as .md"), java.awt.FileDialog.SAVE).apply { file = name.replace(Regex("[\\\\/:*?\"<>|]"), "_") + ".md"; isVisible = true }
+                        d.file?.let { f -> runCatching { java.io.File(d.directory, f).writeText(text) }.onSuccess { Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Saved") + " " + f) } }
+                    }
+                }
             }
         }
         SettingRow("New set", "Several sets to switch between: short answers, a teacher, a code reviewer", last = true) {
-            Button("Add", primary = false) {
-                val n = app.cl0udly.data.Instructions.Set(I.newId(), app.cl0udly.data.I18n.t("Set") + " ${sets.size + 1}", "")
-                I.upsert(n); pick(n.id); reload()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button("Import .md or .txt", primary = false) {
+                    Pickers.files("Import .md or .txt") { list ->
+                        val made = list.mapNotNull { readInstructionFile(it) }.map { (n, t) -> app.cl0udly.data.Instructions.Set(I.newId() + n.hashCode().toString(36), n, t).also { I.upsert(it) } }
+                        made.lastOrNull()?.let { pick(it.id) }; reload()
+                    }
+                }
+                Button("Add", primary = false) {
+                    val n = app.cl0udly.data.Instructions.Set(I.newId(), app.cl0udly.data.I18n.t("Set") + " ${sets.size + 1}", "")
+                    I.upsert(n); pick(n.id); reload()
+                }
             }
         }
     }
@@ -839,6 +865,24 @@ private fun InstructionSets() {
         "You decide what goes here and you are responsible for it. The model and its provider still decide what they answer.",
         Modifier.padding(start = 4.dp, top = 6.dp, bottom = 18.dp), size = 12.sp, color = c.textDim,
     )
+}
+
+/** A text file for an instruction set: its name without the extension and its text (at most 400 KB), or null. */
+private fun readInstructionFile(path: String): Pair<String, String>? {
+    val f = java.io.File(path)
+    if (!f.isFile || f.length() > 400_000) { Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Too big for instructions") + ": " + f.name); return null }
+    val t = runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() && '\u0000' !in it } ?: return null
+    return f.nameWithoutExtension to t.trim()
+}
+
+/** The clipboard's text: wl-paste on Wayland (AWT loses non-ASCII there, see [copyText]), AWT otherwise. */
+private fun pasteText(): String? {
+    if (System.getenv("WAYLAND_DISPLAY") != null) runCatching {
+        val p = ProcessBuilder("wl-paste", "--no-newline").redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val t = p.inputStream.bufferedReader().readText(); p.waitFor()
+        if (t.isNotEmpty()) return t
+    }
+    return runCatching { java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String }.getOrNull()?.ifEmpty { null }
 }
 
 @Composable

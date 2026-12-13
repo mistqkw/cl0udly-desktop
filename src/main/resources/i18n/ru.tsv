@@ -2414,3 +2414,19 @@ Several sets to switch between: short answers, a teacher, a code reviewer	Нес
 Set	Набор
 You decide what goes here and you are responsible for it. The model and its provider still decide what they answer.	Что здесь писать, решаешь ты, и ответственность за это на тебе. Что отвечать, всё равно решают модель и её провайдер.
 Added to the model menu	Добавлено в меню моделей
+Paste a prompt or write your own. For example: answer briefly, in Russian, explain code step by step	Вставь промпт или напиши свой. Например: отвечай коротко, по-русски, код объясняй по шагам
+characters	символов
+tokens with every message	токенов с каждым сообщением
+Add from file	Добавить из файла
+Copy set	Копия набора
+Save as .md	Сохранить как .md
+Import .md or .txt	Импорт .md или .txt
+Too big for instructions	Слишком большой для инструкций
+cl0udly takes	cl0udly занимает
+Most of it can go without touching your chats, projects or settings:	Большую часть можно убрать, не трогая чаты, проекты и настройки:
+Download caches	Кэши загрузок
+Undo history	История отмены
+past edits can't be undone after	старые правки потом не отменить
+Settings, Server shows it any time.	В любой момент это видно в Настройках, Сервер.
+Not now	Не сейчас
+Freed	Освобождено

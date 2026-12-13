@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import app.cl0udly.ui.kit.Txt
 import app.cl0udly.ui.kit.hoverTap
 import app.cl0udly.ui.theme.Oc
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
@@ -118,7 +120,7 @@ fun WhatsNewHost() {
             }
         }
     }
-    if (p.seenVersion == APP_VERSION) return
+    if (p.seenVersion == APP_VERSION) { StorageOffer(); return }
     val lines = NOTES[APP_VERSION]
     if (lines.isNullOrEmpty()) { LaunchedEffect(Unit) { p.seenVersion = APP_VERSION }; return }
     androidx.compose.ui.window.Dialog(onDismissRequest = { p.seenVersion = APP_VERSION }) {
@@ -161,4 +163,66 @@ private fun newer(a: String, b: String): Boolean {
     val ka = key(a); val kb = key(b)
     for (i in ka.indices) if (ka[i] != kb[i]) return ka[i] > kb[i]
     return false
+}
+
+/**
+ * Once per version (and once a month), after the what's new window: when the server's folder holds
+ * more than a gigabyte that can go (download caches, the previous OpenCode, undo history), cl0udly offers
+ * to free it. Some users had 11 GB in there.
+ */
+@Composable
+private fun StorageOffer() {
+    val p = Graph.prefs
+    val c = Oc.c
+    var use by remember { mutableStateOf<app.cl0udly.runtime.RuntimeController.Use?>(null) }
+    val st by Graph.runtime.state.collectAsState()
+    val running = st is app.cl0udly.runtime.RuntimeState.Running
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
+        val month = 30L * 24 * 3600 * 1000
+        if (p.storageChecked == APP_VERSION && System.currentTimeMillis() - (p.storageCheckedAt.toLongOrNull() ?: 0L) < month) return@LaunchedEffect
+        kotlinx.coroutines.delay(8000)
+        val u = withContext(Dispatchers.IO) { Graph.runtime.measure() }
+        p.storageChecked = APP_VERSION; p.storageCheckedAt = System.currentTimeMillis().toString()
+        if (u.freeable + u.snapshots > 1_000_000_000L) use = u
+    }
+    val u = use ?: return
+    var undo by remember { mutableStateOf(u.snapshots > 500_000_000L) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.compose.ui.window.Dialog(onDismissRequest = { if (!busy) use = null }) {
+        Column(Modifier.width(460.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(24.dp)) {
+            Txt(app.cl0udly.data.I18n.t("cl0udly takes") + " " + human(u.total), size = 20.sp, weight = FontWeight.SemiBold, family = Oc.heading)
+            Txt("Most of it can go without touching your chats, projects or settings:", size = 14.sp, color = c.textDim, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
+            @Composable fun line(label: String, b: Long) {
+                if (b <= 0) return
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) { Txt(label, size = 14.sp, modifier = Modifier.weight(1f)); Txt(human(b), size = 14.sp, color = c.textDim) }
+            }
+            line("Download caches", u.caches)
+            line("Previous OpenCode", u.previous)
+            if (u.snapshots > 0) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt(app.cl0udly.data.I18n.t("Undo history") + ", " + human(u.snapshots), size = 14.sp)
+                    Txt("past edits can't be undone after", size = 12.sp, color = c.textDim)
+                }
+                Switch(undo) { undo = it }
+            }
+            Txt("Settings, Server shows it any time.", size = 12.sp, color = c.textDim, modifier = Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Button("Not now", primary = false) { if (!busy) use = null }
+                Spacer(Modifier.width(8.dp))
+                val n = u.freeable + if (undo) u.snapshots else 0
+                Button(if (busy) app.cl0udly.data.I18n.t("Freeing…") else app.cl0udly.data.I18n.t("Free") + " " + human(n)) {
+                    if (busy) return@Button
+                    busy = true
+                    scope.launch {
+                        Graph.runtime.free(undo)
+                        Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Freed") + " " + human(n))
+                        busy = false; use = null
+                    }
+                }
+            }
+        }
+    }
 }

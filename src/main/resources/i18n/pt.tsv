@@ -2414,3 +2414,19 @@ Several sets to switch between: short answers, a teacher, a code reviewer	Vário
 Set	Conjunto
 You decide what goes here and you are responsible for it. The model and its provider still decide what they answer.	Você decide o que vai aqui e é responsável por isso. O modelo e o provedor ainda decidem o que respondem.
 Added to the model menu	Adicionado ao menu de modelos
+Paste a prompt or write your own. For example: answer briefly, in Russian, explain code step by step	Cole um prompt ou escreva o seu. Por exemplo: responda curto, em português, explique o código passo a passo
+characters	caracteres
+tokens with every message	tokens em cada mensagem
+Add from file	Adicionar de arquivo
+Copy set	Copiar conjunto
+Save as .md	Salvar como .md
+Import .md or .txt	Importar .md ou .txt
+Too big for instructions	Grande demais para instruções
+cl0udly takes	O cl0udly ocupa
+Most of it can go without touching your chats, projects or settings:	A maior parte pode sair sem mexer nos seus chats, projetos ou configurações:
+Download caches	Caches de download
+Undo history	Histórico de desfazer
+past edits can't be undone after	edições antigas não poderão ser desfeitas
+Settings, Server shows it any time.	Configurações, Servidor mostra isso a qualquer momento.
+Not now	Agora não
+Freed	Liberado

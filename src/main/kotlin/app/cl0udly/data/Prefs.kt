@@ -228,6 +228,9 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var instructionsOn by flag(true)
     /** OpenCode's undo history (project snapshots before each edit); off saves gigabytes. */
     var undoHistory by flag(true)
+    /** The app version whose disk use was last looked at, and when (ms). */
+    var storageChecked by str("")
+    var storageCheckedAt by str("0")
     /** manual: ask before tools; auto: allow everything, like Claude's Auto. */
     var permMode by str("manual")
     /** normal | thinking | verbose: how much of the agent's work the transcript shows. */
