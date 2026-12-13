@@ -695,6 +695,12 @@ private fun About() {
         SettingRow("Sponsor", "AIWorldXD on Telegram", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/AIWorldXD") } }
     }
     Spacer(Modifier.height(16.dp))
+    // money for the work, by choice only: nothing is locked or nagged about without it
+    Group {
+        SettingRow("Support cl0udly", "GitHub Sponsors, monthly or once") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://github.com/sponsors/mistqkw") } }
+        SettingRow("Buy me a coffee", "Ko-fi, card or PayPal", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://ko-fi.com/mistqkw") } }
+    }
+    Spacer(Modifier.height(16.dp))
     Group {
         SettingRow("OpenCode", "The agent itself: anomalyco/opencode, MIT.") { Txt(Graph.runtime.version, size = 13.sp, family = Oc.mono, color = c.textDim) }
         SettingRow("Fonts", "Inter, Source Serif 4, Red Hat Display, JetBrains Mono: SIL Open Font License.") { } // i18n-ignore
