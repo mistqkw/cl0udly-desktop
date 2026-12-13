@@ -48,10 +48,6 @@ OpenCode · Terminal. Рамка у всех одна, вид меняет цв�
 Ctrl+N новый чат, Ctrl+O открыть проект, Ctrl+K поиск, Ctrl+Shift+Space быстрый ввод,
 Ctrl+B сайдбар, Ctrl+, настройки, Esc остановить ответ.
 
-## Поддержать
-
-cl0udly бесплатный и целиком работает без оплаты. Если он экономит тебе время, работу можно поддержать на [GitHub Sponsors](https://github.com/sponsors/mistqkw) или [Ko-fi](https://ko-fi.com/mistqkw).
-
 ## Сборка
 
 ```bash

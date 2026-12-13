@@ -691,14 +691,7 @@ private fun About() {
     Group {
         SettingRow("cl0udly on the web", "almost-apps.vercel.app") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://almost-apps.vercel.app/en/download/cl0udly") } }
         SettingRow("Made by almost", "Other apps from the same hands") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://almost-apps.vercel.app/en") } }
-        SettingRow("Telegram channel", "almost_offi: news and test builds") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/almost_offi") } }
-        SettingRow("Sponsor", "AIWorldXD on Telegram", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/AIWorldXD") } }
-    }
-    Spacer(Modifier.height(16.dp))
-    // money for the work, by choice only: nothing is locked or nagged about without it
-    Group {
-        SettingRow("Support cl0udly", "GitHub Sponsors, monthly or once") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://github.com/sponsors/mistqkw") } }
-        SettingRow("Buy me a coffee", "Ko-fi, card or PayPal", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://ko-fi.com/mistqkw") } }
+        SettingRow("Telegram channel", "almost_offi: news and test builds", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/almost_offi") } }
     }
     Spacer(Modifier.height(16.dp))
     Group {
