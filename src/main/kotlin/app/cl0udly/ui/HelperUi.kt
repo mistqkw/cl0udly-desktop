@@ -285,7 +285,7 @@ private fun HelperCard(sessionId: String, r: HelperRun, variant: Int, close: () 
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Txt(r.label, size = 17.sp, weight = FontWeight.SemiBold, family = Oc.heading, maxLines = 1)
-                Txt(listOfNotNull(pick?.provider?.name, pick?.let(Helpers::cost), statusText(r.status)).joinToString("  ·  "), size = 13.sp, color = c.textDim, maxLines = 1)
+                Txt(listOfNotNull(pick?.provider?.name, pick?.let(Helpers::cost), statusText(r.status)).joinToString(", "), size = 13.sp, color = c.textDim, maxLines = 1)
             }
             app.cl0udly.ui.kit.IconButton(Ic.Close, { close() }, size = 30.dp, icon = 15.dp)
         }
@@ -337,7 +337,7 @@ fun TaskPermissionPanel(r: PermissionReq) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Txt("Ask ${Helpers.label(agent)} for help?", size = 16.sp, weight = FontWeight.SemiBold)
-                Txt(listOfNotNull(pick?.provider?.name, pick?.let(Helpers::cost)).joinToString("  ·  ").ifBlank { "A helper model" }, size = 13.sp, color = c.textDim)
+                Txt(listOfNotNull(pick?.provider?.name, pick?.let(Helpers::cost)).joinToString(", ").ifBlank { "A helper model" }, size = 13.sp, color = c.textDim)
             }
         }
         r.metadata.str("description")?.let {

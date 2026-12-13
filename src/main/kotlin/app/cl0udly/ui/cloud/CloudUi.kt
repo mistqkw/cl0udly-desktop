@@ -166,6 +166,32 @@ internal fun DrawScope.drawIconCloud(
     }
 }
 
+/**
+ * The mascot's blink, look and float worked out from a slow clock (read while drawing): moves the same as the old
+ * frame-by-frame animation, a fast monitor draws it a fraction as often.
+ */
+private class IdleMotion(private val clock: androidx.compose.runtime.State<Float>) {
+    private fun ms(period: Int) = ((clock.value * 1000f) % period)
+    private fun ease(f: Float) = androidx.compose.animation.core.FastOutSlowInEasing.transform(f.coerceIn(0f, 1f))
+    /** 1 for a moment every 4.4 seconds. */
+    val blink: Float get() = if (ms(4400) in 4140f..4300f) 1f else 0f
+    /** Looks around rarely and calmly: every 12 seconds to the left, then right, and back. */
+    val look: Float get() {
+        val m = ms(12000)
+        return when {
+            m < 6000f -> 0f
+            m < 6400f -> -ease((m - 6000f) / 400f)
+            m < 7600f -> -1f
+            m < 8200f -> -1f + 2f * ease((m - 7600f) / 600f)
+            m < 9400f -> 1f
+            m < 9800f -> 1f - ease((m - 9400f) / 400f)
+            else -> 0f
+        }
+    }
+    /** Up and down over 2.6 seconds each way. */
+    val bob: Float get() { val p = ms(5200) / 2600f; return if (p <= 1f) ease(p) else ease(2f - p) }
+}
+
 /** Step counter: jerky motion, redrawn only a few times a second. */
 @Composable
 private fun rememberSteps(periodMs: Long): Int {
@@ -272,6 +298,9 @@ fun PixelCloud(modifier: Modifier, thinking: Boolean = false, interactive: Boole
             androidx.compose.runtime.withFrameMillis { }
             clock = System.currentTimeMillis()
             hearts.removeAll { clock - it.born > it.life }
+            // in a holiday its flakes (leaves, bats) drift round it all the time, so this never stopped and the whole
+            // window was drawn on every frame; while only they are there, 30 steps a second are enough
+            if (holiday?.ambient != null && hearts.all { it.kind == holiday.ambient }) app.cl0udly.ui.kit.awaitSlowTick(30)
         }
     }
     // bored: after 40 s without touches it nods off, after 80 s it falls asleep by itself
@@ -366,17 +395,10 @@ fun PixelCloud(modifier: Modifier, thinking: Boolean = false, interactive: Boole
     }
 
     val frame = rememberSteps(if (thinking) 130 else 240)
-    val t = rememberInfiniteTransition(label = "cloud")
-    val blinkT by t.animateFloat(0f, 1f, infiniteRepeatable(keyframes { durationMillis = 4400; 0f at 0; 0f at 4100; 1f at 4180; 1f at 4260; 0f at 4340 }), label = "blink")
-    // looks around rarely and calmly: every 12 seconds to the left, then right, and back
-    val lookT by t.animateFloat(0f, 0f, infiniteRepeatable(keyframes {
-        durationMillis = 12000
-        0f at 0; 0f at 6000; -1f at 6400 using androidx.compose.animation.core.FastOutSlowInEasing; -1f at 7600
-        1f at 8200 using androidx.compose.animation.core.FastOutSlowInEasing; 1f at 9400; 0f at 9800 using androidx.compose.animation.core.FastOutSlowInEasing
-    }), label = "look")
+    // blink, look and float from a 30-steps-a-second clock instead of every frame of the screen; asleep it lies still
+    val idle = IdleMotion(app.cl0udly.ui.kit.rememberSlowClock(30, on = mood != CloudMood.Sleep))
     val down by androidx.compose.animation.core.animateFloatAsState(if (watching) 1f else 0f, tween(200), label = "down")
     val tiltA by androidx.compose.animation.core.animateFloatAsState(tilt, tween(150), label = "tilt")
-    val bob by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "bob")
     val night = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) in 0..4 }
 
     Canvas(
@@ -483,7 +505,7 @@ fun PixelCloud(modifier: Modifier, thinking: Boolean = false, interactive: Boole
         val w = minOf(size.width * 0.9f, size.height * 0.85f * CW / CH)
         val k = w / CW
         val step = floor(26f * k).coerceAtLeast(1f)          // the cloud's "pixel"
-        val lift = if (mood == CloudMood.Sleep) 0f else bob * step * 1.5f
+        val lift = if (mood == CloudMood.Sleep) 0f else idle.bob * step * 1.5f
         val x = (size.width - w) / 2
         val y = (size.height - CH * k) / 2 + step * 0.75f - lift
         val shown = if (mood == CloudMood.Idle && (night || lowBattery)) CloudMood.Drowsy else mood
@@ -492,10 +514,10 @@ fun PixelCloud(modifier: Modifier, thinking: Boolean = false, interactive: Boole
             tl != null -> tl.x * 0.035f
             listening -> 0.035f
             thinking || watching -> 0f
-            else -> (lookT * 0.03f + tiltA * 0.03f + dartX.value * 0.035f).coerceIn(-0.045f, 0.045f)
+            else -> (idle.look * 0.03f + tiltA * 0.03f + dartX.value * 0.035f).coerceIn(-0.045f, 0.045f)
         }
         drawIconCloud(
-            x, y, w, shown, eyeDx, if (blinkT > 0.5f && tl == null) 1f else 0f, if (c.isDark) c.bg else INK,
+            x, y, w, shown, eyeDx, if (idle.blink > 0.5f && tl == null) 1f else 0f, if (c.isDark) c.bg else INK,
             eyeDy = if (tl != null) tl.y * 0.05f else if (listening) 0.07f else down * 0.07f + dartY.value * 0.04f, outline = if (c.isDark) null else INK,
         )
 

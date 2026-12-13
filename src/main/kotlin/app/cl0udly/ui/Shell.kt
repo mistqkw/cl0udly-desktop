@@ -516,7 +516,7 @@ fun ProjectsScreen() {
                         Txt(d.replaceFirst(System.getProperty("user.home"), "~"), size = 13.sp, color = c.textDim, family = Oc.mono, maxLines = 1)
                         Spacer(Modifier.height(14.dp))
                         Txt(
-                            if (ss.isEmpty()) "No sessions yet" else "${ss.size} sessions · updated ${ago(ss.maxOf { it.time.updated })}",
+                            if (ss.isEmpty()) "No sessions yet" else "${ss.size} sessions, updated ${ago(ss.maxOf { it.time.updated })}",
                             size = 13.sp, color = c.textDim,
                         )
                         ss.take(3).forEach { s -> Txt("· " + s.displayTitle, size = 14.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp)) }

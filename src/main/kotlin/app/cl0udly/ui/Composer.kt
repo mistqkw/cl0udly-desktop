@@ -467,7 +467,7 @@ fun ModelPicker() {
             } else false
         }) {
             top.forEachIndexed { i, p ->
-                PopItem(p.label, sub = p.provider.name + (if (p.model.id.endsWith("-free")) " · free" else ""), hint = "${i + 1}", checked = !mega && p == pick) { choose(p) } // i18n-ignore
+                PopItem(p.label, sub = p.provider.name + (if (p.model.id.endsWith("-free")) ", free" else ""), hint = "${i + 1}", checked = !mega && p == pick) { choose(p) } // i18n-ignore
             }
             if (top.isEmpty()) PopItem("No models yet", sub = "Add a provider in Settings → Models", enabled = false)
             // saved setups: one click switches model, agent and permission mode together
@@ -690,7 +690,7 @@ private fun SubAgentsMenu(done: () -> Unit) {
     if (known.isEmpty()) PopItem("No sub-agents yet", sub = "Add one: it gets a model, a name and a role", enabled = false)
     known.forEach { p ->
         val (n, r) = Helpers.meta(p.key)
-        PopItem(n.ifBlank { p.label }, sub = listOf(r, if (n.isNotBlank()) p.label else "").filter { it.isNotBlank() }.joinToString("  ·  ").ifBlank { p.provider.name },
+        PopItem(n.ifBlank { p.label }, sub = listOf(r, if (n.isNotBlank()) p.label else "").filter { it.isNotBlank() }.joinToString(", ").ifBlank { p.provider.name },
             checked = p.key in prefs.helperModelList) { prefs.toggleHelper(p.key); scope.launch { Helpers.sync() } }
     }
     PopDivider()
@@ -698,7 +698,7 @@ private fun SubAgentsMenu(done: () -> Unit) {
         var q by remember { mutableStateOf("") }
         Field(q, { q = it }, "Search models", Modifier.width(300.dp).padding(horizontal = 10.dp, vertical = 8.dp), size = 14)
         Graph.hub.picks.filter { it.key !in prefs.hiddenModelSet && it.key !in known.map { k -> k.key } && (q.isBlank() || it.label.contains(q, true)) }.take(30).forEach { p ->
-            PopItem(p.label, sub = p.provider.name + "  ·  " + Helpers.cost(p)) {
+            PopItem(p.label, sub = p.provider.name + ", " + Helpers.cost(p)) {
                 prefs.toggleHelper(p.key); Helpers.justAdded = p.key; scope.launch { Helpers.sync() }; done()
             }
         }

@@ -99,7 +99,7 @@ Compiling thoughts…	Компилирую мысли…
 Computer	Компьютер
 Connected	Подключено
 Connectors	Коннекторы
-Connectors · MCP	Коннекторы · MCP
+Connectors, MCP	Коннекторы, MCP
 Context	Контекст
 Continue	Продолжить
 Copied	Скопировано
@@ -148,7 +148,7 @@ Explain	Объяснить
 Export	Экспорт
 Export as Markdown	Экспорт в Markdown
 Failed	Ошибка
-Fast open models · free tier	Быстрые открытые модели · бесплатно
+Fast open models, free tier	Быстрые открытые модели, бесплатно
 Feeling fluffy today.	Сегодня я особенно пушистое.
 File	Файл
 Files	Файлы
@@ -977,11 +977,11 @@ Autocompact buffer	Автосжатие буфера
 Backup failed	Сбой резервного копирования
 Before the first Mega search	Перед первым Mega-поиском
 Best ping-pong rally	Лучший розыгрыш в пинг-понге
-Beta · in the model menu	Бета · в меню модели
-Beta · off	Бета · выкл
-Beta · searches the web for a long time	Бета · долго ищет в сети
+Beta, in the model menu	Бета, в меню модели
+Beta, off	Бета, выкл
+Beta, searches the web for a long time	Бета, долго ищет в сети
 Brackets balanced. Go.	Скобки сбалансированы. Поехали.
-Build · pickle	Сборка · pickle
+Build, pickle	Сборка, pickle
 Built in	Встроенный
 By date	По дате
 Can't reach the computer	Не удаётся связаться с компьютером
@@ -1029,7 +1029,7 @@ Continue with GitHub	Продолжить с GitHub
 Continue with Google	Продолжить с Google
 Control OpenCode that runs on your computer. On it, run this to start OpenCode and show a QR code:	Управляй OpenCode, который работает на твоём компьютере. На нём выполни это: запустится OpenCode и покажет QR-код:
 Copilot doesn't offer this model on your plan. Pick another one.	Copilot не предлагает эту модель на твоём тарифе. Выбери другую.
-Copilot · free plan	Copilot · бесплатный тариф
+Copilot, free plan	Copilot, бесплатный тариф
 Copilot's free limit for this month is used up.	Бесплатный лимит Copilot на этот месяц исчерпан.
 Copilot's free models	Бесплатные модели Copilot
 Copy all	Скопировать всё
@@ -1105,7 +1105,7 @@ Frees up in	Освободится через
 From OpenCode (channel)	Из OpenCode (канал)
 From a custom GPT or a Claude project	Из кастомного GPT или проекта Claude
 Full plays the solar system once per app start, then only the flight to Earth. Off shows the list alone.	Полный режим: солнечная система проигрывается один раз при запуске приложения, затем только полёт к Земле. Выкл показывает только список.
-Gemini · free tier	Gemini · бесплатный тариф
+Gemini, free tier	Gemini, бесплатный тариф
 Gemini's free tier	Бесплатный тариф Gemini
 Generous limits on strong open models for everyday coding.	Щедрые лимиты на мощные открытые модели для повседневного кодинга.
 Get a key at opencode.ai/console (Go and Zen use the same console).	Получи ключ на opencode.ai/console (Go и Zen используют ту же консоль).
@@ -1173,7 +1173,7 @@ Let's be friends.	Давай дружить.
 Limits (USD)	Лимиты (USD)
 Limits estimated on this device.	Лимиты оцениваются на этом устройстве.
 Live long	Живи долго
-Live · reloads when OpenCode edits files	Live · перезагружается, когда OpenCode редактирует файлы
+Live, reloads when OpenCode edits files	Live, перезагружается, когда OpenCode редактирует файлы
 Log out	Выйти
 Looking for the first pages…	Ищем первые страницы…
 Looks for a new version when the app starts	Ищет новую версию при запуске приложения
@@ -1275,8 +1275,8 @@ OpenCode needs your OK	OpenCode нужно твоё согласие
 OpenCode on it will work from this phone: chats, code and files.	OpenCode на нём будет работать с этого телефона: чаты, код и файлы.
 OpenCode on this phone	OpenCode на этом телефоне
 OpenCode runs on this phone, so it can also act on it: remind you, set an alarm, read or fill the clipboard, take a photo, find where you are, put files into Downloads and show the sites it builds.	OpenCode работает на этом телефоне, поэтому может и действовать на нём: напоминать тебе, ставить будильник, читать или заполнять буфер обмена, фотографировать, определять, где ты находишься, класть файлы в «Загрузки» и показывать сайты, которые он собирает.
-OpenCode · Desktop	OpenCode · Desktop
-OpenCode · Terminal	OpenCode · Terminal
+OpenCode, Desktop	OpenCode, Desktop
+OpenCode, Terminal	OpenCode, Terminal
 Opening the installer…	Открываем установщик…
 Opens an issue on GitHub with the details filled in	Открывает issue на GitHub с заполненными данными
 Opens your browser for a moment	На мгновение открывает твой браузер
@@ -1424,7 +1424,7 @@ Talk is cheap.	Слова дешевы.
 Tap a voice to hear it.	Коснись голоса, чтобы услышать его.
 Tap me, hold me, pet me. Waiting for a task? Visit my room, I'm undefeated at ping-pong. Mostly.	Нажми на меня, удерживай, погладь. Ждёшь задачу? Загляни в мою комнату: я непобедим в пинг-понге. В основном.
 Tap the key's copy button and come back	Нажми кнопку копирования ключа и вернись
-Team · 2 working	Команда · 2 в работе
+Team, 2 working	Команда, 2 в работе
 Tell it something	Скажи ему что-нибудь
 Temperature 0–2 (empty: the model's default)	Температура 0–2 (пусто: значение модели по умолчанию)
 That didn't work	Не сработало
@@ -1499,7 +1499,7 @@ Want more models?	Хочешь больше моделей?
 We're gonna need	Нам понадобится
 Web fetch	Веб-загрузка
 Web page	Веб-страница
-Weekly · all models	Еженедельно · все модели
+Weekly, all models	Еженедельно, все модели
 What OpenCode can do	Что умеет OpenCode
 What OpenCode sees	Что видит OpenCode
 What are we working on?	Над чем мы работаем?
@@ -1939,9 +1939,9 @@ Read	Прочитал
 Searched	Искал
 Opened	Открыл
 Helper:	Помощник:
-cl0udly · winter	cl0udly · зима
-cl0udly · winter light	cl0udly · зима, светлая
-cl0udly · light	cl0udly · светлая
+cl0udly, winter	cl0udly, зима
+cl0udly, winter light	cl0udly, зима, светлая
+cl0udly, light	cl0udly, светлая
 Reminder	Напоминание
 Notification	Уведомление
 Show a notification on the phone right now	Показать уведомление на телефоне прямо сейчас
@@ -2075,7 +2075,7 @@ OpenCode docs	Документация OpenCode
 Search chats, messages and memory	Поиск по чатам, сообщениям и памяти
 Ask cl0udly anything	Спроси cl0udly о чём угодно
 Environment	Окружение
-Local · OpenCode on this computer	Локально · OpenCode на этом компьютере
+Local, OpenCode on this computer	Локально, OpenCode на этом компьютере
 Input	Вход
 Cache read	Чтение кэша
 Cache write	Запись кэша
@@ -2102,8 +2102,8 @@ Could not save the screenshot	Не получилось сохранить сн�
 Open HTML file…	Открыть HTML-файл…
 Open an HTML file	Открыть HTML-файл
 Viewport	Размер окна
-Tablet · 768	Планшет · 768
-Phone · 390	Телефон · 390
+Tablet, 768	Планшет, 768
+Phone, 390	Телефон, 390
 Zoom	Масштаб
 Clear browsing data	Очистить данные браузера
 Cookies cleared	Cookies очищены

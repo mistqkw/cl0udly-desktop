@@ -112,7 +112,7 @@ object Looks {
 
     // OpenCode desktop: tokens from the app's stylesheets (dark #151515, text #ededed, accent #9dbefe, Inter)
     val desktop = Look(
-        "desktop", "OpenCode · Desktop", "Flat panels and Inter, like the desktop app",
+        "desktop", "OpenCode, Desktop", "Flat panels and Inter, like the desktop app",
         pal(true, 0xFF151515, 0xFF101010, 0xFF1C1C1C, 0xFF262626, 0xFFEDEDED, 0xFF9B9B9B, 0xFF2C2C2C, 0xFF9DBEFE, 0xFF9DBEFE, 0xFF222222, 0xFF101010),
         pal(false, 0xFFFCFCFC, 0xFFF4F4F4, 0xFFF4F4F4, 0xFFEAEAEA, 0xFF171717, 0xFF6F6F6F, 0xFFDADADA, 0xFF3D6FE8, 0xFF3D6FE8, 0xFFF0F0F0, 0xFFF4F4F4),
         radius = 0.5f, radiusMax = 12f,
@@ -120,7 +120,7 @@ object Looks {
 
     // OpenCode in the terminal: near-black, peach accent, monospace, square corners
     val terminal = Look(
-        "terminal", "OpenCode · Terminal", "Monospace, square corners, like the TUI",
+        "terminal", "OpenCode, Terminal", "Monospace, square corners, like the TUI",
         pal(true, 0xFF0A0A0A, 0xFF0A0A0A, 0xFF141414, 0xFF1E1E1E, 0xFFEEEEEE, 0xFF808080, 0xFF3C3C3C, 0xFFFAB283, 0xFF5C9CF5, 0xFF141414, 0xFF0F0F0F),
         pal(false, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFF3F3F3, 0xFFE8E8E8, 0xFF1A1A1A, 0xFF8A8A8A, 0xFFC8C8C8, 0xFFD68C27, 0xFF3B7DD8, 0xFFF3F3F3, 0xFFF3F3F3),
         radius = 0f, radiusMax = 0f, user = "line",

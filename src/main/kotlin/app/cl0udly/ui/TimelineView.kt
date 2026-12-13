@@ -52,7 +52,7 @@ fun TimelineHost() {
             val helpers = steps.count { it.kind == Timeline.Kind.Helper }
             val cost = steps.sumOf { it.cost }
             Txt(
-                listOfNotNull(Timeline.duration(span), "${steps.count { it.kind == Timeline.Kind.Tool }} steps", if (helpers > 0) "$helpers helpers" else null, if (cost > 0) money(cost) else null).joinToString("  ·  "),
+                listOfNotNull(Timeline.duration(span), "${steps.count { it.kind == Timeline.Kind.Tool }} steps", if (helpers > 0) "$helpers helpers" else null, if (cost > 0) money(cost) else null).joinToString(", "),
                 size = 13.sp, color = c.textDim, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
             )
             if (steps.isEmpty()) Txt("Nothing has happened in this chat yet.", size = 14.sp, color = c.textDim)

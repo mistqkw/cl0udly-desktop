@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -78,7 +80,7 @@ private class Flake(val x: Float, val speed: Float, val size: Float, val alpha: 
  * Snow falling over the home screen, melting away just above the input. On 1 January small pixel fireworks go up now and then. With motion off the snow stands still.
  */
 @Composable
-fun SnowField(modifier: Modifier = Modifier) {
+fun SnowField(modifier: Modifier = Modifier, avoid: () -> androidx.compose.ui.geometry.Rect = { androidx.compose.ui.geometry.Rect.Zero }) {
     val falling = Winter.snowfall
     if (!falling && !NewYear.celebrating()) return
     val c = Oc.c
@@ -89,16 +91,16 @@ fun SnowField(modifier: Modifier = Modifier) {
         List(46) { Flake(r.nextFloat(), 0.018f + r.nextFloat() * 0.03f, if (r.nextInt(4) == 0) 2.4f else 1.6f, 0.25f + r.nextFloat() * 0.55f, r.nextFloat(), 6f + r.nextFloat() * 10f) }
     }
     var now by remember { mutableLongStateOf(0L) }
-    // seconds since the snow appeared, from frame nanos: the uptime in milliseconds as a Float only changes every
-    // few dozen ms, so the flakes moved in steps instead of every frame
-    var sec by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    LaunchedEffect(motion) {
-        if (!motion) return@LaunchedEffect
-        val start = androidx.compose.runtime.withFrameNanos { it } - (sec * 1e9).toLong()
-        while (true) androidx.compose.runtime.withFrameNanos { sec = ((it - start) / 1e9 % 3600.0).toFloat(); now = it / 1_000_000 }
-    }
     val newYear = NewYear.celebrating()
-    Canvas(modifier) {
+    // the flakes drift slowly: 30 steps a second look as smooth as every frame and cost a fraction on a fast monitor
+    val sec by app.cl0udly.ui.kit.rememberSlowClock(30, on = motion)
+    // the fireworks of 1 January are fast: they alone go frame by frame
+    LaunchedEffect(motion, newYear) {
+        if (!motion || !newYear) return@LaunchedEffect
+        while (true) androidx.compose.runtime.withFrameNanos { now = it / 1_000_000 }
+    }
+    var origin by remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    Canvas(modifier.onGloballyPositioned { origin = it.boundsInRoot().topLeft }) {
         val h = size.height
         if (falling) flakes.forEach { f ->
             val y = ((f.phase + sec * f.speed) % 1f) * h
@@ -106,7 +108,13 @@ fun SnowField(modifier: Modifier = Modifier) {
             // they melt away low down, to settle on the input's drift instead of crossing it
             val fade = (1f - ((y - (h - 56.dp.toPx())) / 56.dp.toPx()).coerceIn(0f, 1f))
             val s = f.size.dp.toPx()
-            drawRect(col.copy(alpha = f.alpha * fade), Offset(x, y), Size(s, s))
+            // behind the greeting the flakes melt away, so none sits between two words like a dot
+            val keep = avoid().takeIf { it.width > 0f }?.translate(-origin.x, -origin.y)?.let { r ->
+                val m = 22.dp.toPx()
+                val dx = maxOf(r.left - x, x - r.right, 0f); val dy = maxOf(r.top - y, y - r.bottom, 0f)
+                if (x in r.left..r.right && y in r.top..r.bottom) 0f else (maxOf(dx, dy) / m).coerceIn(0f, 1f)
+            } ?: 1f
+            if (keep > 0f) drawRect(col.copy(alpha = f.alpha * fade * keep), Offset(x, y), Size(s, s))
         }
         if (newYear && motion) fireworks(now, size)
     }

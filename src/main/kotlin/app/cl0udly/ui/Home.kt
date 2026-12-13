@@ -1,5 +1,7 @@
 package app.cl0udly.ui
 
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import app.cl0udly.ui.theme.Mo
 
 import androidx.compose.animation.AnimatedVisibility
@@ -63,15 +65,19 @@ fun Home() {
         if (look.sky) Box(Modifier.fillMaxSize().then(with(CloudBackdrop) { Modifier.backdrop(c.bg, c.isDark, "desk-home-${prefs.mode}", false) }))
         if (code && Nav.project == null) { ProjectPicker(); return@Box }
         // winter: snow falls behind the greeting and settles along the bottom
-        SnowField(Modifier.matchParentSize())
+        var greetRect by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+        SnowField(Modifier.matchParentSize()) { greetRect }
         Column(
             Modifier.fillMaxSize().padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            Greeting(code)
-            // in December the countdown to midnight, on 1 January the greeting
-            NewYearLine(Modifier.padding(top = 16.dp))
+            // the greeting and the countdown: the snow keeps clear of them
+            Column(Modifier.onGloballyPositioned { greetRect = it.boundsInRoot() }, horizontalAlignment = Alignment.CenterHorizontally) {
+                Greeting(code)
+                // in December the countdown to midnight, on 1 January the greeting
+                NewYearLine(Modifier.padding(top = 16.dp))
+            }
             Spacer(Modifier.height(28.dp))
             val dir = if (code) Nav.project!! else CHAT_DIR
             Composer(

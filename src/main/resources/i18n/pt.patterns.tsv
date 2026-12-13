@@ -23,7 +23,7 @@ Updated to v(.+)	Atualizado para v$1
 (\d+) facts on (\d+) shelves	$1 fatos em $2 prateleiras
 (.+), too much for every chat: chats get a map of it, and OpenCode opens the shelves it needs	$1, é demais para cada chat: os chats recebem um mapa disso, e o OpenCode abre as prateleiras de que precisa.
 (.+), loaded into every chat, so OpenCode answers without opening files	$1, carregado em cada chat, então o OpenCode responde sem abrir arquivos.
-level (\d+)  ·  best (\d+)	nível $1  ·  recorde $2
+level (\d+), best (\d+)	nível $1, recorde $2
 best (\d+)(.*)	recorde $1$2
 rally (\d+)	rally $1
 Working on (\d+) chats?	Trabalhando em $1 chat(s)
@@ -112,23 +112,23 @@ This PDF can't be opened: (.*)	Não dá para abrir este PDF: $1
 Page (\d+)	Página $1
 No app can open (.+)	Nenhum app consegue abrir $1
 Can't play (.+)	Não dá para tocar $1
-Video · (.+)	Vídeo · $1
-Image · (.+)	Imagem · $1
-(.+) · on the computer	$1 · no computador
+Video, (.+)	Vídeo, $1
+Image, (.+)	Imagem, $1
+(.+), on the computer	$1, no computador
 Ask (.+) for help\?	Pedir ajuda para $1?
 Hi, (.+)\.	Oi, $1.
-  (\d+)s · stop to interrupt	  $1 s · pare para interromper
+  (\d+)s, stop to interrupt	  $1 s, pare para interromper
 No skill named /(.*)	Nenhuma habilidade chamada /$1
-Team · (\d+) working of (\d+)	Equipe · $1 de $2 trabalhando
-Team · (\d+) done	Equipe · $1 concluídos
+Team, (\d+) working of (\d+)	Equipe, $1 de $2 trabalhando
+Team, (\d+) done	Equipe, $1 concluídos
 v(\S+) is the newest version on GitHub\.	A v$1 é a versão mais nova no GitHub.
 Downloading… (\d+)%	Baixando… $1%
-Downloading… (\d+)%  ·  (\d+) MB	Baixando… $1%  ·  $2 MB
-Plan usage limits · (.+)	Limites de uso do plano · $1
+Downloading… (\d+)%, (\d+) MB	Baixando… $1%, $2 MB
+Plan usage limits, (.+)	Limites de uso do plano, $1
 Resets at (.+)	Reinicia às $1
 Resets (.+)	Reinicia $1
 (\d+) from you, (\d+) from OpenCode	$1 seus, $2 do OpenCode
-≈ (\S+) · (\S+) of 5h	≈ $1 · $2 de 5 h
+≈ (\S+), (\S+) of 5h	≈ $1, $2 de 5 h
 Skipped\. It won't open (.+) again in this search\.	Pulado. Ele não vai abrir $1 de novo nesta pesquisa.
 Searching: (.+)	Pesquisando: $1
 Searched: (.+)	Pesquisou: $1
@@ -150,28 +150,28 @@ You: (.+)	Você: $1
 (\d+) to push	$1 para enviar
 (\d+) to pull	$1 para baixar
 Continue with (.+)	Continuar com $1
-Petted (\d+) times? · best rally (\d+)	Carinhos: $1 · melhor rally: $2
-Project notes · (\d+)	Notas do projeto · $1
+Petted (\d+) times?, best rally (\d+)	Carinhos: $1, melhor rally: $2
+Project notes, (\d+)	Notas do projeto, $1
 Add a fact to (.+)	Novo fato em “$1”
-YOU · (.+)	VOCÊ · $1
+YOU, (.+)	VOCÊ, $1
 (cl0udly|OpenCode) can make mistakes\. Check important changes\.	O $1 pode errar. Confira as alterações importantes.
-Patch · (\d+) files	Patch · $1 arquivos
+Patch, (\d+) files	Patch, $1 arquivos
 Profile (.+) is on	Perfil $1 ativado
-Running · OpenCode (\S+)	Rodando · OpenCode $1
+Running, OpenCode (\S+)	Rodando, OpenCode $1
 ✗ Failed \(exit (-?\d+)\)	✗ Falhou (saída $1)
 (.+) is out. Tap to install	Saiu a $1: toque para instalar
 Downloading (\d+)%	Baixando $1%
 From releases of (.+)	Das releases de $1
-Setting up OpenCode · (.+)	Configurando o OpenCode · $1
-(\d+) models · pay as you go	$1 modelos · pague pelo uso
-(\d+) models · with the Go plan	$1 modelos · com o plano Go
+Setting up OpenCode, (.+)	Configurando o OpenCode, $1
+(\d+) models, pay as you go	$1 modelos, pague pelo uso
+(\d+) models, with the Go plan	$1 modelos, com o plano Go
 Status: (.+)	Status: $1
 ([\s\S]+)\n\nIs the dev server still running\? Ask OpenCode to start it again\.	$1\n\nO servidor de dev ainda está rodando? Peça para o OpenCode iniciar de novo.
-Live · reloaded (\d+)×	Ao vivo · recarregou $1×
+Live, reloaded (\d+)×	Ao vivo, recarregou $1×
 (\d+) days ago	há $1 dias
-Your team · (\d+) helpers	Sua equipe · $1 auxiliares
-Automatic · up to (\d+) helpers	Automático · até $1 auxiliares
-(\d+) skills · type / in a chat	$1 habilidades · digite / no chat
+Your team, (\d+) helpers	Sua equipe, $1 auxiliares
+Automatic, up to (\d+) helpers	Automático, até $1 auxiliares
+(\d+) skills, type / in a chat	$1 habilidades, digite / no chat
 The last (\d+)	Os últimos $1
 Added (.+)	Adicionado: $1
 Saved /(.+)	Salvo: /$1
@@ -199,22 +199,22 @@ no (\S+) in OpenCode (\S+)	não tem $1 no OpenCode $2
 no checksum for (\S+)	sem soma de verificação para $1
 Could not download OpenCode: (.*)	Não deu para baixar o OpenCode: $1
 Agent: (.+)	Agente: $1
-(.+) · free	$1 · grátis
+(.+), free	$1, grátis
 What are we building, (.*)\?	O que a gente vai construir, $1?
 Describe a task for (.+)	Descreva uma tarefa para $1
 They live in (.+)\.	Elas ficam em $1.
-Remote · (.+)	Remoto · $1
+Remote, (.+)	Remoto, $1
 (\d+)% used	$1% usado
 Could not start a terminal: (.*)	Não deu para iniciar um terminal: $1
 Folder \(empty: plain chats, (.+)\)	Pasta (vazio: chats comuns, $1)
 cl0udly runs its own OpenCode (\S+) on this computer, like the phone app runs one inside itself\. Or it can join another computer's `opencode serve`\.	O cl0udly roda o próprio OpenCode $1 neste computador, como o app do celular roda um dentro dele. Ou pode se juntar ao `opencode serve` de outro computador.
-(\S+) · was OpenCode mobile, now on the computer too	$1 · era o OpenCode mobile, agora no computador também
+(\S+), was OpenCode mobile, now on the computer too	$1, era o OpenCode mobile, agora no computador também
 For (.+)	Para $1
 OpenCode Go is on: (\d+) models\. Zen uses the same key\.	O OpenCode Go está ativo: $1 modelos. O Zen usa a mesma chave.
 Signed in: (\d+) OpenCode Go models	Conectado: $1 modelos do OpenCode Go
 Things cl0udly remembers about you between chats, kept as plain notes in (.+)\. Turn it off for one chat from the chat's menu\.	O que o cl0udly lembra sobre você entre os chats, guardado como notas simples em $1. Desligue para um chat pelo menu do chat.
 Couldn't export: (.*)	Não deu para exportar: $1
-(\d+) sessions · updated (.+)	$1 sessões · atualizado $2
+(\d+) sessions, updated (.+)	$1 sessões, atualizado $2
 Frees up (.+)	Libera $1
 (\S+) is out	Saiu a $1
 Show in the model menu: tick the ones your key can use \((\d+) of (\d+)\)	Mostrar no menu de modelos: marque os que sua chave pode usar ($1 de $2)

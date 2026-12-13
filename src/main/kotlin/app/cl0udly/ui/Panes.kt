@@ -272,7 +272,7 @@ private fun ContextPane() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Ic.Server, 17.dp, c.textDim)
                 Spacer(Modifier.width(10.dp))
-                Txt(if (prefs.remoteUrl.isBlank()) "Local · OpenCode on this computer" else "Remote · ${prefs.remoteUrl}", size = 14.sp, maxLines = 1)
+                Txt(if (prefs.remoteUrl.isBlank()) "Local, OpenCode on this computer" else "Remote, ${prefs.remoteUrl}", size = 14.sp, maxLines = 1)
             }
         }
         RemoteControl()
@@ -701,7 +701,7 @@ private fun BrowserPane() {
                         }
                         PopItem("Open HTML file…", Ic.File) { menu = false; Pickers.files("Open an HTML file") { it.firstOrNull()?.let { p -> tab.load(p) } } }
                         PopItem("Viewport", Ic.Phone, submenu = { close ->
-                            listOf("desktop" to "Desktop", "tablet" to "Tablet · 768", "mobile" to "Phone · 390").forEach { (id, l) ->
+                            listOf("desktop" to "Desktop", "tablet" to "Tablet, 768", "mobile" to "Phone, 390").forEach { (id, l) ->
                                 PopItem(l, checked = Webs.viewport == id) { close(); menu = false; Webs.viewport = id }
                             }
                         })

@@ -57,7 +57,7 @@ fun ReplyFilesButton(files: List<String>) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Ic.File, 14.dp, c.textDim); Spacer(Modifier.width(7.dp))
-            Txt("Files", size = 13.sp); Txt(" · ${files.size}", size = 13.sp, color = c.textDim, raw = true)
+            Txt("Files", size = 13.sp); Txt(", ${files.size}", size = 13.sp, color = c.textDim, raw = true)
         }
         Pop(open, { open = false }, Side.Below, minWidth = 300.dp) { FileItems(files) { open = false } }
     }

@@ -607,7 +607,7 @@ private fun Server() {
         SettingRow("State", if (prefs.remoteUrl.isNotBlank()) "Not used: connected to another computer" else null) {
             Txt(
                 when (val s = st) {
-                    is RuntimeState.Running -> "Running · ${s.version}"
+                    is RuntimeState.Running -> "Running, ${s.version}"
                     is RuntimeState.Installing -> s.note
                     is RuntimeState.Failed -> s.reason
                     RuntimeState.Starting -> "Starting…"
@@ -683,7 +683,7 @@ private fun About() {
         Spacer(Modifier.width(18.dp))
         Column {
             Txt("cl0udly for desktop", size = 22.sp, family = Oc.heading, weight = FontWeight.SemiBold)
-            Txt("$APP_VERSION · was OpenCode mobile, now on the computer too", size = 14.sp, color = c.textDim)
+            Txt("$APP_VERSION, was OpenCode mobile, now on the computer too", size = 14.sp, color = c.textDim)
         }
     }
     Spacer(Modifier.height(24.dp))
@@ -721,7 +721,7 @@ private fun UsagePage() {
     Group("By model, last 30 days, estimated") {
         if (snap.byModel.isEmpty()) SettingRow("Nothing counted yet", "Replies show up here as soon as they finish.", last = true) { }
         snap.byModel.take(12).forEachIndexed { i, m ->
-            SettingRow(m.model, "${m.provider} · ${m.messages} replies · ${tokens(m.tokens)} tokens", last = i == minOf(11, snap.byModel.lastIndex)) {
+            SettingRow(m.model, "${m.provider}, ${m.messages} replies, ${tokens(m.tokens)} tokens", last = i == minOf(11, snap.byModel.lastIndex)) {
                 Column(horizontalAlignment = Alignment.End) {
                     Txt("≈ " + money(m.cost), size = 14.sp, family = Oc.mono)
                     Bar(if (snap.totalMonth > 0) (m.cost / snap.totalMonth).toFloat() else 0f, Modifier.padding(top = 5.dp).width(64.dp))
@@ -895,7 +895,7 @@ private fun Capabilities() {
     var name by remember { mutableStateOf("") }
     var cmd by remember { mutableStateOf("") }
     Head("Capabilities", "What the agent can use besides its own tools: connectors (MCP servers), skills, commands and agents.")
-    Group("Connectors · MCP") {
+    Group("Connectors, MCP") {
         if (mcp.isEmpty()) app.cl0udly.ui.cloud.CloudEmpty("No connectors yet", "Add a local MCP server below.")
         mcp.forEach { (n, st) ->
             SettingRow(n, st) {

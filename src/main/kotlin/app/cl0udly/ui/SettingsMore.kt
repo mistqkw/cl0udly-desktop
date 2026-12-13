@@ -234,7 +234,7 @@ internal fun HelpersPage() {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Txt(p.label, size = 15.sp, maxLines = 1)
-                    Txt("${p.provider.name}  ·  ${Helpers.cost(p)}", size = 13.sp, color = c.textDim, maxLines = 1)
+                    Txt("${p.provider.name}, ${Helpers.cost(p)}", size = 13.sp, color = c.textDim, maxLines = 1)
                 }
                 if (on) {
                     Segmented(listOf("ask" to "Ask first", "always" to "Always"), if (p.key in prefs.helperAlwaysSet) "always" else "ask") { prefs.setHelperAlways(p.key, it == "always"); apply() }

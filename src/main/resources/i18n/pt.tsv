@@ -99,7 +99,7 @@ Compiling thoughts…	Compilando pensamentos…
 Computer	Computador
 Connected	Conectado
 Connectors	Conectores
-Connectors · MCP	Conectores · MCP
+Connectors, MCP	Conectores, MCP
 Context	Contexto
 Continue	Continuar
 Copied	Copiado
@@ -148,7 +148,7 @@ Explain	Explicar
 Export	Exportar
 Export as Markdown	Exportar como Markdown
 Failed	Falhou
-Fast open models · free tier	Modelos abertos rápidos · nível gratuito
+Fast open models, free tier	Modelos abertos rápidos, nível gratuito
 Feeling fluffy today.	Hoje estou bem fofinho.
 File	Arquivo
 Files	Arquivos
@@ -977,11 +977,11 @@ Autocompact buffer	Buffer de compactação automática
 Backup failed	Falha no backup
 Before the first Mega search	Antes da primeira busca Mega
 Best ping-pong rally	Melhor rally de pingue-pongue
-Beta · in the model menu	Beta · no menu de modelos
-Beta · off	Beta · desativado
-Beta · searches the web for a long time	Beta · pesquisa a web por um longo tempo
+Beta, in the model menu	Beta, no menu de modelos
+Beta, off	Beta, desativado
+Beta, searches the web for a long time	Beta, pesquisa a web por um longo tempo
 Brackets balanced. Go.	Chaves balanceadas. Vai.
-Build · pickle	Build · pickle
+Build, pickle	Build, pickle
 Built in	Integrado
 By date	Por data
 Can't reach the computer	Não foi possível acessar o computador
@@ -1029,7 +1029,7 @@ Continue with GitHub	Continuar com GitHub
 Continue with Google	Continuar com Google
 Control OpenCode that runs on your computer. On it, run this to start OpenCode and show a QR code:	Controle o OpenCode que roda no seu computador. Nele, execute isto: ele inicia o OpenCode e mostra um código QR:
 Copilot doesn't offer this model on your plan. Pick another one.	O Copilot não oferece este modelo no seu plano. Escolha outro.
-Copilot · free plan	Copilot · plano gratuito
+Copilot, free plan	Copilot, plano gratuito
 Copilot's free limit for this month is used up.	O limite gratuito do Copilot deste mês acabou.
 Copilot's free models	Modelos gratuitos do Copilot
 Copy all	Copiar tudo
@@ -1105,7 +1105,7 @@ Frees up in	Libera em
 From OpenCode (channel)	Do OpenCode (canal)
 From a custom GPT or a Claude project	De um GPT personalizado ou de um projeto do Claude
 Full plays the solar system once per app start, then only the flight to Earth. Off shows the list alone.	Completo reproduz o sistema solar uma vez a cada início do app, depois apenas o voo para a Terra. Desligado mostra apenas a lista.
-Gemini · free tier	Gemini · plano gratuito
+Gemini, free tier	Gemini, plano gratuito
 Gemini's free tier	Plano gratuito do Gemini
 Generous limits on strong open models for everyday coding.	Limites generosos em modelos abertos fortes para programação do dia a dia.
 Get a key at opencode.ai/console (Go and Zen use the same console).	Obtenha uma chave em opencode.ai/console (Go e Zen usam o mesmo console).
@@ -1173,7 +1173,7 @@ Let's be friends.	Vamos ser amigos.
 Limits (USD)	Limites (USD)
 Limits estimated on this device.	Limites estimados neste dispositivo.
 Live long	Vida longa
-Live · reloads when OpenCode edits files	Ao vivo · recarrega quando o OpenCode edita arquivos
+Live, reloads when OpenCode edits files	Ao vivo, recarrega quando o OpenCode edita arquivos
 Log out	Sair
 Looking for the first pages…	Procurando as primeiras páginas…
 Looks for a new version when the app starts	Procura uma nova versão quando o app inicia
@@ -1275,8 +1275,8 @@ OpenCode needs your OK	O OpenCode precisa do seu OK
 OpenCode on it will work from this phone: chats, code and files.	O OpenCode nele vai funcionar a partir deste celular: chats, código e arquivos.
 OpenCode on this phone	OpenCode neste celular
 OpenCode runs on this phone, so it can also act on it: remind you, set an alarm, read or fill the clipboard, take a photo, find where you are, put files into Downloads and show the sites it builds.	O OpenCode roda neste celular, então também pode agir nele: te lembrar, definir um alarme, ler ou preencher a área de transferência, tirar uma foto, descobrir onde você está, colocar arquivos em Downloads e mostrar os sites que ele cria.
-OpenCode · Desktop	OpenCode · Desktop
-OpenCode · Terminal	OpenCode · Terminal
+OpenCode, Desktop	OpenCode, Desktop
+OpenCode, Terminal	OpenCode, Terminal
 Opening the installer…	Abrindo o instalador…
 Opens an issue on GitHub with the details filled in	Abre uma issue no GitHub com os detalhes preenchidos
 Opens your browser for a moment	Abre o seu navegador por um momento
@@ -1424,7 +1424,7 @@ Talk is cheap.	Falar é fácil.
 Tap a voice to hear it.	Toque em uma voz para ouvi-la.
 Tap me, hold me, pet me. Waiting for a task? Visit my room, I'm undefeated at ping-pong. Mostly.	Toque em mim, me segure, faça carinho. Esperando uma tarefa? Visite minha sala: sou invicto no pingue-pongue. Na maioria das vezes.
 Tap the key's copy button and come back	Toque no botão de copiar da chave e volte
-Team · 2 working	Equipe · 2 trabalhando
+Team, 2 working	Equipe, 2 trabalhando
 Tell it something	Diga algo a ele
 Temperature 0–2 (empty: the model's default)	Temperatura 0–2 (vazio: padrão do modelo)
 That didn't work	Isso não funcionou
@@ -1499,7 +1499,7 @@ Want more models?	Quer mais modelos?
 We're gonna need	Vamos precisar
 Web fetch	Buscar na web
 Web page	Página da web
-Weekly · all models	Semanal · todos os modelos
+Weekly, all models	Semanal, todos os modelos
 What OpenCode can do	O que o OpenCode pode fazer
 What OpenCode sees	O que o OpenCode vê
 What are we working on?	No que estamos trabalhando?
@@ -1939,9 +1939,9 @@ Read	Leu
 Searched	Pesquisou
 Opened	Abriu
 Helper:	Auxiliar:
-cl0udly · winter	cl0udly · inverno
-cl0udly · winter light	cl0udly · inverno claro
-cl0udly · light	cl0udly · claro
+cl0udly, winter	cl0udly, inverno
+cl0udly, winter light	cl0udly, inverno claro
+cl0udly, light	cl0udly, claro
 Reminder	Lembrete
 Notification	Notificação
 Show a notification on the phone right now	Mostra uma notificação no celular agora mesmo
@@ -2075,7 +2075,7 @@ OpenCode docs	Documentação do OpenCode
 Search chats, messages and memory	Pesquisar chats, mensagens e memória
 Ask cl0udly anything	Pergunte qualquer coisa ao cl0udly
 Environment	Ambiente
-Local · OpenCode on this computer	Local · OpenCode neste computador
+Local, OpenCode on this computer	Local, OpenCode neste computador
 Input	Entrada
 Cache read	Leitura de cache
 Cache write	Escrita de cache
@@ -2102,8 +2102,8 @@ Could not save the screenshot	Não deu para salvar a captura de tela
 Open HTML file…	Abrir arquivo HTML…
 Open an HTML file	Abrir um arquivo HTML
 Viewport	Viewport
-Tablet · 768	Tablet · 768
-Phone · 390	Celular · 390
+Tablet, 768	Tablet, 768
+Phone, 390	Celular, 390
 Zoom	Zoom
 Clear browsing data	Limpar dados de navegação
 Cookies cleared	Cookies apagados
