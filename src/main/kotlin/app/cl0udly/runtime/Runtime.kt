@@ -198,6 +198,7 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
 
     private fun spawn(): Process {
         Paths.chats.mkdirs()
+        runCatching { app.cl0udly.data.BuiltinSkills.seed(Paths.opencodeConfig) }
         app.cl0udly.data.Helpers.installPlugin()
         app.cl0udly.data.Memory.ensure()
         val pb = // Remote control: the phone on the same network joins this server (the password still guards it)
