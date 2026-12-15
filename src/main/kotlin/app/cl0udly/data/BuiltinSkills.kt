@@ -8,7 +8,7 @@ import java.io.File
  * skill you edited stays yours, and one you deleted doesn't come back.
  */
 object BuiltinSkills {
-    private val names = listOf("3d-website", "website", "web-animation")
+    private val names = listOf("3d-website", "website", "web-animation", "past-chats")
 
     fun seed(configDir: File) {
         val dir = File(configDir, "skills").also { it.mkdirs() }

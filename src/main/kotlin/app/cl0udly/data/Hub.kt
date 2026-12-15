@@ -232,7 +232,11 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     app.cl0udly.data.I18n.t(if (r.permission == "task") "wants help from ${Helpers.label(r.patterns.firstOrNull())}" else "wants to use ${r.permission}"))
             }
             "permission.replied" -> p.str("requestID")?.let { rid -> permissions.removeAll { it.id == rid } }
-            "question.asked" -> parseQuestion(p).let { q -> questions.removeAll { it.id == q.id }; questions.add(q) }
+            "question.asked" -> parseQuestion(p).let { q ->
+                questions.removeAll { it.id == q.id }; questions.add(q)
+                if (prefs.notifyPermission) Desktop.notify(app.cl0udly.data.I18n.t("cl0udly has a question"), all[rootOf(q.sessionID)]?.displayTitle ?: app.cl0udly.data.I18n.t("A session"))
+                autoAnswer(q, e.directory)
+            }
             "question.replied", "question.rejected" -> p.str("requestID")?.let { rid -> questions.removeAll { it.id == rid } }
             "session.error" -> {
                 val msg = p.obj("error")?.obj("data")?.str("message") ?: p.obj("error")?.str("name")
@@ -515,6 +519,23 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     fun replyPermission(r: PermissionReq, reply: String) = scope.launch {
         runCatching { api.replyPermission(r.id, all[r.sessionID]?.directory, reply); permissions.removeAll { it.id == r.id } }
             .onFailure { toasts.tryEmit(it.message ?: "Could not answer") }
+    }
+
+    /**
+     * As on the phone: a question left unanswered for 10 minutes (you walked away) is answered with "pick what you
+     * think best", so a long task doesn't stand still. Off in Settings, Notifications.
+     */
+    private fun autoAnswer(q: QuestionReq, dir: String?) {
+        if (!prefs.questionAuto) return
+        scope.launch {
+            kotlinx.coroutines.delay(10 * 60_000L)
+            if (questions.none { it.id == q.id } || !prefs.questionAuto) return@launch
+            val answers = q.questions.map { item ->
+                if (item.custom) listOf("No answer from me for 10 minutes. Pick the option you think is best and carry on.") // i18n-ignore
+                else listOfNotNull(item.options.firstOrNull()?.label)
+            }
+            runCatching { api.replyQuestion(q.id, dir ?: all[q.sessionID]?.directory, answers) }.onSuccess { questions.removeAll { it.id == q.id } }
+        }
     }
 
     fun replyQuestion(q: QuestionReq, answers: List<List<String>>?) = scope.launch {

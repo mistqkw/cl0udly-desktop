@@ -190,6 +190,8 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     private fun env(pb: ProcessBuilder) {
         pb.environment()["OPENCODE_SERVER_PASSWORD"] = prefs.serverPassword
         pb.environment()["OPENCODE_DISABLE_AUTOUPDATE"] = "true"
+        // the past-chats skill reads old chats through the server's own API
+        pb.environment()["OPENCODE_URL"] = "http://127.0.0.1:${prefs.serverPort}"
         // its own config, keys and history: the OpenCode 2 installed on this PC keeps its files apart
         listOf("XDG_CONFIG_HOME" to "config", "XDG_DATA_HOME" to "data", "XDG_STATE_HOME" to "state", "XDG_CACHE_HOME" to "cache").forEach { (k, d) ->
             pb.environment()[k] = File(home, d).also { it.mkdirs() }.absolutePath

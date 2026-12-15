@@ -242,6 +242,8 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     // notifications and the desktop
     var notifyDone by flag(true)
     var notifyPermission by flag(true)
+    /** A question nobody answers for 10 minutes: the agent picks the best option itself. */
+    var questionAuto by flag(true)
     var notifyErrors by flag(false)
     var keepAwake by flag(true)
     var runOnStartup by flag(false)

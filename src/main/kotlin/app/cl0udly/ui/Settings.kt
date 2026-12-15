@@ -974,6 +974,7 @@ private fun Notifications() {
         SettingRow("A reply is ready") { Switch(prefs.notifyDone) { prefs.notifyDone = it } }
         SettingRow("cl0udly needs your OK", "A tool wants permission or the agent asks a question.") { Switch(prefs.notifyPermission) { prefs.notifyPermission = it } }
         SettingRow("Errors") { Switch(prefs.notifyErrors) { prefs.notifyErrors = it } }
+        SettingRow("Answer questions by itself", "When a question waits 10 minutes with no answer, the agent picks the best option and goes on") { Switch(prefs.questionAuto) { prefs.questionAuto = it } }
         SettingRow("Try it", last = true) { Button("Send a test", primary = false) { app.cl0udly.data.Desktop.notify("cl0udly", app.cl0udly.data.I18n.t("Notifications work")) } }
     }
 }

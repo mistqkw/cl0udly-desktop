@@ -293,6 +293,11 @@ private fun ContextPane() {
                 if (use.limit > 0) KV("Window", tokens(use.limit))
                 Spacer(Modifier.height(10.dp))
                 SmallButton("Compact session", Ic.Layers) { Graph.hub.compact(id) }
+                Spacer(Modifier.height(8.dp))
+                // as on the phone: save what matters now, not only when the agent decides
+                SmallButton("Save to memory", Ic.Bulb) {
+                    Graph.scope.launch { runCatching { Graph.hub.send(id, app.cl0udly.data.I18n.t("Update my memory from this conversation: save what is lasting and worth remembering about me and my projects, briefly. Don't save what is already there.")) } }
+                }
             }
             Section("Session") {
                 val cost = msgs.sumOf { it.info.cost ?: 0.0 }
