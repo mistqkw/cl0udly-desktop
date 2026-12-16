@@ -540,7 +540,12 @@ private fun Models() {
                     // models the catalogue doesn't list, added by their id
                     Button("Add model ID", primary = false) { addTo = p.id to p.name.ifBlank { p.id } }
                     Spacer(Modifier.width(8.dp))
-                    Button("Remove", primary = false) { scope.launch { runCatching { Graph.api.removeAuth(p.id); Graph.api.disposeAll() }; load(); hub.loadModels() } }
+                    Button("Remove", primary = false) { scope.launch {
+                        // the key goes and the provider is switched off: Go and Zen share one console key, so with the
+                        // free OpenCode models still there the server kept offering Go's models after its key was gone
+                        runCatching { Graph.api.removeAuth(p.id) }; runCatching { app.cl0udly.data.CustomProviders.remove(p.id) }; runCatching { Graph.api.disposeAll() }
+                        load(); hub.loadModels()
+                    } }
                 } else Button("Add key", primary = false) { keyFor = p }
             }
         }
@@ -586,7 +591,7 @@ private fun Models() {
                     Button("Save") {
                         val k = key.trim(); keyFor = null
                         scope.launch {
-                            runCatching { Graph.api.setApiKey(p.id, k); Graph.api.disposeAll() }.onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Could not save the key") }
+                            runCatching { Graph.api.setApiKey(p.id, k); runCatching { app.cl0udly.data.CustomProviders.enable(p.id) }; Graph.api.disposeAll() }.onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Could not save the key") }
                             load(); hub.loadModels()
                         }
                     }
@@ -711,8 +716,9 @@ private fun UsagePage() {
     LaunchedEffect(Unit) { Graph.usage.refreshOfficial(force = true) }
     Head(
         "Usage",
-        snap.officialAt?.let { "Limits from opencode.ai, the same as opencode.ai/console, updated ${((System.currentTimeMillis() - it) / 60_000).let { m -> if (m < 1) "just now" else "$m min ago" }}. Costs by day and model are list prices, estimated." } // i18n-ignore
-            ?: "No OpenCode Go key, so cl0udly estimates: it adds up the list price of every reply that went through this computer.",
+        snap.officialAt?.let { "Limits from ${snap.source}, the same as on the site, updated ${((System.currentTimeMillis() - it) / 60_000).let { m -> if (m < 1) "just now" else "$m min ago" }}. Costs by day and model are list prices, estimated." } // i18n-ignore
+            ?: if (snap.windows.isEmpty()) "${snap.planName.ifEmpty { "This provider" }} tells no limits, so cl0udly shows what replies cost at list prices." // i18n-ignore: translated by a pattern
+            else "No limits from the plan itself, so cl0udly estimates: it adds up the list price of every reply that went through this computer.",
     )
     UsageHero(snap)
     Spacer(Modifier.height(14.dp))
@@ -730,10 +736,14 @@ private fun UsagePage() {
         }
     }
     Group("Your plan") {
-        SettingRow("5-hour limit, $") { NumField(prefs.limit5h) { prefs.limit5h = it; Graph.usage.recompute() } }
-        SettingRow("Weekly limit, $") { NumField(prefs.limitWeek) { prefs.limitWeek = it; Graph.usage.recompute() } }
-        SettingRow("Monthly limit, $") { NumField(prefs.limitMonth) { prefs.limitMonth = it; Graph.usage.recompute() } }
-        SettingRow("Providers counted", "Comma-separated ids; empty counts everything.", last = true) {
+        var auto by remember { mutableStateOf(prefs.limitAuto) }
+        SettingRow("Plan of the model in use", "ChatGPT, Claude, Copilot and Go limits are read from the plan itself", last = auto) {
+            Toggle(auto) { auto = it; prefs.limitAuto = it; Graph.usage.recompute(); Graph.usage.refreshOfficial(force = true) }
+        }
+        if (!auto) SettingRow("5-hour limit, $") { NumField(prefs.limit5h) { prefs.limit5h = it; Graph.usage.recompute() } }
+        if (!auto) SettingRow("Weekly limit, $") { NumField(prefs.limitWeek) { prefs.limitWeek = it; Graph.usage.recompute() } }
+        if (!auto) SettingRow("Monthly limit, $") { NumField(prefs.limitMonth) { prefs.limitMonth = it; Graph.usage.recompute() } }
+        if (!auto) SettingRow("Providers counted", "Comma-separated ids; empty counts everything.", last = true) {
             Field(prefs.limitProviders, { prefs.limitProviders = it; Graph.usage.recompute() }, "opencode-go", Modifier.width(220.dp).clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).padding(10.dp), size = 14)
         }
     }

@@ -218,3 +218,8 @@ Couldn't export: (.*)	Не получилось экспортировать: $1
 Frees up (.+)	Освободится $1
 (\S+) is out	Вышла $1
 Show in the model menu: tick the ones your key can use \((\d+) of (\d+)\)	Показывать в меню моделей: отметь те, что доступны ключу ($1 из $2)
+Limits from (\S+), the same as on the site, updated just now\. Costs by day and model are list prices, estimated\.	Лимиты с $1, как на сайте, обновлены только что. Расходы по дням и моделям посчитаны по прайсу, примерно.
+Limits from (\S+), the same as on the site, updated (\d+) min ago\. Costs by day and model are list prices, estimated\.	Лимиты с $1, как на сайте, обновлены $2 мин назад. Расходы по дням и моделям посчитаны по прайсу, примерно.
+(.+) tells no limits, so cl0udly shows what replies cost at list prices\.	$1 не сообщает лимиты, поэтому cl0udly показывает стоимость ответов по прайсу.
+(.+) tells no limits	$1 не сообщает лимиты
+(.+), from (\S+)	$1, данные $2

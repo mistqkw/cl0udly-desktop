@@ -408,8 +408,9 @@ fun qr(text: String, px: Int): ImageBitmap {
 @Composable
 fun UsageSection() {
     val snap by Graph.usage.snapshot.collectAsState()
-    Section("Usage", trailing = { Txt(if (snap.officialAt != null) "from opencode.ai" else "estimated on this computer", size = 12.sp, color = Oc.c.textDim) }) {
-        listOf(snap.fiveHour, snap.week, snap.month).forEach { UsageRow(it) }
+    Section("Usage", trailing = { Txt(if (snap.officialAt != null) "${snap.planName}, from ${snap.source}" else "estimated on this computer", size = 12.sp, color = Oc.c.textDim) }) {
+        snap.windows.forEach { UsageRow(it.second) }
+        if (snap.windows.isEmpty()) Txt("${snap.planName.ifEmpty { "This provider" }} tells no limits", size = 13.sp, color = Oc.c.textDim) // i18n-ignore: translated by a pattern
     }
 }
 

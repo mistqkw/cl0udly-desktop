@@ -2439,3 +2439,7 @@ Save to memory	Salvar na memória
 Update my memory from this conversation: save what is lasting and worth remembering about me and my projects, briefly. Don't save what is already there.	Atualize minha memória com esta conversa: salve, de forma breve, o que é duradouro e vale lembrar sobre mim e meus projetos. Não salve o que já está lá.
 Answer questions by itself	Responder perguntas sozinho
 When a question waits 10 minutes with no answer, the agent picks the best option and goes on	Quando uma pergunta espera 10 minutos sem resposta, o agente escolhe a melhor opção e segue
+This provider	Este provedor
+No limits from the plan itself, so cl0udly estimates: it adds up the list price of every reply that went through this computer.	O plano não informa limites, então o cl0udly estima: soma o preço de tabela de cada resposta que passou por este computador.
+Plan of the model in use	Plano do modelo em uso
+ChatGPT, Claude, Copilot and Go limits are read from the plan itself	Os limites do ChatGPT, Claude, Copilot e Go vêm do próprio plano

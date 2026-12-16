@@ -215,6 +215,13 @@ object CustomProviders {
         }
     }
 
+    /** Back on after a new key or sign-in: a provider disconnected earlier stays in disabled_providers otherwise. */
+    suspend fun enable(id: String) {
+        val off = disabledList()
+        if (id !in off) return
+        Graph.api.patchGlobalConfig(buildJsonObject { putJsonArray("disabled_providers") { off.filter { it != id }.forEach { add(JsonPrimitive(it)) } } })
+    }
+
     /** OpenCode merges config patches, so a provider can't be deleted from it: it is switched off instead. */
     suspend fun remove(id: String) {
         val off = (disabledList() + id).distinct()

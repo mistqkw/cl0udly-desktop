@@ -2439,3 +2439,7 @@ Save to memory	Сохранить в память
 Update my memory from this conversation: save what is lasting and worth remembering about me and my projects, briefly. Don't save what is already there.	Обнови мою память по этому разговору: коротко сохрани то, что надолго и стоит помнить обо мне и моих проектах. Не сохраняй то, что уже есть.
 Answer questions by itself	Отвечать на вопросы самому
 When a question waits 10 minutes with no answer, the agent picks the best option and goes on	Если вопрос ждёт ответа 10 минут, агент выбирает лучший вариант и продолжает
+This provider	Этот провайдер
+No limits from the plan itself, so cl0udly estimates: it adds up the list price of every reply that went through this computer.	Тариф не сообщает лимиты, поэтому cl0udly считает сам: складывает цену по прайсу каждого ответа через этот компьютер.
+Plan of the model in use	Тариф модели, которая сейчас в работе
+ChatGPT, Claude, Copilot and Go limits are read from the plan itself	Лимиты ChatGPT, Claude, Copilot и Go берутся у самого тарифа

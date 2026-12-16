@@ -124,6 +124,7 @@ internal fun AccountPage() {
                     val r = runCatching {
                         Graph.api.setApiKey("opencode-go", k)
                         runCatching { Graph.api.setApiKey("opencode", k) }
+                        runCatching { app.cl0udly.data.CustomProviders.enable("opencode"); app.cl0udly.data.CustomProviders.enable("opencode-go") }
                         Graph.api.disposeAll()
                     }
                     Graph.hub.loadModels()

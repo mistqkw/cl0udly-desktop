@@ -41,7 +41,9 @@ import app.cl0udly.ui.theme.Oc
 @Composable
 internal fun UsageHero(snap: UsageSnapshot) {
     val c = Oc.c
-    val wins = listOf(Triple("5 hours", snap.fiveHour, 1f), Triple("7 days", snap.week, 0.62f), Triple("30 days", snap.month, 0.36f))
+    // only the windows this plan has: ChatGPT and Claude have no 30 days, Copilot only a month
+    val wins = listOf(Triple("5 hours", snap.fiveHour, 1f), Triple("7 days", snap.week, 0.62f), Triple("30 days", snap.month, 0.36f)).filter { it.second.limit > 0 }
+    if (wins.isEmpty()) return
     val grow = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.tween(400, easing = app.cl0udly.ui.theme.Mo.Out)) }
     fun tint(w: UsageWindow, a: Float) = if (w.percent >= 85) c.warn else c.accent.copy(alpha = a)
@@ -63,9 +65,9 @@ internal fun UsageHero(snap: UsageSnapshot) {
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val p = snap.fiveHour.percent
+                val p = wins.first().second.percent
                 Txt(if (p > 0 && p < 1) "<1%" else "${(p * grow.value).toInt()}%", size = 26.sp, weight = FontWeight.SemiBold)
-                Txt("5 hours", size = 12.sp, color = c.textDim)
+                Txt(wins.first().first, size = 12.sp, color = c.textDim)
             }
         }
         Spacer(Modifier.width(28.dp))

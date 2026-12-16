@@ -62,11 +62,12 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
         }
     }
 
-    private fun str(default: String) = object : ReadWriteProperty<Any?, String> {
-        override fun getValue(thisRef: Any?, property: KProperty<*>) = values[property.name] ?: default
+    private fun str(default: String, key: String? = null) = object : ReadWriteProperty<Any?, String> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = values[key ?: property.name] ?: default
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) {
-            if (values[property.name] == value) return
-            values[property.name] = value; save()
+            val k = key ?: property.name
+            if (values[k] == value) return
+            values[k] = value; save()
         }
     }
 
@@ -145,7 +146,13 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     // chat
     /** chat | code: the switch in the title bar, like Claude desktop. */
     var mode by str("chat")
-    var providerId by str("")
+    // kept under its old key "providerId"
+    private var providerIdStored by str("", key = "providerId")
+    /** Called when the model's provider changes: the limits follow the provider in use (UsageTracker). */
+    @Volatile var onProviderChanged: (() -> Unit)? = null
+    var providerId: String
+        get() = providerIdStored
+        set(v) { val changed = v != providerIdStored; providerIdStored = v; if (changed) onProviderChanged?.invoke() }
     var modelId by str("")
     var variant by str("")
     /** Each chat remembers its model (ChatModels); off: one model for all chats. */
@@ -264,6 +271,8 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var limitWeek by str("30")
     var limitMonth by str("60")
     var limitProviders by str("opencode-go")
+    /** Limits follow the provider of the model in use; off: the dollar limits and providers above, set by hand. */
+    var limitAuto by flag(true)
 
     // helpers and working rules (Settings → Helpers)
     /** Models allowed to help, "provider/model" per line. */

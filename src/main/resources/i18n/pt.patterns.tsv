@@ -218,3 +218,8 @@ Couldn't export: (.*)	Não deu para exportar: $1
 Frees up (.+)	Libera $1
 (\S+) is out	Saiu a $1
 Show in the model menu: tick the ones your key can use \((\d+) of (\d+)\)	Mostrar no menu de modelos: marque os que sua chave pode usar ($1 de $2)
+Limits from (\S+), the same as on the site, updated just now\. Costs by day and model are list prices, estimated\.	Limites do $1, os mesmos do site, atualizados agora mesmo. Os custos por dia e modelo são preços de tabela, estimados.
+Limits from (\S+), the same as on the site, updated (\d+) min ago\. Costs by day and model are list prices, estimated\.	Limites do $1, os mesmos do site, atualizados há $2 min. Os custos por dia e modelo são preços de tabela, estimados.
+(.+) tells no limits, so cl0udly shows what replies cost at list prices\.	$1 não informa limites, então o cl0udly mostra o custo das respostas pelo preço de tabela.
+(.+) tells no limits	$1 não informa limites
+(.+), from (\S+)	$1, dados de $2
