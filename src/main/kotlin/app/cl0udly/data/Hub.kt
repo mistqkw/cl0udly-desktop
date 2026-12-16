@@ -471,7 +471,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
      * their files (issue #30, as on the phone). Null for code sessions and for a server on another computer.
      */
     fun workspace(id: String): String? {
-        if (Graph.prefs.remoteUrl.isNotBlank()) return null
+        if (prefs.remoteUrl.isNotBlank()) return null
         val s = session(id) ?: return null
         if (!isChat(s)) return null
         return java.io.File(CHAT_DIR, id).also { java.io.File(it, "outbox").mkdirs() }.absolutePath
@@ -479,7 +479,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
 
     /** The chat's folder goes with the chat, without following links out of it. */
     private fun dropWorkspace(id: String, dir: String?) {
-        if (Graph.prefs.remoteUrl.isNotBlank() || dir != CHAT_DIR || id.isBlank() || '/' in id || '\\' in id) return
+        if (prefs.remoteUrl.isNotBlank() || dir != CHAT_DIR || id.isBlank() || '/' in id || '\\' in id) return
         val root = java.io.File(CHAT_DIR, id).toPath()
         runCatching {
             if (!java.nio.file.Files.isDirectory(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
@@ -532,15 +532,26 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             .onFailure { toasts.tryEmit(it.message ?: "Could not restore") }
     }
 
-    /** Sends your last message again in place of the failed reply. */
-    fun retryLast(id: String) = scope.launch {
+    /**
+     * Sends your last message again in place of the reply. [effort]: this one answer at that thinking level
+     * ("with deeper thinking"), the chosen level stays.
+     */
+    fun retryLast(id: String, effort: String? = null) = scope.launch {
         val c = chat(id)
         val last = c.messages.lastOrNull { it.info.isUser } ?: return@launch
         val text = last.parts.filter { it.type == "text" && it.raw.str("synthetic") != "true" }.joinToString("\n") { it.text }
         if (text.isBlank()) return@launch
         runCatching { api.revert(id, all[id]?.directory, last.id) }
         c.truncateFrom(last.id)
-        send(id, text)
+        val was = prefs.variant
+        if (effort != null) prefs.variant = effort
+        try { send(id, text) } finally { if (effort != null) prefs.variant = was }
+    }
+
+    /** The model's deepest thinking level when it has one above the level in use, as in ChatGPT's "Use Thinking". */
+    fun deeperEffort(): String? {
+        val have = pick?.model?.variantNames.orEmpty()
+        return listOf("max", "xhigh", "high").firstOrNull { it in have }?.takeIf { it != prefs.variant }
     }
 
     fun replyPermission(r: PermissionReq, reply: String) = scope.launch {

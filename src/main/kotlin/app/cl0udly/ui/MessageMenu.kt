@@ -125,6 +125,11 @@ fun ChatMenu(sessionId: String, messages: List<ChatMessage>, at: IntOffset?, clo
             if (pinned) PopItem("Remove chapter") { Chapters.unpin(sessionId, m.info.id); close() }
             else PopItem("Pin as chapter") { Chapters.pin(sessionId, m.info.id, Chapters.titleFrom(sel.ifBlank { messagePlain(m) })); close() }
             PopDivider()
+            // the last reply can be asked again, also at the model's deepest thinking level
+            if (!m.info.isUser && m.info.id == messages.lastOrNull()?.info?.id) {
+                PopItem("Retry") { Graph.hub.retryLast(sessionId); close() }
+                Graph.hub.deeperEffort()?.let { e -> PopItem("Retry with deeper thinking") { Graph.hub.retryLast(sessionId, e); close() } }
+            }
             if (m.info.isUser) PopItem("Edit message", sub = "The chat goes back to it") { rewind(m, true); close() }
             else if (Graph.prefs.remoteUrl.isBlank()) PopItem("Undo from here", sub = "Its messages go, the files come back") { rewind(m, false); close() }
             PopItem("Fork from here", sub = "Starts a new chat, keeps this one") {

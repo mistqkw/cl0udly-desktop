@@ -2443,3 +2443,4 @@ This provider	Этот провайдер
 No limits from the plan itself, so cl0udly estimates: it adds up the list price of every reply that went through this computer.	Тариф не сообщает лимиты, поэтому cl0udly считает сам: складывает цену по прайсу каждого ответа через этот компьютер.
 Plan of the model in use	Тариф модели, которая сейчас в работе
 ChatGPT, Claude, Copilot and Go limits are read from the plan itself	Лимиты ChatGPT, Claude, Copilot и Go берутся у самого тарифа
+Retry with deeper thinking	Подумать глубже
