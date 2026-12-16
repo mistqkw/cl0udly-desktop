@@ -594,6 +594,12 @@ private fun Steps(parts: List<Part>) {
             Spacer(Modifier.width(4.dp))
             Icon(if (open) Ic.Chevron else Ic.ChevronRight, 14.dp, c.textDim)
         }
+        // folded while it works: one quiet line says what runs right now, as on the phone
+        val now = parts.lastOrNull { it.status == "running" || it.status == "pending" }
+        if (!open && now != null) Row(Modifier.padding(start = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(if (now.type == "reasoning") "Thinking" else now.title(), size = 13.sp, color = c.textDim, maxLines = 1, raw = now.type != "reasoning", family = if (now.tool == "bash") Oc.mono else null, modifier = Modifier.widthIn(max = 760.dp))
+            Spacer(Modifier.width(8.dp)); Dots()
+        }
         AnimatedVisibility(open, enter = expandVertically(tween(Mo.SMALL, easing = Mo.Out)) + fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = shrinkVertically(tween(Mo.TAP, easing = Mo.Out)) + fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
             Column(Modifier.padding(start = 10.dp, top = 6.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 parts.forEach { p -> Step(p) }

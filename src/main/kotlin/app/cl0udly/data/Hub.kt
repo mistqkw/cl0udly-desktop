@@ -374,8 +374,11 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     Instructions.block(),
                     prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" }, // i18n-ignore
                     Memory.systemBlock(id),
+                    workspace(id)?.let(::workspaceInstruction),
                     mega?.system,
                     PLAN_INSTRUCTION,
+                    NARRATE_INSTRUCTION,
+                    SECTIONS_INSTRUCTION.takeIf { prefs.replyCards },
                     ASK_INSTRUCTION,
                     Plot.INSTRUCTION,
                     app.cl0udly.ui.Charts.INSTRUCTION,
@@ -463,6 +466,30 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
      * The chat disappears at once and "Undo" brings it back for four seconds; only then is it removed on
      * the server, so a slip of the mouse loses nothing (as on the phone).
      */
+    /**
+     * A regular chat's own folder next to the chats: the files the agent makes for it, so chats no longer mix
+     * their files (issue #30, as on the phone). Null for code sessions and for a server on another computer.
+     */
+    fun workspace(id: String): String? {
+        if (Graph.prefs.remoteUrl.isNotBlank()) return null
+        val s = session(id) ?: return null
+        if (!isChat(s)) return null
+        return java.io.File(CHAT_DIR, id).also { java.io.File(it, "outbox").mkdirs() }.absolutePath
+    }
+
+    /** The chat's folder goes with the chat, without following links out of it. */
+    private fun dropWorkspace(id: String, dir: String?) {
+        if (Graph.prefs.remoteUrl.isNotBlank() || dir != CHAT_DIR || id.isBlank() || '/' in id || '\\' in id) return
+        val root = java.io.File(CHAT_DIR, id).toPath()
+        runCatching {
+            if (!java.nio.file.Files.isDirectory(root, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return
+            java.nio.file.Files.walkFileTree(root, object : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
+                override fun visitFile(f: java.nio.file.Path, a: java.nio.file.attribute.BasicFileAttributes) = java.nio.file.FileVisitResult.CONTINUE.also { runCatching { java.nio.file.Files.delete(f) } }
+                override fun postVisitDirectory(d: java.nio.file.Path, e: java.io.IOException?) = java.nio.file.FileVisitResult.CONTINUE.also { runCatching { java.nio.file.Files.delete(d) } }
+            })
+        }
+    }
+
     fun delete(id: String) {
         val s = all.remove(id) ?: return
         var undone = false
@@ -472,7 +499,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             kotlinx.coroutines.delay(4200)
             if (undo === u) undo = null
             if (undone) return@launch
-            runCatching { api.deleteSession(id, s.directory); chats.remove(id) }
+            runCatching { api.deleteSession(id, s.directory); chats.remove(id); dropWorkspace(id, s.directory) }
                 .onFailure { all[id] = s; toasts.tryEmit(it.message ?: "Could not delete") }
         }
     }
@@ -559,6 +586,17 @@ internal const val ASK_INSTRUCTION = "When the request leaves a real choice open
     "options in the user's language, the one you'd pick first with \"(Recommended)\" after its label; the user can also type " +
     "their own answer. Ask everything you need in one go, then carry on. Don't ask about what you can find out yourself, " +
     "about small details, or for permission to continue."
+
+private fun workspaceInstruction(dir: String) = "This chat has its own folder, $dir. " + // i18n-ignore
+    "Work there and save files you make for the user in $dir/outbox, then put their absolute paths in your reply." // i18n-ignore
+
+// the tool steps stay folded until the user opens them, so the agent says in a line what it is about to do,
+// the way Claude Code and Codex narrate their work, and the chat reads as a story instead of a closed box
+private const val NARRATE_INSTRUCTION = "Before each group of tool calls, write one short sentence in the user's language saying what you are about to do and why, for example \"Let me check how the tests run.\" or \"The error comes from the parser, fixing it now.\" Keep it to one line and don't repeat it after the tools." // i18n-ignore
+
+// "Replies with sections" on: the app frames each part that starts with a heading as a card of its own, so
+// the agent has to write those headings; without them the reply stayed one plain block (reported in the chat)
+private const val SECTIONS_INSTRUCTION = "Replies are shown with sections: every part that starts with a Markdown heading (## Heading) becomes its own card. When a reply has more than one part (steps, options, a summary and details), start each part with a short ## heading in the user's language. A short answer of a few sentences needs no heading." // i18n-ignore
 
 /** The user sees the todo list as a "Progress" card over their input, so the agent keeps one for real work. */
 internal const val PLAN_INSTRUCTION = "For a task with three or more steps, keep a plan with the todowrite tool: write the steps " + // i18n-ignore

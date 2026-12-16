@@ -116,7 +116,7 @@ private fun ProgressRing(done: Int, total: Int) {
         val tl = androidx.compose.ui.geometry.Offset(inset, inset)
         val sz = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw)
         drawArc(c.text.copy(alpha = 0.16f), 0f, 360f, false, tl, sz, style = Stroke(sw))
-        if (part > 0f) drawArc(c.ok, -90f, 360f * part, false, tl, sz, style = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        if (part > 0f) drawArc(c.text, -90f, 360f * part, false, tl, sz, style = Stroke(sw, cap = androidx.compose.ui.graphics.StrokeCap.Round))
     })
 }
 
@@ -124,7 +124,8 @@ private fun ProgressRing(done: Int, total: Int) {
 private fun StepMark(status: String) {
     val c = Oc.c
     when (status) {
-        "completed" -> Box(Modifier.size(16.dp).clip(CircleShape).border(1.5.dp, c.ok, CircleShape), contentAlignment = Alignment.Center) { Icon(Ic.Check, 11.dp, c.ok) }
+        // ink only: a done step is a filled dot with a check cut out of it
+        "completed" -> Box(Modifier.size(16.dp).clip(CircleShape).background(c.text.copy(alpha = 0.78f)), contentAlignment = Alignment.Center) { Icon(Ic.Check, 11.dp, c.bg) }
         "in_progress" -> Box(Modifier.size(16.dp).clip(CircleShape).border(1.5.dp, c.text, CircleShape).drawBehind {
             drawArc(c.text, -90f, 180f, true, androidx.compose.ui.geometry.Offset(4.dp.toPx(), 4.dp.toPx()),
                 androidx.compose.ui.geometry.Size(size.width - 8.dp.toPx(), size.height - 8.dp.toPx()))
