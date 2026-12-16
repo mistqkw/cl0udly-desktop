@@ -378,9 +378,25 @@ private fun VoiceWave(state: app.cl0udly.data.Voice.State) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "waveT")
     val breath by t.animateFloat(0.35f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "breath")
     val writing = state == app.cl0udly.data.Voice.State.Transcribing
+    // as on the phone: the bars grow out of dots from the middle when it starts, ease toward each new level
+    // instead of jumping, and breathe a little while you are quiet
+    val grow = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(shown) { if (shown) { grow.snapTo(0f); grow.animateTo(1f, tween(Mo.SCREEN, easing = Mo.Out)) } }
+    val eased = remember { FloatArray(app.cl0udly.data.Voice.BARS) }
+    var frame by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    LaunchedEffect(shown) {
+        while (shown) androidx.compose.runtime.withFrameMillis {
+            for (i in eased.indices) eased[i] += (levels.getOrElse(i) { 0f } - eased[i]) * 0.35f
+            frame = System.currentTimeMillis()
+        }
+    }
     androidx.compose.foundation.Canvas(Modifier.padding(end = 14.dp).width(((app.cl0udly.data.Voice.BARS - 1) * 6 + 2).dp).height(22.dp).graphicsLayer { this.alpha = alpha }) {
         val w = 2.dp.toPx(); val step = 6.dp.toPx(); val mid = size.height / 2
-        levels.forEachIndexed { i, l ->
+        val now = frame
+        val half = (eased.size - 1) / 2f
+        eased.forEachIndexed { i, raw ->
+            val g = (grow.value * 1.4f - kotlin.math.abs(i - half) / half * 0.4f).coerceIn(0f, 1f)
+            val l = maxOf(raw, 0.05f + 0.05f * ((kotlin.math.sin(now / 260.0 + i * 0.45).toFloat() + 1f) / 2f)) * g
             val h = if (writing) w else maxOf(w, l * size.height)
             val col = c.textDim.copy(alpha = if (writing) breath else if (l < 0.08f) 0.55f else 0.95f)
             drawRoundRect(col, androidx.compose.ui.geometry.Offset(i * step, mid - h / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(w / 2))
