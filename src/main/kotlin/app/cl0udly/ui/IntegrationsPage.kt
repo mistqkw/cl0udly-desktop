@@ -50,7 +50,13 @@ internal fun IntegrationsPage() {
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (on) Button("Stop", primary = false) { Integrations.stop(i.id) }
+                        if (on) {
+                            Button("Save and restart") {
+                                Integrations.saveValues(i, values.toMap())
+                                runCatching { Integrations.restart(i) }.onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't start it") }
+                            }
+                            Button("Stop", primary = false) { Integrations.stop(i.id) }
+                        }
                         else Button("Save and start") {
                             Integrations.saveValues(i, values.toMap())
                             runCatching { Integrations.start(i) }.onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't start it") }

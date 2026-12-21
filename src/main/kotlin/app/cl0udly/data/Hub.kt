@@ -72,6 +72,75 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         return true
     }
 
+    /**
+     * The provider refused the request itself: too big, or cut on the way so its JSON no longer parses (a task that
+     * looks at many pictures ends like that). OpenCode compacts by itself only when it knows the provider's words.
+     */
+    fun isTooBig(msg: String): Boolean {
+        val m = msg.lowercase()
+        if (m.contains("tool") || m.contains("function")) return false // i18n-ignore
+        return m.contains("некорректный json") || m.contains("invalid json") || m.contains("json parse") || m.contains("unexpected end of json") || // i18n-ignore
+            m.contains("too large") || m.contains("слишком больш") || m.contains("слишком длин") || m.contains("prompt is too long") || // i18n-ignore
+            (m.contains("context") || m.contains("контекст")) && (m.contains("length") || m.contains("too long") || m.contains("maximum") || m.contains("window") || m.contains("exceed") || m.contains("превыш")) // i18n-ignore
+    }
+
+    /** Chats the app is compacting right now: the errors of that step are handled here, not shown one by one. */
+    private val compacting = java.util.Collections.synchronizedSet(HashSet<String>())
+    private val shrunk = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** The request got too big: compact the chat and go on, twice at most per message of yours. */
+    private fun shrinkAndGoOn(id: String): Boolean {
+        val n = shrunk[id] ?: 0
+        if (!prefs.autoContinue || n >= 2 || id in compacting) return false
+        shrunk[id] = n + 1
+        scope.launch {
+            for (i in 0 until 60) { if (statuses[id] == null) break; kotlinx.coroutines.delay(250) }
+            kotlinx.coroutines.delay(500)
+            compactNow(id, goOn = true)
+        }
+        return true
+    }
+
+    /**
+     * Compacts a chat and says honestly whether it worked. A summary of a chat that no longer fits fails the same way
+     * the chat did, so it is tried again (the server's plugin makes each next request smaller), and what a failed try
+     * left behind is removed: OpenCode took it for an unfinished job and answered the next message with a summary.
+     * [goOn]: then the task continues.
+     */
+    private suspend fun compactNow(id: String, goOn: Boolean = false) {
+        if (!compacting.add(id)) return
+        var done = false
+        try {
+            val dir = all[id]?.directory
+            var why: String? = null
+            for (attempt in 1..3) {
+                val r = runCatching { api.summarize(id, dir, prefs.providerId, prefs.modelId) }
+                if (r.isFailure) kotlinx.coroutines.withTimeoutOrNull(600_000) { do kotlinx.coroutines.delay(1500) while (statuses[id] != null) }
+                if (stoppedByHand(id)) { dropFailedSummary(id); return }
+                val last = runCatching { api.messages(id, dir, 4) }.getOrNull()?.lastOrNull { !it.info.isUser }?.info
+                if (last?.isSummary == true && last.error == null) { done = true; break }
+                why = last?.errorMessage ?: r.exceptionOrNull()?.message
+                dropFailedSummary(id)
+                if (why == null || !isTooBig(why)) break
+            }
+            runCatching { chat(id).load() }
+            if (!done) toasts.tryEmit(why?.let(::readable) ?: "Couldn't compact the chat")
+        } finally { compacting.remove(id) }
+        if (done && goOn) runCatching { send(id, I18n.t("Continue from where you stopped."), internal = true) }
+            .onFailure { toasts.tryEmit(it.message ?: "Couldn't send again") }
+    }
+
+    /** Removes a compaction that failed or was stopped (the request for it and its empty answer). */
+    private suspend fun dropFailedSummary(id: String) {
+        val dir = all[id]?.directory
+        val l = runCatching { api.messages(id, dir, 6) }.getOrNull() ?: return
+        val i = l.indexOfLast { !it.info.isUser }
+        if (i < 0 || !l[i].info.isSummary || l[i].info.error == null) return
+        runCatching { api.deleteMessage(id, dir, l[i].info.id) }
+        l.getOrNull(i - 1)?.takeIf { m -> m.info.isUser && m.parts.any { it.type == "compaction" } }?.let { runCatching { api.deleteMessage(id, dir, it.info.id) } }
+        runCatching { chat(id).load() }
+    }
+
     private fun isInterrupt(msg: String) = msg.contains("interrupted", ignoreCase = true) || msg.contains("aborted", ignoreCase = true)
 
     /** A server error as one line a person can read: no stack trace, and the cut-off case in plain words. */
@@ -159,6 +228,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         if (!thinkingMarked) thinkingMarked = runCatching { CustomProviders.markThinking() }.isSuccess
         // the agent learns the integration format before anyone asks it for a bot
         Integrations.installSkill()
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { Integrations.watch() }
         loadModels()
         // a fresh server may not have its model list yet (the first start downloads it): ask again for a minute
         // instead of leaving the picker empty until a restart
@@ -245,6 +315,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 val aborted = p.obj("error")?.str("name") == "MessageAbortedError" || p.str("sessionID")?.let(::stoppedByHand) == true || ours
                 if (msg != null && !aborted) p.str("sessionID")?.let { lastError[it] = msg }
                 val sid = p.str("sessionID")
+                if (sid != null && sid in compacting) return
+                if (msg != null && !aborted && sid != null && all[sid]?.parentID.isNullOrBlank() && isTooBig(msg) && shrinkAndGoOn(sid)) { toasts.tryEmit(I18n.t("The request got too big. Shortening the chat and going on")); return }
                 if (msg != null && !aborted && sid != null && isCutOff(msg) && autoContinue(sid)) { toasts.tryEmit(I18n.t("The provider cut the reply off, continuing")); return }
                 if (msg != null && msg != "MessageAbortedError" && !aborted) {
                     toasts.tryEmit(readable(msg))
@@ -312,7 +384,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false) {
         // a new message makes an undo final (OpenCode drops the reverted messages then)
         Rewind.undone.remove(id)
-        if (!internal) { ChatModels.sent(id); continued.remove(id) }
+        if (!internal) { ChatModels.sent(id); continued.remove(id); shrunk.remove(id) }
+        if (chat(id).messages.lastOrNull { !it.info.isUser }?.info?.let { it.isSummary && it.error != null } == true) dropFailedSummary(id)
         val typed = text
         stalled.remove(id)
         lastError.remove(id)
@@ -432,10 +505,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     }
 
     /** Claude's "Compact session": OpenCode summarizes the conversation so far and keeps going from the summary. */
-    fun compact(id: String) = scope.launch {
-        runCatching { api.summarize(id, all[id]?.directory, prefs.providerId, prefs.modelId) }
-            .onFailure { toasts.tryEmit(it.message ?: "Could not compact") }
-    }
+    fun compact(id: String) = scope.launch { compactNow(id) }
 
     /** The whole transcript as Markdown, for Export. */
     fun exportMarkdown(id: String): String {
@@ -452,7 +522,11 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     private val stoppedAt = HashMap<String, Long>()
     private fun stoppedByHand(id: String) = stoppedAt[id]?.let { System.currentTimeMillis() - it < 8000 } == true
 
-    fun stop(id: String) = scope.launch { stoppedAt[id] = System.currentTimeMillis(); runCatching { api.abort(id, all[id]?.directory) } }
+    fun stop(id: String) = scope.launch {
+        stoppedAt[id] = System.currentTimeMillis()
+        statuses.remove(id); retryNote.remove(id) // stops on the screen at once, a busy server gets to it a little later
+        runCatching { api.abort(id, all[id]?.directory) }.onFailure { toasts.tryEmit("The server didn't answer, the reply may still be running") }
+    }
 
     fun rename(id: String, title: String) = scope.launch {
         runCatching { api.renameSession(id, all[id]?.directory, title) }.onFailure { toasts.tryEmit(it.message ?: "Could not rename") }

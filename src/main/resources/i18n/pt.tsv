@@ -2444,3 +2444,8 @@ No limits from the plan itself, so cl0udly estimates: it adds up the list price 
 Plan of the model in use	Plano do modelo em uso
 ChatGPT, Claude, Copilot and Go limits are read from the plan itself	Os limites do ChatGPT, Claude, Copilot e Go vêm do próprio plano
 Retry with deeper thinking	Pensar mais a fundo
+Couldn't compact the chat	Não foi possível compactar o chat
+The request got too big. Shortening the chat and going on	A solicitação ficou grande demais. Encurtando o chat e continuando
+The server didn't answer, the reply may still be running	O servidor não respondeu, a resposta pode ainda estar em andamento
+restarted	reiniciado
+Save and restart	Salvar e reiniciar
