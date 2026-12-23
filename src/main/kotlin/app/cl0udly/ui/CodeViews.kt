@@ -163,6 +163,18 @@ internal fun ShowAll(lines: Int, onClick: () -> Unit) {
 
 private const val ROWS = 10
 
+private val WRITES = setOf("write", "edit", "multiedit", "patch", "apply_patch") // i18n-ignore
+
+/**
+ * The file to show as it is written: the latest one, until its card has folded. Not one that was finished before the
+ * chat was opened ([before]), and not one a stopped or killed task left half-way: nobody is writing it any more.
+ */
+internal fun fileInWork(parts: List<Part>, running: Boolean, before: Set<String>, folded: Set<String>): Part? =
+    parts.lastOrNull { it.raw.str("tool") in WRITES }?.takeIf { p ->
+        val s = p.raw.obj("state")?.str("status")
+        p.id !in before && p.id !in folded && (s == "completed" || running && s != "error")
+    }
+
 /**
  * The agent writing a file, seen while it happens. OpenCode sends nothing of a file until the model has finished it,
  * so at first there is only the fact of it: the lines to come as grey bars and the seconds, instead of a screen that
@@ -178,8 +190,10 @@ fun WritingCard(p: Part, file: String?, onDone: () -> Unit) {
     val write = p.raw.str("tool") == "write"
     val rows = remember(p.id, st?.obj("input")?.size ?: 0) { rowsOf(st, write) }
     var at by remember(p.id) { mutableIntStateOf(0) }
-    LaunchedEffect(p.id, rows.isEmpty(), status == "error") {
-        if (status == "error") { onDone(); return@LaunchedEffect }
+    // it failed, or it is done and there is nothing to show of it
+    val over = status == "error" || status == "completed" && rows.isEmpty()
+    LaunchedEffect(p.id, rows.isEmpty(), over) {
+        if (over) { onDone(); return@LaunchedEffect }
         if (rows.isEmpty()) return@LaunchedEffect
         if (motion) {
             val took = (rows.size * 45L).coerceIn(450L, 1_700L)

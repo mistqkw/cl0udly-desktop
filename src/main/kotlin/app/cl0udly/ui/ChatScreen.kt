@@ -435,7 +435,8 @@ internal fun AssistantMessage(m: ChatMessage) {
                 // a live reply is typed out word by word and the block grows smoothly, like Claude's
                 is Group.Text -> if (typed) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 600f))) { Typed(g.text, live) { Markdown(it, cards = Graph.prefs.replyCards) } }
                     else Markdown(g.text, cards = Graph.prefs.replyCards)
-                is Group.Steps -> Steps(g.parts)
+                // a task that was killed leaves its last step "running" for good: only a chat at work has one
+                is Group.Steps -> Steps(g.parts, live && m.info.sessionID in Graph.hub.statuses)
                 is Group.Remember -> RememberCard(g.part)
                 is Group.App -> AppSettingsCard(g.parts)
             }
@@ -611,16 +612,16 @@ private fun summary(parts: List<Part>): String {
 }
 
 @Composable
-private fun Steps(parts: List<Part>) {
+private fun Steps(parts: List<Part>, running: Boolean) {
     val c = Oc.c
     val view = Graph.prefs.transcriptView
     var open by remember(view) { mutableStateOf(view == "verbose" || view == "thinking" && parts.any { it.type == "reasoning" }) }
     val failed = parts.any { it.status == "error" }
-    val now = parts.lastOrNull { it.status == "running" || it.status == "pending" }
+    val now = if (running) parts.lastOrNull { it.status == "running" || it.status == "pending" } else null
     // a file being written is shown as it goes (WritingCard); one that was finished before the chat was opened isn't replayed
     val folded = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
     val seen = remember { HashSet<String>().apply { parts.forEach { p -> if (p.status == "completed" || p.status == "error") add(p.id) } } }
-    val writing = parts.lastOrNull { it.tool in setOf("write", "edit", "multiedit", "patch", "apply_patch") && it.id !in seen && folded[it.id] != true }
+    val writing = fileInWork(parts, running, seen, folded.keys)
     val done = parts.filter { it !== now && (it !== writing || it.status == "completed") }
     Column(Modifier.fillMaxWidth().animateContentSize(tween(Mo.SMALL, easing = Mo.Out))) {
         if (open || writing == null || done.any { it !== writing }) Row(Modifier.hoverTap(Oc.round(8.dp)) { open = !open }.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
