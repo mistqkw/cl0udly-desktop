@@ -175,6 +175,21 @@ fun ChatScreen(id: String) {
         delay(1600)
         lit = "$jumpTo/done"
     }
+    // Ctrl+F: the places with those words, the one being shown lit and a third down from the top
+    androidx.compose.runtime.DisposableEffect(id) { onDispose { ChatFind.close() } }
+    val places = remember(ChatFind.q, chat.messages.size, id) { ChatFind.q?.let { q -> findIn(chat.messages.map { it.info.id to findable(it) }, q) }.orEmpty() }
+    val foundAt = places.getOrNull(places.lastIndex - ChatFind.back)
+    LaunchedEffect(foundAt) {
+        val f = foundAt ?: return@LaunchedEffect
+        delay(120) // while the words are being typed
+        val at = chat.messages.indexOfFirst { it.info.id == f.messageId }
+        if (at < 0) return@LaunchedEffect
+        stick = false
+        list.scrollToItem(at + 1)
+        val info = list.layoutInfo
+        val h = info.visibleItemsInfo.firstOrNull { it.index == at + 1 }?.size ?: return@LaunchedEffect
+        list.scrollToItem(at + 1, (f.at * h - (info.viewportEndOffset - info.viewportStartOffset) * 0.33f).toInt().coerceAtLeast(-with(density) { 72.dp.roundToPx() }))
+    }
     // the chat's own requests first, then its helpers' (they would wait unseen otherwise)
     val perm = hub.permissions.firstOrNull { it.sessionID == id } ?: hub.permissions.firstOrNull { it.sessionID != id && hub.rootOf(it.sessionID) == id }
     val question = hub.questions.firstOrNull { it.sessionID == id }
@@ -245,7 +260,9 @@ fun ChatScreen(id: String) {
                                 .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e -> if (e.button == PointerButton.Secondary) MessageMenu.target = m }
                                 .then(foundMark(lit == m.info.id))) {
                                 ChapterLine(id, m.info.id)
-                                if (m.info.isUser) UserMessage(m) else AssistantMessage(m)
+                                androidx.compose.runtime.CompositionLocalProvider(LocalFind provides ChatFind.q?.takeIf { it.trim().length >= 2 }?.let { FindMark(it, foundAt?.messageId == m.info.id) }) {
+                                    if (m.info.isUser) UserMessage(m) else AssistantMessage(m)
+                                }
                                 // sent while the agent works: the server hands it over at the next step, until then it says so
                                 if (m.info.isUser && busy && m === chat.messages.lastOrNull { it.info.isUser } && chat.messages.none { it.info.parentID == m.info.id } &&
                                     chat.messages.any { !it.info.isUser && it.info.time.completed == null && it.info.time.created <= m.info.time.created })
@@ -263,7 +280,7 @@ fun ChatScreen(id: String) {
                 }
                 ChatMenu(id, chat.messages, menuAt, { menuAt = null; MessageMenu.target = null }) { m, isEdit -> rewindAsk = m to isEdit }
                 val scope = rememberCoroutineScope()
-                ChaptersButton(id, chat.messages, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 18.dp)) { i ->
+                if (ChatFind.q == null) ChaptersButton(id, chat.messages, Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 18.dp)) { i ->
                     if (i >= 0) { stick = false; scope.launch { auto = true; list.animateScrollToItem(i + 1); auto = false } }
                 }
                 // only when there is something below: the empty room under a just-sent message is not "more chat"
@@ -295,12 +312,17 @@ fun ChatScreen(id: String) {
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().height(44.dp)
                     .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to c.bg.copy(alpha = 0.92f), 1f to c.bg.copy(alpha = 0f))),
             )
+            androidx.compose.animation.AnimatedVisibility(
+                ChatFind.q != null, Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 18.dp),
+                enter = androidx.compose.animation.fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + androidx.compose.animation.slideInVertically(tween(Mo.SMALL, easing = Mo.Out)) { -it / 3 },
+                exit = androidx.compose.animation.fadeOut(tween(Mo.TAP, easing = Mo.Out)),
+            ) { FindBar(places.size) }
             Column(Modifier.align(Alignment.BottomCenter).width(col + M.composerExtra * 2).onSizeChanged { bottomPad = with(dens) { it.height.toDp() } }.padding(bottom = 14.dp, top = 6.dp)) {
                 HelperClouds(id)
                 // the message went out but the agent never started on it
                 Graph.hub.stalled[id]?.let { st -> if (!busy) StallCard(st, onAgain = {
                     Graph.hub.stalled.remove(id)
-                    Graph.scope.launch { Graph.hub.send(id, st.text, st.files) }
+                    Graph.scope.launch { Graph.hub.send(id, st.text, st.files, keep = st.keep) }
                 }, onHide = { Graph.hub.stalled.remove(id) }) }
                 // the agent's plan, right over the input while it works
                 // the plan was written after the last message of yours: it is this reply's, done or not
@@ -376,7 +398,7 @@ private fun UserMessageBody(m: ChatMessage) {
         "plain" -> Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
             Txt("You", size = 13.sp, color = c.accent, weight = FontWeight.SemiBold, family = Oc.label)
             Spacer(Modifier.height(6.dp))
-            Txt(text, size = M.body, lineHeight = M.bodyLine, raw = true)
+            androidx.compose.material3.Text(marked(androidx.compose.ui.text.AnnotatedString(text)), color = c.text, fontSize = M.body, lineHeight = M.bodyLine, fontFamily = Oc.body)
         }
         else -> Box(Modifier.fillMaxWidth().padding(top = if (files.isEmpty()) (if (Graph.prefs.chatDensity == "compact") 8.dp else 20.dp) else 8.dp, bottom = if (Graph.prefs.chatDensity == "compact") 10.dp else 22.dp), contentAlignment = Alignment.CenterEnd) {
             val shape = Oc.round(M.bubbleRadius)
@@ -385,7 +407,7 @@ private fun UserMessageBody(m: ChatMessage) {
                 Modifier.widthIn(max = M.bubbleMax).clip(shape)
                     .then(if (line) Modifier.border(1.dp, c.border, shape) else Modifier.background(c.userBubble))
                     .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) { Txt(text, size = M.body, lineHeight = M.bodyLine, raw = true) }
+            ) { androidx.compose.material3.Text(marked(androidx.compose.ui.text.AnnotatedString(text)), color = c.text, fontSize = M.body, lineHeight = M.bodyLine, fontFamily = Oc.body) }
         }
     }
 }

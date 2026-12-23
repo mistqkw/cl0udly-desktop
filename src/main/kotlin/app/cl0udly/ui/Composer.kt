@@ -545,7 +545,7 @@ private fun EffortMenu(pick: app.cl0udly.data.Pick?, done: () -> Unit) {
     }
     PopDivider()
     PopItem(if (testing) "Testing levels…" else "Test levels", sub = "Asks the model once at each level and keeps the ones it answers", enabled = !testing) {
-        scope.launch { Levels.test(pid, mid) }
+        Graph.scope.launch { Levels.test(pid, mid) }
     }
 }
 
@@ -707,7 +707,7 @@ private fun SubAgentsMenu(done: () -> Unit) {
     known.forEach { p ->
         val (n, r) = Helpers.meta(p.key)
         PopItem(n.ifBlank { p.label }, sub = listOf(r, if (n.isNotBlank()) p.label else "").filter { it.isNotBlank() }.joinToString(", ").ifBlank { p.provider.name },
-            checked = p.key in prefs.helperModelList) { prefs.toggleHelper(p.key); scope.launch { Helpers.sync() } }
+            checked = p.key in prefs.helperModelList) { prefs.toggleHelper(p.key); Graph.scope.launch { Helpers.sync() } }
     }
     PopDivider()
     PopItem("Add a sub-agent", Ic.Plus, submenu = { _ ->
@@ -715,7 +715,7 @@ private fun SubAgentsMenu(done: () -> Unit) {
         Field(q, { q = it }, "Search models", Modifier.width(300.dp).padding(horizontal = 10.dp, vertical = 8.dp), size = 14)
         Graph.hub.picks.filter { it.key !in prefs.hiddenModelSet && it.key !in known.map { k -> k.key } && (q.isBlank() || it.label.contains(q, true)) }.take(30).forEach { p ->
             PopItem(p.label, sub = p.provider.name + ", " + Helpers.cost(p)) {
-                prefs.toggleHelper(p.key); Helpers.justAdded = p.key; scope.launch { Helpers.sync() }; done()
+                prefs.toggleHelper(p.key); Helpers.justAdded = p.key; Graph.scope.launch { Helpers.sync() }; done()
             }
         }
     })

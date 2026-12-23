@@ -59,7 +59,7 @@ class OpenCodeApi(private val prefs: Prefs) {
         c.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) { if (!c.isCancelled) c.resumeWithException(e) }
-            override fun onResponse(call: Call, response: Response) { c.resume(response) }
+            override fun onResponse(call: Call, response: Response) { c.resume(response) { _, r, _ -> r.close() } }
         })
     }
 

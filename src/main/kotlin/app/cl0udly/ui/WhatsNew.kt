@@ -216,7 +216,7 @@ private fun StorageOffer() {
                 Button(if (busy) app.cl0udly.data.I18n.t("Freeing…") else app.cl0udly.data.I18n.t("Free") + " " + human(n)) {
                     if (busy) return@Button
                     busy = true
-                    scope.launch {
+                    Graph.scope.launch {
                         Graph.runtime.free(undo)
                         Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Freed") + " " + human(n))
                         busy = false; use = null

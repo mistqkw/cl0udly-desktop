@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -155,7 +156,28 @@ private fun MdText(text: AnnotatedString, style: TextStyle, modifier: Modifier =
     }
     // RTL (issue #23): a paragraph mostly in Arabic, Hebrew or Persian reads from the right, as on the phone
     val dir = remember(text) { if (isRtl(text.text)) androidx.compose.ui.text.style.TextDirection.Rtl else androidx.compose.ui.text.style.TextDirection.Ltr }
-    Text(text, style = style.copy(textDirection = dir), modifier = draw, onTextLayout = { layout = it })
+    Text(marked(text), style = style.copy(textDirection = dir), modifier = draw, onTextLayout = { layout = it })
+}
+
+/** What "Find in chat" looks for, for the texts under it to mark; [here]: in the message being shown the marks are stronger. */
+data class FindMark(val q: String, val here: Boolean)
+val LocalFind = androidx.compose.runtime.compositionLocalOf<FindMark?> { null }
+
+/** The text with every place of the words marked as with a highlighter; the letters stay as they are. */
+@Composable
+fun marked(text: AnnotatedString): AnnotatedString {
+    val m = LocalFind.current ?: return text
+    val ink = Oc.c.text
+    return remember(text, m, ink) {
+        val needle = app.cl0udly.data.Search.fold(m.q.trim())
+        if (needle.length < 2) return@remember text
+        val folded = app.cl0udly.data.Search.fold(text.text)
+        val style = androidx.compose.ui.text.SpanStyle(background = ink.copy(alpha = if (m.here) 0.26f else 0.13f))
+        AnnotatedString.Builder(text).apply {
+            var i = folded.indexOf(needle)
+            while (i >= 0) { addStyle(style, i, i + needle.length); i = folded.indexOf(needle, i + needle.length) }
+        }.toAnnotatedString()
+    }
 }
 
 /**
@@ -232,15 +254,23 @@ fun Markdown(text: String, modifier: Modifier = Modifier, cards: Boolean = false
                 val boxed = sec.first() is Block.Head
                 Column(
                     if (boxed) Modifier.fillMaxWidth().clip(Oc.round(20.dp)).border(1.dp, c.border, Oc.round(20.dp)).padding(horizontal = 18.dp, vertical = 16.dp) else Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(M.paragraphGap),
-                ) { sec.forEachIndexed { j, b -> MdBlock(b, body, headTop = !(boxed && j == 0)) } }
+                ) { sec.forEachIndexed { j, b -> Box(Modifier.padding(top = gap(sec.getOrNull(j - 1), b))) { MdBlock(b, body) } } }
             }
         }
         return
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(M.paragraphGap)) {
-        blocks.forEach { b -> MdBlock(b, body) }
+    Column(modifier) {
+        blocks.forEachIndexed { i, b -> Box(Modifier.padding(top = gap(blocks.getOrNull(i - 1), b))) { MdBlock(b, body) } }
     }
+}
+
+/** The room over a block: a list stays together, a paragraph after it stands apart, a heading holds to its own text. */
+private fun gap(before: Block?, b: Block): androidx.compose.ui.unit.Dp = when {
+    before == null -> 0.dp
+    before is Block.Item && b is Block.Item -> 7.dp
+    b is Block.Head -> M.paragraphGap + 8.dp
+    before is Block.Head -> 8.dp
+    else -> M.paragraphGap
 }
 
 /** A paragraph that is one bold phrase and nothing else, as a level 3 heading. */
@@ -266,21 +296,21 @@ private fun sections(blocks: List<Block>): List<List<Block>> {
 }
 
 @Composable
-private fun MdBlock(b: Block, body: TextStyle, headTop: Boolean = true) {
+private fun MdBlock(b: Block, body: TextStyle) {
     val c = Oc.c
     when (b) {
         is Block.Para -> MdText(inline(b.text), body)
         is Block.Head -> MdText(
             inline(b.text),
             body.copy(fontSize = when (b.level) { 1 -> 24.sp; 2 -> 21.sp; else -> 18.sp }, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, fontFamily = Oc.heading),
-            modifier = Modifier.padding(top = if (headTop) 6.dp else 0.dp),
         )
         is Block.Item -> Row(Modifier.padding(start = (b.depth * 18 + 4).dp)) {
             Text(b.mark, style = body.copy(color = c.text), modifier = Modifier.width(if (b.mark == "•") 18.dp else 26.dp))
             MdText(inline(b.text), body)
         }
-        is Block.Quote -> Row {
-            Box(Modifier.width(3.dp).height(26.dp).background(c.border))
+        is Block.Quote -> Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+            // as tall as the quote: it used to stand beside the first line only
+            Box(Modifier.width(2.dp).fillMaxHeight().background(c.border))
             Spacer(Modifier.width(12.dp))
             MdText(inline(b.text), body.copy(color = c.textDim))
         }

@@ -13,6 +13,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,7 +123,7 @@ fun SettingsDialog() {
                 }
                 Spacer(Modifier.height(10.dp))
                 val words = q.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-                val shown = SECTIONS.filter { sec -> (sec.group != null || words.isNotEmpty()) && words.all { w -> sec.title.contains(w, true) || sec.words.contains(w, true) } }
+                val shown = SECTIONS.filter { sec -> (sec.group != null || words.isNotEmpty()) && words.all { w -> sec.title.contains(w, true) || app.cl0udly.data.I18n.t(sec.title).contains(w, true) || sec.words.contains(w, true) } }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     shown.forEachIndexed { i, sec ->
                         if (words.isEmpty() && sec.group != shown.getOrNull(i - 1)?.group) Txt(sec.group ?: "", size = 12.sp, color = c.textDim, modifier = Modifier.padding(start = 10.dp, top = if (i == 0) 2.dp else 14.dp, bottom = 4.dp))
@@ -166,7 +168,7 @@ fun SettingsDialog() {
                                 "shortcuts" -> Shortcuts()
                                 "desktop" -> { DesktopApp(); Spacer(Modifier.height(28.dp)); Notifications(); Spacer(Modifier.height(28.dp)); Shortcuts() }
                                 "mascot" -> Mascot()
-                                else -> About()
+                                else -> AboutPage()
                             }
                         }
                     }
@@ -216,10 +218,17 @@ internal fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val x by animateFloatAsState(if (on) 1f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "toggle")
     if (Oc.almost) {
         // as on the phone: an ink track with a paper knob when on, an outlined empty track when off
+        val spring by animateFloatAsState(if (on) 1f else 0f, if (Mo.enabled) androidx.compose.animation.core.spring(0.72f, 900f) else tween(0), label = "knobAt")
+        val fill by androidx.compose.animation.animateColorAsState(if (on) c.text else c.text.copy(alpha = 0f), tween(Mo.SMALL, easing = Mo.Out), label = "fill")
+        val knob by androidx.compose.animation.animateColorAsState(if (on) c.bg else c.textDim, tween(Mo.SMALL, easing = Mo.Out), label = "knob")
+        // under the mouse button the knob stretches toward the side it is about to go to
+        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val held by src.collectIsPressedAsState()
+        val wide by androidx.compose.animation.core.animateDpAsState(if (held) 23.dp else 18.dp, tween(Mo.TAP, easing = Mo.Out), label = "wide")
         Box(
-            Modifier.size(44.dp, 26.dp).clip(CircleShape).background(if (on) c.text else androidx.compose.ui.graphics.Color.Transparent)
-                .border(1.dp, if (on) c.text else c.border, CircleShape).hoverTap(CircleShape) { onChange(!on) }.padding(4.dp),
-        ) { Box(Modifier.offset(x = (18 * x).dp).size(18.dp).clip(CircleShape).background(if (on) c.bg else c.textDim)) }
+            Modifier.size(44.dp, 26.dp).clip(CircleShape).background(fill).border(1.dp, if (on) c.text else c.border, CircleShape)
+                .toggleable(on, src, null, role = androidx.compose.ui.semantics.Role.Switch) { onChange(it) }.padding(4.dp),
+        ) { Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(((36.dp - wide) * spring).roundToPx(), 0) }.size(wide, 18.dp).clip(CircleShape).background(knob)) }
         return
     }
     Box(Modifier.size(40.dp, 24.dp).clip(CircleShape).background(if (on) c.accent else c.surfaceHigh).hoverTap(CircleShape) { onChange(!on) }.padding(3.dp)) {
@@ -505,7 +514,7 @@ private fun Models() {
     Head("Models", "OpenCode reaches the models. Free ones from OpenCode Zen work without a key; others need the provider's API key.")
     Group("Your own server") {
         mine.forEach { (id, name) ->
-            SettingRow(name, id) { Button("Remove", primary = false) { scope.launch { app.cl0udly.data.CustomProviders.remove(id); mine = app.cl0udly.data.CustomProviders.list() } } }
+            SettingRow(name, id) { Button("Remove", primary = false) { Graph.scope.launch { app.cl0udly.data.CustomProviders.remove(id); mine = app.cl0udly.data.CustomProviders.list() } } }
         }
         SettingRow("Add a server", "Ollama, vLLM, LM Studio, llama.cpp: anything with an OpenAI or Anthropic API.") { Button("Add", primary = false) { custom = "custom" } }
         SettingRow("Pollinations key", "Pollinations works again with a key from enter.pollinations.ai.", last = true) { Button("Add key", primary = false) { custom = "pollinations" } }
@@ -540,7 +549,7 @@ private fun Models() {
                     // models the catalogue doesn't list, added by their id
                     Button("Add model ID", primary = false) { addTo = p.id to p.name.ifBlank { p.id } }
                     Spacer(Modifier.width(8.dp))
-                    Button("Remove", primary = false) { scope.launch {
+                    Button("Remove", primary = false) { Graph.scope.launch {
                         // the key goes and the provider is switched off: Go and Zen share one console key, so with the
                         // free OpenCode models still there the server kept offering Go's models after its key was gone
                         runCatching { Graph.api.removeAuth(p.id) }; runCatching { app.cl0udly.data.CustomProviders.remove(p.id) }; runCatching { Graph.api.disposeAll() }
@@ -566,7 +575,7 @@ private fun Models() {
                         val list = ids.split(',', '\n', ' ').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
                         if (list.isEmpty()) return@Button
                         addTo = null
-                        scope.launch {
+                        Graph.scope.launch {
                             runCatching { app.cl0udly.data.CustomProviders.addModels(pid, list) }
                                 .onSuccess { Graph.hub.toasts.tryEmit(app.cl0udly.data.I18n.t("Added to the model menu") + ": " + list.joinToString(", ")) }
                                 .onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't add") }
@@ -590,7 +599,7 @@ private fun Models() {
                     Button("Cancel", primary = false) { keyFor = null }
                     Button("Save") {
                         val k = key.trim(); keyFor = null
-                        scope.launch {
+                        Graph.scope.launch {
                             runCatching { Graph.api.setApiKey(p.id, k); runCatching { app.cl0udly.data.CustomProviders.enable(p.id) }; Graph.api.disposeAll() }.onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Could not save the key") }
                             load(); hub.loadModels()
                         }
@@ -635,7 +644,7 @@ private fun Server() {
             val scope = rememberCoroutineScope()
             Switch(on) { v ->
                 on = v; prefs.undoHistory = v
-                scope.launch { runCatching { Graph.api.patchGlobalConfig(kotlinx.serialization.json.buildJsonObject { put("snapshot", kotlinx.serialization.json.JsonPrimitive(v)) }) } }
+                Graph.scope.launch { runCatching { Graph.api.patchGlobalConfig(kotlinx.serialization.json.buildJsonObject { put("snapshot", kotlinx.serialization.json.JsonPrimitive(v)) }) } }
             }
         }
         val snaps by androidx.compose.runtime.produceState(-1L, st) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Graph.runtime.snapshotsSize() } }
@@ -647,11 +656,11 @@ private fun Server() {
         val up = Graph.ocUpdater
         val scope = rememberCoroutineScope()
         SettingRow("Version ${Graph.runtime.version}", up.busy ?: prefs.ocUpdateError.ifBlank { "Checked once a day. A new build is tested first and takes over only when it works." }) {
-            Button("Check now", primary = false) { scope.launch { up.check(manual = true) } }
+            Button("Check now", primary = false) { Graph.scope.launch { up.check(manual = true) } }
         }
         val prev = Graph.runtime.previous
         SettingRow("Go back to the previous version", prev?.let { "OpenCode $it is kept" } ?: "No previous version yet", last = true) {
-            if (prev != null) Button("Go back", primary = false) { scope.launch { up.rollback() } }
+            if (prev != null) Button("Go back", primary = false) { Graph.scope.launch { up.rollback() } }
         }
     }
     Group("Another computer") {
@@ -666,7 +675,7 @@ private fun Server() {
             note?.let { Txt(it, size = 13.sp, color = c.danger) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button("Connect") {
-                    scope.launch {
+                    Graph.scope.launch {
                         val why = Graph.api.reachable(url.trim().trimEnd('/'), pass)
                         if (why != null) note = why else { note = null; Graph.useRemote(url, pass) }
                     }
@@ -674,35 +683,6 @@ private fun Server() {
                 if (prefs.remoteUrl.isNotBlank()) Button("Use this computer", primary = false) { Graph.useRemote("", ""); url = ""; pass = "" }
             }
         }
-    }
-}
-
-@Composable
-private fun About() {
-    val c = Oc.c
-    Head("About")
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(84.dp).clip(Oc.round(20.dp)).background(Looks.cloud.dark.surface), contentAlignment = Alignment.Center) {
-            PixelCloud(Modifier.size(64.dp, 48.dp), interactive = false)
-        }
-        Spacer(Modifier.width(18.dp))
-        Column {
-            Txt("cl0udly for desktop", size = 22.sp, family = Oc.heading, weight = FontWeight.SemiBold)
-            Txt("$APP_VERSION, was OpenCode mobile, now on the computer too", size = 14.sp, color = c.textDim)
-        }
-    }
-    Spacer(Modifier.height(24.dp))
-    // who made it and where to follow it, the same links as on the phone
-    Group {
-        SettingRow("cl0udly on the web", "almost-apps.vercel.app") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://almost-apps.vercel.app/en/download/cl0udly") } }
-        SettingRow("Made by almost", "Other apps from the same hands") { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://almost-apps.vercel.app/en") } }
-        SettingRow("Telegram channel", "almost_offi: news and test builds", last = true) { Button("Open", primary = false) { app.cl0udly.data.Desktop.open("https://t.me/almost_offi") } }
-    }
-    Spacer(Modifier.height(16.dp))
-    Group {
-        SettingRow("OpenCode", "The agent itself: anomalyco/opencode, MIT.") { Txt(Graph.runtime.version, size = 13.sp, family = Oc.mono, color = c.textDim) }
-        SettingRow("Fonts", "Inter, Source Serif 4, Red Hat Display, JetBrains Mono: SIL Open Font License.") { } // i18n-ignore
-        SettingRow("Data", app.cl0udly.data.Paths.data.absolutePath, last = true) { Button("Open", primary = false) { openFolder(app.cl0udly.data.Paths.data.absolutePath) } }
     }
 }
 
@@ -910,7 +890,7 @@ private fun Capabilities() {
         mcp.forEach { (n, st) ->
             SettingRow(n, st) {
                 Switch(st == "connected") { on ->
-                    scope.launch { runCatching { if (on) Graph.api.mcpConnect(n) else Graph.api.mcpDisconnect(n) }.onFailure { hub.toasts.tryEmit(it.message ?: "Failed") }; loadMcp() }
+                    Graph.scope.launch { runCatching { if (on) Graph.api.mcpConnect(n) else Graph.api.mcpDisconnect(n) }.onFailure { hub.toasts.tryEmit(it.message ?: "Failed") }; loadMcp() }
                 }
             }
         }
@@ -926,7 +906,7 @@ private fun Capabilities() {
                         put("command", kotlinx.serialization.json.JsonArray(cmd.trim().split(Regex("\\s+")).map { kotlinx.serialization.json.JsonPrimitive(it) }))
                         put("enabled", kotlinx.serialization.json.JsonPrimitive(true))
                     }
-                    scope.launch { runCatching { Graph.api.mcpAdd(name.trim(), cfg) }.onFailure { hub.toasts.tryEmit(it.message ?: "Could not add") }; name = ""; cmd = ""; loadMcp() }
+                    Graph.scope.launch { runCatching { Graph.api.mcpAdd(name.trim(), cfg) }.onFailure { hub.toasts.tryEmit(it.message ?: "Could not add") }; name = ""; cmd = ""; loadMcp() }
                 }
             }
         }

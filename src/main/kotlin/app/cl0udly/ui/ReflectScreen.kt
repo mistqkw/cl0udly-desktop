@@ -90,7 +90,7 @@ fun ReflectScreen() {
             Button(if (asking) "Starting…" else "Write my summary") {
                 if (asking) return@Button
                 asking = true
-                scope.launch {
+                Graph.scope.launch {
                     hub.startAndSend(app.cl0udly.data.CHAT_DIR, Reflect.prompt(s, period))?.let { Nav.go(Screen.Chat(it)) }
                     asking = false
                 }

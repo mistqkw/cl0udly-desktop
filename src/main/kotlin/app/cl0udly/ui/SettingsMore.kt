@@ -106,7 +106,7 @@ internal fun AccountPage() {
         if (prefs.signedIn.isNotBlank()) {
             SettingRow("Signed in", if (go > 0) "OpenCode Go is on: $go models. Zen uses the same key." else "The key is saved, but OpenCode Go gave no models: check the key or the subscription.") {
                 Button("Sign out", primary = false) {
-                    scope.launch {
+                    Graph.scope.launch {
                         runCatching { Graph.api.removeAuth("opencode"); Graph.api.removeAuth("opencode-go"); Graph.api.disposeAll() }
                         prefs.signedIn = ""; Graph.hub.loadModels()
                     }
@@ -120,7 +120,7 @@ internal fun AccountPage() {
                 val k = key.trim().removeSurrounding("\"")
                 if (k.isEmpty() || saving) return
                 saving = true; note = null
-                scope.launch {
+                Graph.scope.launch {
                     val r = runCatching {
                         Graph.api.setApiKey("opencode-go", k)
                         runCatching { Graph.api.setApiKey("opencode", k) }
@@ -209,7 +209,7 @@ internal fun HelpersPage() {
     val c = Oc.c
     val prefs = Graph.prefs
     val scope = rememberCoroutineScope()
-    fun apply() = scope.launch { Helpers.sync() }
+    fun apply() = Graph.scope.launch { Helpers.sync() }
     Head("Helpers", "How cl0udly works, and which other models it may call for help. A helper works on its own piece and reports back; it shows as a small cloud above the field.")
     Group("Working style") {
         SettingRow("Brief, and checks every step", "Shorter replies, fewer tokens; it re-reads its edits and runs the checks before handing work back.") {

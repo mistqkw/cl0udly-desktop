@@ -42,7 +42,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     val retryNote = mutableStateMapOf<String, String>()
 
     /** A sent message the agent never started on: no work, no reply. What was typed comes back for "Send again". */
-    class Stall(val text: String, val files: List<String>, val error: String?)
+    class Stall(val text: String, val files: List<String>, val error: String?, val keep: List<JsonObject> = emptyList())
     val stalled = mutableStateMapOf<String, Stall>()
     private val lastError = HashMap<String, String>()
     private val cutForSend = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -63,9 +63,11 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         val n = continued[id] ?: 0
         if (!prefs.autoContinue || n >= 3) return false
         continued[id] = n + 1
+        val stop = stoppedAt[id]
         scope.launch {
             for (i in 0 until 60) { if (statuses[id] == null) break; kotlinx.coroutines.delay(250) }
             kotlinx.coroutines.delay(2000)
+            if (stoppedAt[id] != stop) return@launch // Stop pressed meanwhile: it means the whole task
             runCatching { send(id, I18n.t("Continue from where you stopped."), internal = true) }
                 .onFailure { toasts.tryEmit(it.message ?: "Couldn't send again") }
         }
@@ -203,6 +205,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
 
     private var routed = false
 
+    /** The server the lists came from: "" for this computer's own, null before the first load. */
+    private var loadedFrom: String? = null
+
     private var thinkingMarked = false
 
     suspend fun reload() {
@@ -213,15 +218,34 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 .mapNotNull { (it as? JsonObject)?.str("worktree") }.filter { it != "/" }).distinct()
             // the chats by themselves: asked together with the helpers, a busy agent's helpers filled the 500 and
             // older chats dropped off the list as if deleted. The recent ones with helpers are for showing those.
-            val list = dirs.flatMap { d -> runCatching { api.listSessions(directory = d, limit = 500, roots = true) + api.listSessions(directory = d, limit = 200) }.getOrDefault(emptyList()) }
-                .distinctBy { it.id }
-            all.clear(); list.forEach { all[it.id] = it }
-            statuses.clear(); permissions.clear(); questions.clear()
+            // A folder that didn't answer keeps what was known about it: one slow answer emptied the list of chats
+            val server = prefs.remoteUrl
+            // another computer's chats are no fallback for this one's
+            if (loadedFrom != server) { all.clear(); statuses.clear(); permissions.clear(); questions.clear(); loadedFrom = server }
+            val asked = System.currentTimeMillis()
+            fun mine(sid: String, d: String?) = all[sid]?.directory.let { if (d == null) it !in dirs else it == d }
+            val list = dirs.flatMap { d ->
+                runCatching { api.listSessions(directory = d, limit = 500, roots = true) + api.listSessions(directory = d, limit = 200) }
+                    .getOrElse { e -> if (d == null && all.isEmpty()) throw e; all.values.filter { s -> mine(s.id, d) } }
+            }.distinctBy { it.id }
+            if (prefs.remoteUrl != server) return@runCatching // switched to another computer meanwhile
+            val ids = list.mapTo(HashSet()) { it.id }
+            all.values.filter { it.id !in ids && it.time.created < asked }.map { it.id }.forEach(all::remove)
+            list.forEach { all[it.id] = it }
+            val stBefore = statuses.toMap(); val permsBefore = permissions.associateBy { it.id }; val qsBefore = questions.associateBy { it.id }
+            val st = HashMap<String, String>(); val perms = ArrayList<PermissionReq>(); val qs = ArrayList<QuestionReq>()
             dirs.forEach { d ->
-                runCatching { api.statuses(d) }.getOrNull()?.forEach { (id, o) -> o.str("type")?.takeIf { it != "idle" }?.let { statuses[id] = it } }
-                runCatching { api.permissions(d) }.getOrNull()?.forEach { r -> if (permissions.none { it.id == r.id }) permissions.add(r) }
-                runCatching { api.questions(d) }.getOrNull()?.forEach { q -> if (questions.none { it.id == q.id }) questions.add(q) }
+                runCatching { api.statuses(d) }.onSuccess { r -> r.forEach { (id, o) -> o.str("type")?.takeIf { it != "idle" }?.let { st[id] = it } } }.onFailure { st += stBefore.filterKeys { mine(it, d) } }
+                runCatching { api.permissions(d) }.onSuccess { perms += it }.onFailure { perms += permsBefore.values.filter { p -> mine(p.sessionID, d) } }
+                runCatching { api.questions(d) }.onSuccess { qs += it }.onFailure { qs += qsBefore.values.filter { q -> mine(q.sessionID, d) } }
             }
+            if (prefs.remoteUrl != server) return@runCatching
+            val stNow = settled(stBefore, statuses.toMap(), st)
+            statuses.keys.filter { it !in stNow }.forEach(statuses::remove); statuses.putAll(stNow)
+            val permsNow = settled(permsBefore, permissions.associateBy { it.id }, perms.associateBy { it.id }).values.toList()
+            permissions.clear(); permissions.addAll(permsNow)
+            val qsNow = settled(qsBefore, questions.associateBy { it.id }, qs.associateBy { it.id }).values.toList()
+            questions.clear(); questions.addAll(qsNow)
             chats.values.forEach { it.load() }
         }.onFailure { toasts.tryEmit(it.message ?: "Could not load sessions") }
         if (!routed) routed = runCatching { FreeModels.routeThroughFix(); FreeModels.retire() }.isSuccess
@@ -353,12 +377,12 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 if (text.isBlank()) return@launch
                 // with no other free model the retry card stays and offers the ways out
                 val next = Limits.nextFree(avoid = prefs.providerId) ?: return@launch
-                runCatching { api.abort(id, all[id]?.directory) }
+                abortAndWait(id)
                 prefs.providerId = next.provider.id; prefs.modelId = next.model.id; prefs.variant = ""
                 toasts.tryEmit("OpenCode Zen's free limit is used up, switched to ${next.label}")
                 runCatching { api.revert(id, all[id]?.directory, last.id) }
                 c.truncateFrom(last.id)
-                send(id, text)
+                send(id, text, keep = filesOf(last))
             } catch (e: Exception) {
                 toasts.tryEmit(e.message ?: "Could not switch the model")
             } finally { switching = false }
@@ -381,7 +405,8 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     private val megaRuled = HashMap<String, String>()
 
     /** [internal]: a message the app sends itself during a Mega search (a hint from a card, "write the report"). */
-    suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false) {
+    /** [keep]: files of an earlier message, as the server has them, that go again with the new text. */
+    suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false, keep: List<JsonObject> = emptyList()) {
         // a new message makes an undo final (OpenCode drops the reverted messages then)
         Rewind.undone.remove(id)
         if (!internal) { ChatModels.sent(id); continued.remove(id); shrunk.remove(id) }
@@ -408,7 +433,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         }
         val c = chat(id)
         // "/name args": a slash command the server knows runs as a command, not as plain text
-        if (text.startsWith("/") && files.isEmpty()) {
+        if (text.startsWith("/") && files.isEmpty() && keep.isEmpty()) {
             val name = text.drop(1).substringBefore(' ')
             if (commands.any { it.name == name }) {
                 c.addLocalUser(text); statuses[id] = "busy"
@@ -428,7 +453,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     put("url", JsonPrimitive(f.toURI().toString())); put("filename", JsonPrimitive(f.name))
                 }
             }
-        })
+        } + keep)
         Helpers.pull()
         // pictures for a model that can't see them: say so instead of failing quietly
         if (files.any { Attachments.isImage(it) } && pick?.model?.supportsImages == false) toasts.tryEmit("${pick?.label} can't see pictures: it gets the file name only")
@@ -438,6 +463,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             val parts = buildJsonArray {
                 if (text.isNotBlank()) add(buildJsonObject { put("type", JsonPrimitive("text")); put("text", JsonPrimitive(text)) })
                 fileParts.forEach { add(it) }
+                keep.forEach { add(it) }
                 // the date and time, as a hidden part of the message (in the system text it would break the prompt cache every minute)
                 add(buildJsonObject { put("type", JsonPrimitive("text")); put("text", JsonPrimitive(nowLine())); put("synthetic", JsonPrimitive(true)) })
             }
@@ -464,11 +490,12 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             pick?.let { prefs.useModel(it.key) }
             if (!internal) {
                 val replies = c.messages.count { !it.info.isUser }
-                scope.launch { watchStart(id, replies, typed, files) }
+                scope.launch { watchStart(id, replies, typed, files, keep) }
             }
         } catch (e: Exception) {
             c.dropLocal(local); statuses.remove(id)
-            toasts.tryEmit(e.message ?: "Could not send")
+            // the words come back on a card with "Send again" instead of being lost with the bubble
+            if (internal) toasts.tryEmit(e.message ?: "Could not send") else stalled[id] = Stall(typed, files, e.message ?: "Could not send", keep)
         }
     }
 
@@ -477,7 +504,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
      * a model that fails before it answers) used to leave the chat empty. Twice it asks the server itself,
      * and if there is still nothing, the chat says so and offers to send the message again.
      */
-    private suspend fun watchStart(id: String, repliesBefore: Int, typed: String, files: List<String>) {
+    private suspend fun watchStart(id: String, repliesBefore: Int, typed: String, files: List<String>, keep: List<JsonObject>) {
         fun replies() = chat(id).messages.count { !it.info.isUser }
         fun started() = statuses.containsKey(id) || replies() > repliesBefore
         for (wait in listOf(8_000L, 17_000L)) {
@@ -490,7 +517,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             runCatching { chat(id).load() }
             if (started()) return
         }
-        stalled[id] = Stall(typed, files, lastError[id])
+        stalled[id] = Stall(typed, files, lastError[id], keep)
     }
 
     /** A copy of the chat; with [before], only the messages before that one. */
@@ -507,15 +534,10 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     /** Claude's "Compact session": OpenCode summarizes the conversation so far and keeps going from the summary. */
     fun compact(id: String) = scope.launch { compactNow(id) }
 
-    /** The whole transcript as Markdown, for Export. */
-    fun exportMarkdown(id: String): String {
+    /** The whole transcript as Markdown, for Export: all of it, not only the part the screen holds. */
+    suspend fun exportMarkdown(id: String): String {
         val s = all[id]
-        val sb = StringBuilder("# ${s?.displayTitle ?: id}\n\n")
-        chat(id).messages.forEach { m ->
-            sb.append(if (m.info.isUser) "## You\n\n" else "## cl0udly\n\n") // i18n-ignore
-            m.parts.filter { it.type == "text" }.forEach { sb.append(it.text.trim()).append("\n\n") }
-        }
-        return sb.toString()
+        return ChatExport.markdown(s?.displayTitle ?: id, api.messages(id, s?.directory, 5000), I18n.t("You"), "cl0udly", I18n.t("Attached"), I18n.t("Edited").trim())
     }
 
     /** Chats the user stopped by hand, and when: the stop is neither a failure nor a finished task. */
@@ -582,18 +604,36 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     fun edit(id: String, m: ChatMessage, text: String) = scope.launch {
         runCatching {
             val dir = all[id]?.directory
-            runCatching { api.abort(id, dir) }
+            val keep = filesOf(m)
+            abortAndWait(id)
             api.revert(id, dir, m.id)
             chat(id).truncateFrom(m.id)
-            send(id, text)
+            send(id, text, keep = keep)
         }.onFailure { toasts.tryEmit(it.message ?: "Could not edit") }
+    }
+
+    /** The server refuses to go back while the turn still runs, and it ends a moment after the stop. */
+    private suspend fun abortAndWait(id: String) {
+        val dir = all[id]?.directory
+        if (statuses[id] == null) { runCatching { api.abort(id, dir) }; return }
+        // our own stop: neither a failure nor a finished task
+        val now = System.currentTimeMillis()
+        cutForSend[id] = now; stoppedAt[id] = now
+        runCatching { api.abort(id, dir) }
+        kotlinx.coroutines.withTimeoutOrNull(8000) { while (statuses[id] != null) kotlinx.coroutines.delay(100) }
+        if (stoppedAt[id] == now) stoppedAt.remove(id)
+    }
+
+    /** The files of a message as the server has them, to go again with it: editing or retrying used to drop them. */
+    private fun filesOf(m: ChatMessage): List<JsonObject> = m.parts.filter { it.type == "file" && it.raw.str("url")?.startsWith("data:") == true }.map { p ->
+        JsonObject(p.raw.filterKeys { it in setOf("type", "mime", "url", "filename") })
     }
 
     /** Undoes the agent's work from [m] on: those messages go and the files it changed come back as they were. */
     fun undoFrom(id: String, m: ChatMessage) = scope.launch {
         runCatching {
             val dir = all[id]?.directory
-            runCatching { api.abort(id, dir) }
+            abortAndWait(id)
             api.revert(id, dir, m.id)
             chat(id).truncateFrom(m.id)
             Rewind.undone[id] = true
@@ -614,12 +654,14 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         val c = chat(id)
         val last = c.messages.lastOrNull { it.info.isUser } ?: return@launch
         val text = last.parts.filter { it.type == "text" && it.raw.str("synthetic") != "true" }.joinToString("\n") { it.text }
-        if (text.isBlank()) return@launch
+        val keep = filesOf(last)
+        if (text.isBlank() && keep.isEmpty()) return@launch
+        if (statuses[id] != null) abortAndWait(id)
         runCatching { api.revert(id, all[id]?.directory, last.id) }
         c.truncateFrom(last.id)
         val was = prefs.variant
         if (effort != null) prefs.variant = effort
-        try { send(id, text) } finally { if (effort != null) prefs.variant = was }
+        try { send(id, text, keep = keep) } finally { if (effort != null) prefs.variant = was }
     }
 
     /** The model's deepest thinking level when it has one above the level in use, as in ChatGPT's "Use Thinking". */
@@ -658,6 +700,13 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         }.onFailure { toasts.tryEmit(it.message ?: "Could not answer") }
     }
 }
+
+/**
+ * The server's list, asked for a while ago, together with what the events changed since: what came or went after
+ * [before] was taken wins over [server], which may not know of it yet.
+ */
+internal fun <V> settled(before: Map<String, V>, now: Map<String, V>, server: Map<String, V>): Map<String, V> =
+    server.filterKeys { it in now || it !in before } + now.filter { (k, v) -> before[k] != v }
 
 /** "Now: Sunday, 15 November 2026, 15:42 (Europe/Warsaw)", for the agent. */
 internal fun nowLine(): String {

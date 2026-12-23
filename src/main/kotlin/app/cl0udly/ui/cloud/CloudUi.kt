@@ -1082,7 +1082,8 @@ fun MiniCloudIcon(size: androidx.compose.ui.unit.Dp, mood: MiniMood) {
     // the body is 12 × 7 cells; rain needs 3 rows below it, the "z" 3 rows above
     val rows = when (mood) { MiniMood.Rain, MiniMood.Sleep -> 10f; else -> 7f }
     Canvas(Modifier.size(width = size, height = size * rows / 12f)) {
-        val px = this.size.width / 12f
+        // whole pixels: with 7.5 px a cell the seams between them showed as a grid
+        val px = (this.size.width / 12f).let { if (it >= 4f) kotlin.math.floor(it) else it }
         val t = tick
         when (mood) {
             MiniMood.Idle -> {

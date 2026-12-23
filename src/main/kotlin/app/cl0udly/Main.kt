@@ -176,6 +176,7 @@ private fun shortcut(e: KeyEvent): Boolean {
     } else if (e.isCtrlPressed && !e.isAltPressed) when (e.key) {
         Key.N -> { Nav.go(Screen.Home); return true }
         Key.K -> { Nav.search = !Nav.search; return true }
+        Key.F -> if (Nav.screen is Screen.Chat && Nav.settings == null) { app.cl0udly.ui.ChatFind.open(); return true }
         Key.B -> { p.sidebarOpen = !p.sidebarOpen; return true }
         Key.Comma -> { Nav.settings = if (Nav.settings == null) "general" else null; return true }
         Key.O -> { pickProject(); return true }
@@ -194,6 +195,7 @@ private fun shortcut(e: KeyEvent): Boolean {
         if (Nav.picker != null) { Nav.picker = null; return true }
         if (Nav.settings != null) { Nav.settings = null; return true }
         if (Nav.search || Nav.quick) { Nav.search = false; Nav.quick = false; return true }
+        if (app.cl0udly.ui.ChatFind.q != null && Nav.screen is Screen.Chat) { app.cl0udly.ui.ChatFind.close(); return true }
         (Nav.screen as? Screen.Chat)?.id?.let { id -> if (Graph.hub.statuses[id] != null) { Graph.hub.stop(id); return true } }
     }
     return false

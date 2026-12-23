@@ -73,10 +73,11 @@ class EventHub(private val api: OpenCodeApi, private val runtime: RuntimeControl
         } finally { handle.dispose() }
     }
 
-    private fun dispatch(json: String) {
+    /** Waits when the app can't keep up: dropped events left chats "working" for good. */
+    private suspend fun dispatch(json: String) {
         val o = runCatching { OcJson.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return
         val payload = o.obj("payload") ?: o
         val type = payload.str("type") ?: return
-        events.tryEmit(Event(o.str("directory"), type, payload.obj("properties") ?: JsonObject(emptyMap())))
+        events.emit(Event(o.str("directory"), type, payload.obj("properties") ?: JsonObject(emptyMap())))
     }
 }

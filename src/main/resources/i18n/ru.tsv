@@ -2449,3 +2449,16 @@ The request got too big. Shortening the chat and going on	Запрос стал 
 The server didn't answer, the reply may still be running	Сервер не ответил, ответ может ещё идти
 restarted	перезапущено
 Save and restart	Сохранить и перезапустить
+Attached	Прикреплено
+A scheduled task didn't run	Задача по расписанию не запустилась
+Open cl0udly and try again	Открой cl0udly и попробуй ещё раз
+Version	Версия
+No server in the middle	Без сервера посередине
+Where to find us	Где нас найти
+Website	Сайт
+Licences	Лицензии
+Find in chat	Найти в чате
+Nothing	Нет
+Couldn't save the chat	Не удалось сохранить чат
+Chats, files and keys are kept on this computer. A message goes straight to the provider of the model you picked. We see none of it.	Чаты, файлы и ключи лежат на этом компьютере. Сообщение идёт прямо к провайдеру выбранной модели. Мы ничего из этого не видим.
+An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.	Неофициальный клиент для OpenCode (MIT). Шрифты Inter, Source Serif 4, Red Hat Display и JetBrains Mono под лицензией SIL Open Font License.

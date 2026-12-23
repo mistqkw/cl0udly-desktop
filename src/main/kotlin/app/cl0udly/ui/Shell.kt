@@ -71,6 +71,7 @@ import app.cl0udly.ui.kit.Txt
 import app.cl0udly.ui.kit.hoverTap
 import app.cl0udly.ui.theme.Looks
 import app.cl0udly.ui.theme.Oc
+import kotlinx.coroutines.launch
 import java.awt.Frame
 import java.io.File
 
@@ -206,6 +207,7 @@ fun SessionMenu(s: Session, close: () -> Unit, inTitle: Boolean = false) {
         Graph.hub.toasts.tryEmit(if (prefs.memoryOn(s.id)) "Memory is on in this chat" else "Memory is off in this chat: nothing is read or saved")
     }
     PopItem(if (Graph.prefs.replyCards) "Replies without sections" else "Split replies into sections", Ic.Sections, sub = if (inTitle) "Cards at each heading, like in Claude" else null) { close(); Graph.prefs.replyCards = !Graph.prefs.replyCards }
+    if (inTitle) PopItem("Find in chat", Ic.Search, hint = "Ctrl+F") { close(); ChatFind.open() }
     PopItem("Timeline", Ic.Layers, sub = if (inTitle) "Who did what and when, with helpers and cost" else null) { close(); TimelineUi.id = s.id }
     PopItem("Fork", Ic.Fork, sub = if (inTitle) "A copy of this conversation to try another way" else null) { close(); hub.fork(s.id) }
     PopItem("Git", Ic.Code, sub = if (inTitle) "Changes, commit, pull and push in this chat's folder" else null) { close(); GitUi.id = s.id }
@@ -221,7 +223,10 @@ fun SessionMenu(s: Session, close: () -> Unit, inTitle: Boolean = false) {
             close()
             Pickers.folder("Save the transcript into…") { d ->
                 val f = File(d, s.displayTitle.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").take(60).ifBlank { s.id } + ".md")
-                runCatching { f.writeText(hub.exportMarkdown(s.id)) }.onSuccess { hub.toasts.tryEmit("Saved ${f.path}") }
+                Graph.scope.launch {
+                    runCatching { val md = hub.exportMarkdown(s.id); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { f.writeText(md) } }
+                        .onSuccess { hub.toasts.tryEmit("Saved ${f.path}") }.onFailure { hub.toasts.tryEmit(it.message ?: "Couldn't save the chat") }
+                }
             }
         }
     }
