@@ -609,7 +609,8 @@ private fun summary(parts: List<Part>): String {
     if (tools.any { appTool(it.tool) != null }) bits.add(app.cl0udly.data.I18n.t("looked at the settings"))
     count(tools.count { it.tool in setOf("grep", "glob", "list") }, "searched", "searched %d times")
     count(tools.count { it.tool == "skill" }, "loaded a skill", "loaded %d skills")
-    count(tools.count { it.tool !in setOf("skill", "bash", "read", "edit", "write", "patch", "grep", "glob", "list") && appTool(it.tool) == null }, "used a tool", "used %d tools")
+    if (tools.any { it.tool == "todowrite" }) bits.add(app.cl0udly.data.I18n.t("updated the plan"))
+    count(tools.count { it.tool !in setOf("todowrite", "skill", "bash", "read", "edit", "write", "patch", "grep", "glob", "list") && appTool(it.tool) == null }, "used a tool", "used %d tools")
     return bits.joinToString(", ").replaceFirstChar { it.uppercase() }.ifBlank { "Worked" }
 }
 

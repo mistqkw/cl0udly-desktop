@@ -47,9 +47,8 @@ import app.cl0udly.ui.kit.hoverTap
 import app.cl0udly.ui.theme.Oc
 
 /**
- * The agent's plan over the input while it works, as on the phone: "Progress 2/4", and every step with an
- * empty ring, a half ring for the current one and a check for the done ones. A click on the header folds it.
- * It follows OpenCode's todo list live; when the agent stops it folds and stays until the next message.
+ * The agent's plan over the input while it works, as on the phone: one line with the step in hand and "2/4", and on
+ * a click every step. It follows OpenCode's todo list live; a finished plan goes when the agent is done.
  */
 @Composable
 fun ProgressCard(todos: List<Todo>, working: Boolean, sessionId: String, fresh: Boolean) {
@@ -59,10 +58,11 @@ fun ProgressCard(todos: List<Todo>, working: Boolean, sessionId: String, fresh: 
     // a finished plan stays while it belongs to the last reply
     // the cross puts this plan away; a new plan (other steps) shows again
     val key = "plan:$sessionId:" + steps.joinToString("\n") { it.content }.hashCode()
-    val show = steps.size >= 2 && (working || done < steps.size || fresh) && !Dismissed.has(key)
-    // open while the agent works, folded to one line when it stops; a click decides for good
+    // a finished one has nothing more to say once the agent is done: it stays among the steps of the reply
+    val show = steps.size >= 2 && (done < steps.size || working && fresh) && !Dismissed.has(key)
+    // one line with the step in hand, as on the phone; a click opens the whole plan
     var userOpen by remember(sessionId) { mutableStateOf<Boolean?>(null) }
-    val open = userOpen ?: working
+    val open = userOpen == true
     AnimatedVisibility(show, enter = fadeIn(tween(Mo.SMALL, easing = Mo.Out)) + expandVertically(tween(Mo.SMALL, easing = Mo.Out)), exit = fadeOut(tween(Mo.TAP, easing = Mo.Out)) + shrinkVertically(tween(Mo.SMALL, easing = Mo.Out))) {
         val current = steps.firstOrNull { it.status == "in_progress" } ?: steps.firstOrNull { it.status == "pending" }
         val turn by animateFloatAsState(if (open) 0f else -90f, tween(Mo.SMALL, easing = Mo.Out), label = "progressChevron")
@@ -78,14 +78,12 @@ fun ProgressCard(todos: List<Todo>, working: Boolean, sessionId: String, fresh: 
             ) {
                 ProgressRing(done, steps.size)
                 Spacer(Modifier.width(10.dp))
-                Txt("Progress", size = 14.sp, weight = FontWeight.Medium)
-                Txt(" $done/${steps.size}", size = 14.sp, color = c.textDim, raw = true)
-                if (current != null && !open) {
-                    Spacer(Modifier.width(10.dp))
-                    Txt(current.content, Modifier.weight(1f), size = 14.sp, color = c.textDim, maxLines = 1, raw = true)
-                } else Spacer(Modifier.weight(1f))
+                if (current != null && !open) Txt(current.content, Modifier.weight(1f), size = 14.sp, maxLines = 1, raw = true)
+                else Txt("Progress", Modifier.weight(1f), size = 14.sp, weight = FontWeight.Medium)
+                Txt("$done/${steps.size}", Modifier.padding(start = 10.dp, end = 8.dp), size = 14.sp, color = c.textDim, raw = true)
                 Icon(Ic.Chevron, 16.dp, c.textDim, Modifier.rotate(turn))
-                Box(Modifier.size(32.dp).hoverTap(Oc.round(16.dp)) { Dismissed.add(key) }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 14.dp, c.textDim) }
+                if (open) Box(Modifier.size(32.dp).hoverTap(Oc.round(16.dp)) { Dismissed.add(key) }, contentAlignment = Alignment.Center) { Icon(Ic.Close, 14.dp, c.textDim) }
+                else Spacer(Modifier.size(10.dp, 32.dp))
             }
             if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp, top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 steps.forEach { t ->
@@ -121,7 +119,7 @@ private fun ProgressRing(done: Int, total: Int) {
 }
 
 @Composable
-private fun StepMark(status: String) {
+internal fun StepMark(status: String) {
     val c = Oc.c
     when (status) {
         // ink only: a done step is a filled dot with a check cut out of it

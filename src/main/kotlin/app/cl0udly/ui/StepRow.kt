@@ -101,6 +101,16 @@ internal fun StepRow(p: Part, first: Boolean, last: Boolean, running: Boolean) {
                 val out = st?.str("output") ?: st?.str("error") ?: ""
                 when {
                     thought -> Thoughts(p.text.trim(), live)
+                    tool == "todowrite" -> Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                        (st?.obj("input")?.get("todos") as? kotlinx.serialization.json.JsonArray).orEmpty().forEach { t ->
+                            val o = t as? kotlinx.serialization.json.JsonObject ?: return@forEach
+                            val how = o.str("status") ?: "pending"
+                            if (how != "cancelled") Row {
+                                Box(Modifier.padding(top = 2.dp)) { StepMark(how) }; Spacer(Modifier.width(10.dp))
+                                Txt(o.str("content").orEmpty(), size = 14.sp, lineHeight = 20.sp, color = if (how == "completed") c.textDim else c.text, raw = true)
+                            }
+                        }
+                    }
                     tool == "bash" -> CommandView(p, live)
                     status == "error" -> OutputBox(out, bad = true)
                     !diff.isNullOrBlank() && tool != "write" -> DiffView(diff, path)
