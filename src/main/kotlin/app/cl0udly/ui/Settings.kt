@@ -74,10 +74,10 @@ import app.cl0udly.ui.theme.Oc
 import kotlinx.coroutines.launch
 
 /** A section of the settings window; [group] null keeps it off the list, found by search or opened from another page. */
-private class Sec(val id: String, val ic: Ic, val title: String, val words: String, val group: String? = null)
+internal class Sec(val id: String, val ic: Ic, val title: String, val words: String, val group: String? = null)
 
 // Like Claude: three groups and 14 rows; the rest opens from inside a page, or from search
-private val SECTIONS = listOf(
+internal val SECTIONS = listOf(
     Sec("account", Ic.User, "Account", "sign in login photo avatar picture opencode key", "Account"), // i18n-ignore
     Sec("usage", Ic.Gauge, "Usage", "limits spending cost tokens 5 hours week month go", "Account"), // i18n-ignore
     Sec("general", Ic.Settings, "General", "name profile about you language", "App"), // i18n-ignore

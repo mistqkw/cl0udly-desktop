@@ -96,6 +96,8 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var seenVersion by str("")
     /** The chess game in progress with its settings, as JSON. */
     var chessGame by str("")
+    /** What the server on this computer shows to use the app's own tools (AppBridge). */
+    var appToken by str("")
     var remoteUrl by str("")
     var remotePassword by str("")
 

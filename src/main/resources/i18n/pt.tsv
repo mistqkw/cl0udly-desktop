@@ -2462,3 +2462,19 @@ Nothing	Nada
 Couldn't save the chat	Não foi possível salvar o chat
 Chats, files and keys are kept on this computer. A message goes straight to the provider of the model you picked. We see none of it.	Chats, arquivos e chaves ficam neste computador. A mensagem vai direto ao provedor do modelo que você escolheu. Não vemos nada disso.
 An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.	Cliente não oficial do OpenCode (MIT). As fontes Inter, Source Serif 4, Red Hat Display e JetBrains Mono estão sob a SIL Open Font License.
+cl0udly will open by itself each time you log in.	O cl0udly vai abrir sozinho sempre que você entrar no sistema.
+On the phone	No celular
+created a file	criou um arquivo
+created %d files	criou %d arquivos
+Writing a file	Escrevendo um arquivo
+Editing a file	Editando um arquivo
+%d s	%d s
+The agent will do more on its own, without asking you first.	O agente fará mais coisas sozinho, sem perguntar antes.
+Edits the agent makes after this can't be undone.	As alterações que o agente fizer depois disso não poderão ser desfeitas.
+Change this setting?	Mudar esta configuração?
+A question you don't answer for 10 minutes, the agent decides itself.	Se você não responder em 10 minutos, o agente decide sozinho.
+The agent will save facts about you without asking each time.	O agente vai guardar fatos sobre você sem perguntar a cada vez.
+Waiting for your OK	Aguardando seu OK
+Left as it was	Ficou como estava
+Looked at the app's settings	Viu as configurações do app
+looked at the settings	viu as configurações

@@ -433,10 +433,11 @@ internal fun AssistantMessage(m: ChatMessage) {
         groups.forEach { g ->
             when (g) {
                 // a live reply is typed out word by word and the block grows smoothly, like Claude's
-                is Group.Text -> if (typed) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 600f))) { Markdown(smoothText(g.text, true), cards = Graph.prefs.replyCards) }
+                is Group.Text -> if (typed) Box(Modifier.animateContentSize(androidx.compose.animation.core.spring(stiffness = 600f))) { Typed(g.text, live) { Markdown(it, cards = Graph.prefs.replyCards) } }
                     else Markdown(g.text, cards = Graph.prefs.replyCards)
                 is Group.Steps -> Steps(g.parts)
                 is Group.Remember -> RememberCard(g.part)
+                is Group.App -> AppSettingsCard(g.parts)
             }
         }
         m.info.errorMessage?.takeIf { m.info.errorName != "MessageAbortedError" }?.let {
@@ -552,6 +553,8 @@ private sealed interface Group {
     data class Text(val text: String) : Group
     data class Steps(val parts: List<Part>) : Group
     data class Remember(val part: Part) : Group
+    /** Settings the agent changed or showed, one after another: one card. */
+    data class App(val parts: List<Part>) : Group
 }
 
 private fun group(parts: List<Part>): List<Group> {
@@ -562,7 +565,9 @@ private fun group(parts: List<Part>): List<Group> {
         when (p.type) {
             "text" -> if (p.text.isNotBlank()) { flush(); out.add(Group.Text(p.text)) }
             "reasoning" -> if (p.text.isNotBlank()) steps.add(p)
-            "tool" -> if (p.raw.str("tool") == "remember") { flush(); out.add(Group.Remember(p)) } else steps.add(p)
+            "tool" -> if (p.raw.str("tool") == "remember") { flush(); out.add(Group.Remember(p)) }
+                else if (isAppRow(p)) { flush(); (out.lastOrNull() as? Group.App)?.let { g -> out[out.lastIndex] = Group.App(g.parts + p) } ?: out.add(Group.App(listOf(p))) }
+                else steps.add(p)
         }
     }
     flush()
@@ -580,14 +585,13 @@ private fun Part.title(): String {
     val t = state?.str("title")
     return when (tool) {
         "bash" -> inp?.str("description") ?: inp?.str("command") ?: "Ran a command"
+        "write", "edit" -> if (status == "running" || status == "pending") app.cl0udly.data.I18n.t(if (tool == "write") "Writing a file" else "Editing a file") else (if (tool == "write") "Wrote " else "Edited ") + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
         "read" -> "Read " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
-        "edit" -> "Edited " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
-        "write" -> "Wrote " + (inp?.str("filePath")?.substringAfterLast('/') ?: "a file") // i18n-ignore
         "grep", "glob" -> "Searched for " + (inp?.str("pattern") ?: "files") // i18n-ignore
         "webfetch" -> "Opened " + (inp?.str("url") ?: "a page") // i18n-ignore
         "todowrite" -> "Updated the plan"
         "task" -> inp?.str("description") ?: "Ran a helper"
-        else -> t ?: tool
+        else -> if (appTool(tool) != null) app.cl0udly.data.I18n.t("Looked at the app's settings") else t ?: tool
     }
 }
 
@@ -598,9 +602,11 @@ private fun summary(parts: List<Part>): String {
     fun count(n: Int, one: String, many: String) { if (n > 0) bits.add(if (n == 1) app.cl0udly.data.I18n.t(one) else app.cl0udly.data.I18n.t(many).format(n)) }
     count(tools.count { it.tool == "bash" }, "ran a command", "ran %d commands")
     count(tools.count { it.tool == "read" }, "read a file", "read %d files")
-    count(tools.count { it.tool in setOf("edit", "write", "patch") }, "edited a file", "edited %d files")
+    count(tools.count { it.tool == "write" && it.state?.obj("metadata")?.str("exists") != "true" }, "created a file", "created %d files")
+    count(tools.count { it.tool in setOf("edit", "patch") || it.tool == "write" && it.state?.obj("metadata")?.str("exists") == "true" }, "edited a file", "edited %d files")
+    if (tools.any { appTool(it.tool) != null }) bits.add(app.cl0udly.data.I18n.t("looked at the settings"))
     count(tools.count { it.tool in setOf("grep", "glob", "list") }, "searched", "searched %d times")
-    count(tools.count { it.tool !in setOf("bash", "read", "edit", "write", "patch", "grep", "glob", "list") }, "used a tool", "used %d tools")
+    count(tools.count { it.tool !in setOf("bash", "read", "edit", "write", "patch", "grep", "glob", "list") && appTool(it.tool) == null }, "used a tool", "used %d tools")
     return bits.joinToString(", ").replaceFirstChar { it.uppercase() }.ifBlank { "Worked" }
 }
 
@@ -610,17 +616,28 @@ private fun Steps(parts: List<Part>) {
     val view = Graph.prefs.transcriptView
     var open by remember(view) { mutableStateOf(view == "verbose" || view == "thinking" && parts.any { it.type == "reasoning" }) }
     val failed = parts.any { it.status == "error" }
+    val now = parts.lastOrNull { it.status == "running" || it.status == "pending" }
+    // a file being written is shown as it goes (WritingCard); one that was finished before the chat was opened isn't replayed
+    val folded = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    val seen = remember { HashSet<String>().apply { parts.forEach { p -> if (p.status == "completed" || p.status == "error") add(p.id) } } }
+    val writing = parts.lastOrNull { it.tool in setOf("write", "edit", "multiedit", "patch", "apply_patch") && it.id !in seen && folded[it.id] != true }
+    val done = parts.filter { it !== now && (it !== writing || it.status == "completed") }
     Column(Modifier.fillMaxWidth().animateContentSize(tween(Mo.SMALL, easing = Mo.Out))) {
-        Row(Modifier.hoverTap(Oc.round(8.dp)) { open = !open }.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(summary(parts), size = 15.sp, color = if (failed) c.danger else c.textDim)
+        if (open || writing == null || done.any { it !== writing }) Row(Modifier.hoverTap(Oc.round(8.dp)) { open = !open }.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Txt(summary(done.ifEmpty { parts }), size = 15.sp, color = if (failed) c.danger else c.textDim)
             Spacer(Modifier.width(4.dp))
             Icon(if (open) Ic.Chevron else Ic.ChevronRight, 14.dp, c.textDim)
         }
         // folded while it works: one quiet line says what runs right now, as on the phone
-        val now = parts.lastOrNull { it.status == "running" || it.status == "pending" }
-        if (!open && now != null) Row(Modifier.padding(start = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!open && now != null && now !== writing) Row(Modifier.padding(start = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(if (now.type == "reasoning") "Thinking" else now.title(), size = 13.sp, color = c.textDim, maxLines = 1, raw = now.type != "reasoning", family = if (now.tool == "bash") Oc.mono else null, modifier = Modifier.widthIn(max = 760.dp))
             Spacer(Modifier.width(8.dp)); Dots()
+        }
+        AnimatedVisibility(writing != null && !open, enter = expandVertically(tween(Mo.SMALL, easing = Mo.Out)) + fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = shrinkVertically(tween(Mo.MEDIUM, easing = Mo.Out)) + fadeOut(tween(Mo.SMALL, easing = Mo.Out))) {
+            // the last one stays drawn while the card folds
+            var last by remember { mutableStateOf(writing) }
+            if (writing != null) last = writing
+            last?.let { w -> androidx.compose.runtime.key(w.id) { WritingCard(w, w.input?.str("filePath")?.substringAfterLast('/')) { folded[w.id] = true } } }
         }
         AnimatedVisibility(open, enter = expandVertically(tween(Mo.SMALL, easing = Mo.Out)) + fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = shrinkVertically(tween(Mo.TAP, easing = Mo.Out)) + fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
             Column(Modifier.padding(start = 10.dp, top = 6.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -652,7 +669,12 @@ private fun Step(p: Part) {
             Txt(p.title(), size = 14.sp, color = c.text.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.widthIn(max = 760.dp))
             if (p.status == "running" || p.status == "pending") { Spacer(Modifier.width(8.dp)); Dots() }
         }
-        if (open) {
+        // a file it wrote or changed opens as code, not as the call's JSON
+        val body = p.input?.str("content"); val change = p.state?.obj("metadata")?.str("diff")
+        if (open && p.status != "error" && (p.tool == "write" && body != null || !change.isNullOrBlank())) Box(Modifier.padding(start = 32.dp, top = 4.dp, bottom = 6.dp)) {
+            val path = p.input?.str("filePath")
+            if (!change.isNullOrBlank()) DiffView(change, path) else CodeBlock(path?.substringAfterLast('.', "").orEmpty(), body.orEmpty().take(40_000), file = path)
+        } else if (open) {
             val cmd = p.input?.str("command")
             Column(Modifier.padding(start = 32.dp, top = 4.dp, bottom = 6.dp).fillMaxWidth().clip(Oc.round(10.dp)).background(c.codeBg).border(1.dp, c.border, Oc.round(10.dp)).padding(12.dp)) {
                 if (cmd != null) Txt("$ $cmd", size = 13.sp, family = Oc.mono, color = c.text)
@@ -857,18 +879,22 @@ private fun QuestionPanel(q: QuestionReq) {
  * so a half-typed word never jumps to the next line. The phone's copy works the same way.
  */
 @Composable
-private fun smoothText(target: String, live: Boolean): String {
+private fun Typed(target: String, live: Boolean, content: @Composable (String) -> Unit) {
     val latest = rememberUpdatedState(target)
-    var shown by remember { mutableIntStateOf(if (live) 0 else target.length) }
+    var shown by remember { mutableIntStateOf(0) }
+    var flowing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         var acc = 0f
         var lastT = 0L
         while (true) {
             if (shown >= latest.value.length) {
                 if (shown > latest.value.length) shown = latest.value.length
-                snapshotFlow { latest.value.length }.first { it > shown }
+                val more = snapshotFlow { latest.value.length }
+                // a short wait for the next words: with none the last ones get their full colour
+                if (kotlinx.coroutines.withTimeoutOrNull(220) { more.first { it > shown } } == null) { flowing = false; more.first { it > shown } }
                 lastT = 0L; acc = 0f
             }
+            flowing = true
             val t = withFrameNanos { it }
             val dt = if (lastT == 0L) 1f / 60 else ((t - lastT) / 1e9f).coerceAtMost(0.05f)
             lastT = t
@@ -887,7 +913,10 @@ private fun smoothText(target: String, live: Boolean): String {
             }
         }
     }
-    return words
+    val fresh = androidx.compose.animation.core.animateFloatAsState(if (flowing && Mo.enabled) 1f else 0f, tween(Mo.SCREEN, easing = Mo.Out), label = "fresh")
+    val going = live || words.length < target.length
+    val typing = remember(going, fresh) { Typing(going, fresh) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalTyping provides typing) { content(words) }
 }
 
 /**

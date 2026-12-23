@@ -209,6 +209,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     private var loadedFrom: String? = null
 
     private var thinkingMarked = false
+    private var toolsGiven = false
 
     suspend fun reload() {
         runCatching {
@@ -249,6 +250,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             chats.values.forEach { it.load() }
         }.onFailure { toasts.tryEmit(it.message ?: "Could not load sessions") }
         if (!routed) routed = runCatching { FreeModels.routeThroughFix(); FreeModels.retire() }.isSuccess
+        if (!toolsGiven) toolsGiven = kotlinx.coroutines.withTimeoutOrNull(10_000) { runCatching { AppBridge.register(); AppBridge.on() }.getOrDefault(false) } == true
         if (!thinkingMarked) thinkingMarked = runCatching { CustomProviders.markThinking() }.isSuccess
         // the agent learns the integration format before anyone asks it for a bot
         Integrations.installSkill()
@@ -319,8 +321,9 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             "permission.asked" -> parsePermission(p).let { r ->
                 // Auto mode: the agent goes on by itself, like Claude's Auto
                 // a helper model is the user's call even in Auto (always-allowed ones never ask)
-                // the plan (the Progress card) changes nothing on the computer: never worth a question
-                if ((prefs.permMode == "auto" && r.permission != "task") || r.permission == "todowrite" || r.permission == "todoread" || r.permission == "question") { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
+                // the plan (the Progress card) changes nothing on the computer: never worth a question; the app's own
+                // settings ask by themselves where it matters (AppControl.careful)
+                if ((prefs.permMode == "auto" && r.permission != "task") || r.permission == "todowrite" || r.permission == "todoread" || r.permission == "question" || r.permission in AppBridge.TOOLS) { scope.launch { runCatching { api.replyPermission(r.id, e.directory ?: all[r.sessionID]?.directory, "once") }.onFailure { permissions.add(r) } }; return }
                 permissions.removeAll { it.id == r.id }; permissions.add(r)
                 if (prefs.notifyPermission) Desktop.notify(app.cl0udly.data.I18n.t("cl0udly needs your OK"), "${all[rootOf(r.sessionID)]?.displayTitle ?: app.cl0udly.data.I18n.t("A session")} " +
                     app.cl0udly.data.I18n.t(if (r.permission == "task") "wants help from ${Helpers.label(r.patterns.firstOrNull())}" else "wants to use ${r.permission}"))
@@ -473,6 +476,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     Instructions.block(),
                     prefs.userAbout.takeIf { it.isNotBlank() }?.let { "About the user (from their settings):\n$it" }, // i18n-ignore
                     Memory.systemBlock(id),
+                    AppControl.INSTRUCTION.takeIf { AppBridge.on() },
                     workspace(id)?.let(::workspaceInstruction),
                     mega?.system,
                     PLAN_INSTRUCTION,

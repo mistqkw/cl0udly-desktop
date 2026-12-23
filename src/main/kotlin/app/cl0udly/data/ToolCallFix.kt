@@ -28,7 +28,8 @@ import java.util.concurrent.TimeUnit
 object ToolCallFix {
     val upstream = mapOf(FreeModels.POLLINATIONS_ID to "https://text.pollinations.ai/openai")
 
-    private var server: HttpServer? = null
+    @Volatile private var server: HttpServer? = null
+    val running get() = server != null
 
     fun port() = (Graph.prefs.serverPort.toIntOrNull() ?: 4196) + 2
     fun baseUrl(provider: String) = "http://127.0.0.1:${port()}/llm/$provider"
@@ -39,6 +40,8 @@ object ToolCallFix {
             HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), port()), 8).apply {
                 executor = Executors.newCachedThreadPool()
                 createContext("/llm/") { ex -> runCatching { forward(ex) }.onFailure { runCatching { ex.sendResponseHeaders(502, -1) } }; ex.close() }
+                // the app's own tools for the agent (AppBridge)
+                createContext("/mcp") { ex -> runCatching { AppBridge.serve(ex) }.onFailure { runCatching { ex.sendResponseHeaders(500, -1) } }; ex.close() }
                 start()
             }
         }.getOrNull()
