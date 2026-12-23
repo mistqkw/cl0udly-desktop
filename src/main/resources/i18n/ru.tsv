@@ -1596,7 +1596,7 @@ or edit a text	или отредактируй текст
 or not to deploy?	или не деплоить?
 or paste the key here	или вставь ключ сюда
 push to main.	запушь в main.
-read a file	прочитай файл
+read a file	прочитал файл
 read only	только чтение
 reading files	читает файлы
 ready for your next idea.	готов к твоей следующей идее.
@@ -2478,3 +2478,8 @@ Waiting for your OK	Ждёт твоего согласия
 Left as it was	Осталось как было
 Looked at the app's settings	Посмотрел настройки приложения
 looked at the settings	посмотрел настройки
+Loaded the skill	Взял скилл
+loaded a skill	взял скилл
+loaded %d skills	взял скиллов: %d
+Nothing printed	Ничего не вывел
+Show all	Показать всё

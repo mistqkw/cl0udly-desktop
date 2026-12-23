@@ -71,8 +71,14 @@ private val STYLES = setOf("css", "scss", "less", "sass")
 private val TERMINAL = setOf("sh", "bash", "shell", "zsh", "fish", "console", "terminal", "powershell", "ps1", "bat")
 private val KEYED = setOf("yaml", "yml", "toml", "ini", "conf", "env", "properties", "dockerfile", "makefile", "desktop")
 
-/** [code] with its colours; a language it doesn't know gets the common words, plain text and logs stay plain. */
-fun highlight(code: String, lang: String, c: OcColors): AnnotatedString {
+/**
+ * [code] with its colours; a language it doesn't know gets the common words, plain text and logs stay plain.
+ * Colours are never worth a crash: whatever goes wrong with them, the code itself is shown.
+ */
+fun highlight(code: String, lang: String, c: OcColors): AnnotatedString =
+    runCatching { colored(code, lang, c) }.getOrElse { AnnotatedString(code) }
+
+private fun colored(code: String, lang: String, c: OcColors): AnnotatedString {
     val l = lang.lowercase()
     if (l in PLAIN) return AnnotatedString(code)
     val p = CodePalette(c)
@@ -90,14 +96,14 @@ fun highlight(code: String, lang: String, c: OcColors): AnnotatedString {
     return out.toAnnotatedString()
 }
 
-private const val STR = """"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?"""
+private const val STR = """"(?:\\.|[^"\\\n])*+"?|'(?:\\.|[^'\\\n])*+'?"""
 private const val NUM = """\b0x[0-9a-fA-F]+\b|\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?[a-zA-Z%]{0,3}\b"""
 
-private val CODE_TOKENS = Regex(
+private val CODE_TOKENS by lazy { Regex(
     "(//[^\\n]*|/\\*[\\s\\S]*?(?:\\*/|$))|(#[^\\n]*)|(--[^\\n]*)" +
         "|(\"\"\"[\\s\\S]*?(?:\"\"\"|$)|'''[\\s\\S]*?(?:'''|$)|$STR|`(?:\\\\.|[^`\\\\])*`?)" +
         "|($NUM)|(@[A-Za-z_][\\w.]*)|([\\p{L}_$][\\p{L}\\p{N}_$]*)",
-)
+) }
 
 private fun code(s: String, from: Int, to: Int, lang: Lang, p: CodePalette, paint: (Int, Int, Color) -> Unit) {
     var at = from
@@ -131,8 +137,8 @@ private fun code(s: String, from: Int, to: Int, lang: Lang, p: CodePalette, pain
     }
 }
 
-private val TAG = Regex("<!--[\\s\\S]*?(?:-->|$)|<[!?][^>]*>?|</?([A-Za-z][\\w:.-]*)")
-private val ATTR = Regex("($STR)|([@:#\\w][\\w:@.-]*)(?=\\s*=)|(/?>)")
+private val TAG by lazy { Regex("<!--[\\s\\S]*?(?:-->|$)|<[!?][^>]*>?|</?([A-Za-z][\\w:.-]*)") }
+private val ATTR by lazy { Regex("($STR)|([@:#\\w][\\w:@.-]*)(?=\\s*=)|(/?>)") }
 
 private fun markup(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit) {
     var at = 0
@@ -158,10 +164,10 @@ private fun markup(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit) 
     }
 }
 
-private val STYLE_TOKENS = Regex(
+private val STYLE_TOKENS by lazy { Regex(
     "(/\\*[\\s\\S]*?(?:\\*/|$)|//[^\\n]*)|($STR)|(@[\\w-]+)|(#[0-9a-fA-F]{3,8}\\b(?!\\s*[{,.:])|-?\\b\\d*\\.?\\d+(?:[a-z]+|%)?)|(--[\\w-]+|\\$[\\w-]+)" +
         "|([\\w-]+)(?=\\s*:[^{};]*(?:[;}]|$))|([\\w-]+)(?=\\()|([.#][A-Za-z_][\\w-]*)|[\\w-]+",
-)
+) }
 
 private fun styles(s: String, from: Int, to: Int, p: CodePalette, paint: (Int, Int, Color) -> Unit) {
     var at = from
@@ -178,7 +184,7 @@ private fun styles(s: String, from: Int, to: Int, p: CodePalette, paint: (Int, I
     }
 }
 
-private val JSON_TOKENS = Regex("(//[^\\n]*|/\\*[\\s\\S]*?\\*/)|(\"(?:\\\\.|[^\"\\\\\\n])*\"?)(\\s*:)?|($NUM)|\\b(true|false|null)\\b")
+private val JSON_TOKENS by lazy { Regex("(//[^\\n]*|/\\*[\\s\\S]*?\\*/)|(\"(?:\\\\.|[^\"\\\\\\n])*\"?)(\\s*:)?|($NUM)|\\b(true|false|null)\\b") }
 
 private fun json(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit) = JSON_TOKENS.findAll(s).forEach { m ->
     val g = m.groups
@@ -190,7 +196,7 @@ private fun json(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit) = 
     }
 }
 
-private val SHELL_TOKENS = Regex("($STR)|((?<=^|\\s)#[^\\n]*)|(\\$\\{[^}\\n]*}?|\\$[\\w@#?*!-]+)|((?<=\\s)--?[A-Za-z][\\w-]*)|([^\\s|&;<>()\"'$`=]+)(=)?|([|&;(]+|\\n|\\\\\\n)", RegexOption.MULTILINE)
+private val SHELL_TOKENS by lazy { Regex("($STR)|((?<=^|\\s)#[^\\n]*)|(\\$\\{[^}\\n]*\\}?|\\$[\\w@#?*!-]+)|((?<=\\s)--?[A-Za-z][\\w-]*)|([^\\s|&;<>()\"'$`=]+)(=)?|([|&;(]+|\\n|\\\\\\n)", RegexOption.MULTILINE) }
 
 /** The command of each line and pipe stands out, then its flags, variables and texts. */
 private fun terminal(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit) {
@@ -217,7 +223,7 @@ private fun terminal(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit
     }
 }
 
-private val KEYED_TOKENS = Regex("((?:^|(?<=\\s))[#;][^\\n]*)|(^\\s*\\[[^]\\n]*])|(^\\s*(?:- )?[\\w./\"'-]+)(?=\\s*[:=])|($STR)|($NUM)|\\b(true|false|null|yes|no)\\b|(^[A-Z]{2,}(?= ))", RegexOption.MULTILINE)
+private val KEYED_TOKENS by lazy { Regex("((?:^|(?<=\\s))[#;][^\\n]*)|(^\\s*\\[[^\\]\\n]*\\])|(^\\s*(?:- )?[\\w./\"'-]+)(?=\\s*[:=])|($STR)|($NUM)|\\b(true|false|null|yes|no)\\b|(^[A-Z]{2,}(?= ))", RegexOption.MULTILINE) }
 
 private fun keyed(s: String, p: CodePalette, paint: (Int, Int, Color) -> Unit) = KEYED_TOKENS.findAll(s).forEach { m ->
     val g = m.groups

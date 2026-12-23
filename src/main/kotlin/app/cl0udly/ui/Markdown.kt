@@ -427,7 +427,7 @@ private const val FOLD_KEEP = 36
 private const val LIVE_LINES = 18
 
 @Composable
-fun CodeBlock(lang: String, code: String, live: Boolean = false, file: String? = null) {
+fun CodeBlock(lang: String, code: String, live: Boolean = false, file: String? = null, start: Int = 1) {
     val c = Oc.c
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1400); copied = false } }
@@ -472,7 +472,7 @@ fun CodeBlock(lang: String, code: String, live: Boolean = false, file: String? =
         else Row(Modifier.padding(top = 2.dp, bottom = if (all || live) 16.dp else 4.dp).then(if (window) Modifier.fadeTop(c.codeBg) else Modifier)) {
             // numbers stay put while the code scrolls sideways
             if (numbers) Text(
-                (from + 1..from + shown.count { it == '\n' } + 1).joinToString("\n"), modifier = Modifier.padding(start = 14.dp, end = 14.dp),
+                (from + start..from + start + shown.count { it == '\n' }).joinToString("\n"), modifier = Modifier.padding(start = 14.dp, end = 14.dp),
                 style = TextStyle(color = c.textDim.copy(alpha = 0.45f), fontFamily = Oc.mono, fontSize = codeSp(13f), lineHeight = codeLh() * 1.1f, textAlign = androidx.compose.ui.text.style.TextAlign.End), softWrap = false,
             )
             // Settings → Layout → Code: wrap long lines instead of scrolling sideways, and the text size

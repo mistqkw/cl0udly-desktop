@@ -223,3 +223,8 @@ Limits from (\S+), the same as on the site, updated (\d+) min ago\. Costs by day
 (.+) tells no limits, so cl0udly shows what replies cost at list prices\.	$1 не сообщает лимиты, поэтому cl0udly показывает стоимость ответов по прайсу.
 (.+) tells no limits	$1 не сообщает лимиты
 (.+), from (\S+)	$1, данные $2
+Loaded the skill (.+)	Взял скилл $1
+Loading the skill (.*)	Берёт скилл $1
+Thought for (\d+) s	Думал $1 с
+Exit code (-?\d+)	Код выхода $1
+(\d+) s	$1 с

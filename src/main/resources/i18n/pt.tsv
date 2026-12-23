@@ -1596,7 +1596,7 @@ or edit a text	ou edite um texto
 or not to deploy?	eis a questão.
 or paste the key here	ou cole a chave aqui
 push to main.	dá push na main.
-read a file	ler um arquivo
+read a file	leu um arquivo
 read only	somente leitura
 reading files	lendo arquivos
 ready for your next idea.	pronto pra sua próxima ideia.
@@ -2478,3 +2478,8 @@ Waiting for your OK	Aguardando seu OK
 Left as it was	Ficou como estava
 Looked at the app's settings	Viu as configurações do app
 looked at the settings	viu as configurações
+Loaded the skill	Carregou a skill
+loaded a skill	carregou uma skill
+loaded %d skills	carregou %d skills
+Nothing printed	Nada foi exibido
+Show all	Mostrar tudo

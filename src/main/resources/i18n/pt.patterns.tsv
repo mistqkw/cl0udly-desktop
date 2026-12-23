@@ -223,3 +223,8 @@ Limits from (\S+), the same as on the site, updated (\d+) min ago\. Costs by day
 (.+) tells no limits, so cl0udly shows what replies cost at list prices\.	$1 não informa limites, então o cl0udly mostra o custo das respostas pelo preço de tabela.
 (.+) tells no limits	$1 não informa limites
 (.+), from (\S+)	$1, dados de $2
+Loaded the skill (.+)	Carregou a skill $1
+Loading the skill (.*)	Carregando a skill $1
+Thought for (\d+) s	Pensou por $1 s
+Exit code (-?\d+)	Código de saída $1
+(\d+) s	$1 s

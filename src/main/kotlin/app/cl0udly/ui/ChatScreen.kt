@@ -581,7 +581,7 @@ private val Part.status get() = state?.str("status") ?: ""
 private val Part.input get() = state?.obj("input")
 
 /** What a tool did, in a few words (the phone's StepsGroup wording). */
-private fun Part.title(): String {
+internal fun Part.title(): String {
     val inp = input
     val t = state?.str("title")
     return when (tool) {
@@ -591,8 +591,9 @@ private fun Part.title(): String {
         "grep", "glob" -> "Searched for " + (inp?.str("pattern") ?: "files") // i18n-ignore
         "webfetch" -> "Opened " + (inp?.str("url") ?: "a page") // i18n-ignore
         "todowrite" -> "Updated the plan"
+        "skill" -> (if (status == "running" || status == "pending") "Loading the skill " else "Loaded the skill ") + inp?.str("name").orEmpty() // i18n-ignore
         "task" -> inp?.str("description") ?: "Ran a helper"
-        else -> if (appTool(tool) != null) app.cl0udly.data.I18n.t("Looked at the app's settings") else t ?: tool
+        else -> if (appTool(tool) != null) app.cl0udly.data.I18n.t("Looked at the app's settings") else t?.takeIf { it.isNotBlank() } ?: tool.orEmpty().replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
 }
 
@@ -607,7 +608,8 @@ private fun summary(parts: List<Part>): String {
     count(tools.count { it.tool in setOf("edit", "patch") || it.tool == "write" && it.state?.obj("metadata")?.str("exists") == "true" }, "edited a file", "edited %d files")
     if (tools.any { appTool(it.tool) != null }) bits.add(app.cl0udly.data.I18n.t("looked at the settings"))
     count(tools.count { it.tool in setOf("grep", "glob", "list") }, "searched", "searched %d times")
-    count(tools.count { it.tool !in setOf("bash", "read", "edit", "write", "patch", "grep", "glob", "list") && appTool(it.tool) == null }, "used a tool", "used %d tools")
+    count(tools.count { it.tool == "skill" }, "loaded a skill", "loaded %d skills")
+    count(tools.count { it.tool !in setOf("skill", "bash", "read", "edit", "write", "patch", "grep", "glob", "list") && appTool(it.tool) == null }, "used a tool", "used %d tools")
     return bits.joinToString(", ").replaceFirstChar { it.uppercase() }.ifBlank { "Worked" }
 }
 
@@ -625,7 +627,7 @@ private fun Steps(parts: List<Part>, running: Boolean) {
     val done = parts.filter { it !== now && (it !== writing || it.status == "completed") }
     Column(Modifier.fillMaxWidth().animateContentSize(tween(Mo.SMALL, easing = Mo.Out))) {
         if (open || writing == null || done.any { it !== writing }) Row(Modifier.hoverTap(Oc.round(8.dp)) { open = !open }.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(summary(done.ifEmpty { parts }), size = 15.sp, color = if (failed) c.danger else c.textDim)
+            Txt(summary(done.ifEmpty { parts }), size = 15.sp, color = if (failed) c.danger else c.textDim, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(4.dp))
             Icon(if (open) Ic.Chevron else Ic.ChevronRight, 14.dp, c.textDim)
         }
@@ -641,56 +643,15 @@ private fun Steps(parts: List<Part>, running: Boolean) {
             last?.let { w -> androidx.compose.runtime.key(w.id) { WritingCard(w, w.input?.str("filePath")?.substringAfterLast('/')) { folded[w.id] = true } } }
         }
         AnimatedVisibility(open, enter = expandVertically(tween(Mo.SMALL, easing = Mo.Out)) + fadeIn(tween(Mo.SMALL, easing = Mo.Out)), exit = shrinkVertically(tween(Mo.TAP, easing = Mo.Out)) + fadeOut(tween(Mo.TAP, easing = Mo.Out))) {
-            Column(Modifier.padding(start = 10.dp, top = 6.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                parts.forEach { p -> Step(p) }
+            Column(Modifier.padding(start = 6.dp, top = 2.dp, bottom = 4.dp).fillMaxWidth()) {
+                parts.forEachIndexed { i, p -> androidx.compose.runtime.key(p.id.ifEmpty { "i$i" }) { StepRow(p, i == 0, i == parts.lastIndex, running) } }
             }
         }
     }
 }
 
 @Composable
-private fun Step(p: Part) {
-    val c = Oc.c
-    val view = Graph.prefs.transcriptView
-    var open by remember(view) { mutableStateOf(view == "verbose" || view == "thinking" && p.type == "reasoning") }
-    if (p.type == "reasoning") {
-        Row(Modifier.fillMaxWidth()) {
-            Box(Modifier.width(2.dp).heightIn(min = 20.dp).background(c.border))
-            Spacer(Modifier.width(12.dp))
-            Txt(p.text.trim(), size = 14.sp, color = c.textDim, lineHeight = 22.sp, maxLines = if (open) Int.MAX_VALUE else 4, modifier = Modifier.hoverTap(Oc.round(6.dp)) { open = !open })
-        }
-        return
-    }
-    val ic = when (p.tool) { "bash" -> Ic.Terminal; "read" -> Ic.File; "edit", "write", "patch" -> Ic.Edit; "grep", "glob", "list" -> Ic.Search; "webfetch" -> Ic.Globe; "todowrite" -> Ic.Check; else -> Ic.Box }
-    val out = p.state?.str("output") ?: p.state?.str("error")
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.hoverTap(Oc.round(8.dp)) { open = !open }.padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(ic, 16.dp, if (p.status == "error") c.danger else c.textDim)
-            Spacer(Modifier.width(10.dp))
-            Txt(p.title(), size = 14.sp, color = c.text.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.widthIn(max = 760.dp))
-            if (p.status == "running" || p.status == "pending") { Spacer(Modifier.width(8.dp)); Dots() }
-        }
-        // a file it wrote or changed opens as code, not as the call's JSON
-        val body = p.input?.str("content"); val change = p.state?.obj("metadata")?.str("diff")
-        if (open && p.status != "error" && (p.tool == "write" && body != null || !change.isNullOrBlank())) Box(Modifier.padding(start = 32.dp, top = 4.dp, bottom = 6.dp)) {
-            val path = p.input?.str("filePath")
-            if (!change.isNullOrBlank()) DiffView(change, path) else CodeBlock(path?.substringAfterLast('.', "").orEmpty(), body.orEmpty().take(40_000), file = path)
-        } else if (open) {
-            val cmd = p.input?.str("command")
-            Column(Modifier.padding(start = 32.dp, top = 4.dp, bottom = 6.dp).fillMaxWidth().clip(Oc.round(10.dp)).background(c.codeBg).border(1.dp, c.border, Oc.round(10.dp)).padding(12.dp)) {
-                if (cmd != null) Txt("$ $cmd", size = 13.sp, family = Oc.mono, color = c.text)
-                if (!out.isNullOrBlank()) {
-                    if (cmd != null) Spacer(Modifier.height(8.dp))
-                    Txt(out.take(4000), size = 13.sp, family = Oc.mono, color = if (p.status == "error") c.danger else c.textDim, lineHeight = 19.sp)
-                }
-                if (cmd == null && out.isNullOrBlank()) Txt(p.input?.toString()?.take(600) ?: "", size = 12.sp, family = Oc.mono, color = c.textDim)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Dots() {
+internal fun Dots() {
     val c = Oc.c
     val t = rememberInfiniteTransition(label = "dots")
     val a by t.animateFloat(0.25f, 1f, infiniteRepeatable(tween(520), RepeatMode.Reverse), label = "a")
