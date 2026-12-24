@@ -69,7 +69,7 @@ internal fun AboutPage() {
     Spacer(Modifier.height(24.dp))
     Txt("Licences", size = 14.sp, color = c.textDim, weight = FontWeight.Medium)
     Spacer(Modifier.height(8.dp))
-    Txt("An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.", size = 14.sp, color = c.textDim, lineHeight = 21.sp)
+    Txt("cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.", size = 14.sp, color = c.textDim, lineHeight = 21.sp)
     Row(Modifier.fillMaxWidth().padding(top = 30.dp), horizontalArrangement = Arrangement.Center) { MadeByAlmost { Desktop.open("https://almost-apps.vercel.app/en") } }
 }
 
