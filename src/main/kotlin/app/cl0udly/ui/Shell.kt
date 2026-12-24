@@ -479,7 +479,7 @@ private fun SessionRow(s: Session, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(8.dp))
                 // breathing slowly while the agent works, bright blue and still once the task is done
                 WorkDot(working = busy && !done, size = 8.dp)
-            }
+            } else { Spacer(Modifier.width(8.dp)); Txt(whenShort(s.time.updated.takeIf { it > 0 } ?: s.time.created), size = 12.sp, color = c.textDim, maxLines = 1, raw = true) }
         }
     }
 }
@@ -713,9 +713,9 @@ private fun listGroups(list: List<Session>, mode: String): List<Pair<String, Lis
     return when (mode) {
         "day" -> {
             val cal = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }
-            val today = cal.timeInMillis; val yesterday = today - 86_400_000L
+            val today = cal.timeInMillis; val yesterday = today - 86_400_000L; val week = today - 6 * 86_400_000L
             fun at(s: Session) = s.time.updated.takeIf { it > 0 } ?: s.time.created
-            listOf("Today" to list.filter { at(it) >= today }, "Yesterday" to list.filter { at(it) in yesterday until today }, "Earlier" to list.filter { at(it) < yesterday })
+            listOf("Today" to list.filter { at(it) >= today }, "Yesterday" to list.filter { at(it) in yesterday until today }, "This week" to list.filter { at(it) in week until yesterday }, "Earlier" to list.filter { at(it) < week })
         }
         "status" -> {
             val needs = (hub.permissions.map { it.sessionID } + hub.questions.map { it.sessionID }).toSet()

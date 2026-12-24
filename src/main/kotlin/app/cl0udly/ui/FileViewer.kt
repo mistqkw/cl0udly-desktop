@@ -557,6 +557,11 @@ internal fun MediaTile(path: String) {
     }
 }
 
+/** A game rather than a page: it draws on a canvas or keeps a loop, and listens to keys or fingers. */
+internal fun isGame(html: String): Boolean =
+    ("requestAnimationFrame" in html || "setInterval" in html) && ("keydown" in html || "touchstart" in html || "pointerdown" in html) &&
+        ("<canvas" in html || Regex("(?i)\\b(game over|score|highscore|игра окончена|счёт)\\b").containsMatchIn(html)) // i18n-ignore
+
 /** What the page calls itself, else the file's name without the extension. */
 internal fun pageTitle(head: String, file: String): String =
     Regex("<title[^>]*>([\\s\\S]*?)</title>", RegexOption.IGNORE_CASE).find(head)?.groupValues?.get(1)?.replace(Regex("\\s+"), " ")?.trim()
@@ -582,7 +587,8 @@ internal fun FileCard(path: String) {
             Txt(title, size = 14.sp, weight = FontWeight.Medium, maxLines = 1, raw = true)
             Txt(if (page) f.name + ", " + human(f.length()) else if (f.isDirectory) app.cl0udly.data.I18n.t("Folder") else f.extension.uppercase().ifBlank { "FILE" } + ", " + human(f.length()), size = 12.sp, color = c.textDim, maxLines = 1, raw = true) // i18n-ignore
         }
-        if (page && f.isFile) { Spacer(Modifier.width(14.dp)); Button("Open", onClick = { Nav.openUrl(f.toURI().toString()) }) }
+        if (page && f.isFile) { Spacer(Modifier.width(14.dp)); val game = remember(path, f.lastModified()) { f.length() < 3_000_000 && runCatching { isGame(f.readText()) }.getOrDefault(false) }
+            Button(if (game) "Play" else "Open", onClick = { Nav.openUrl(f.toURI().toString()) }) }
         if (f.isFile) {
             Spacer(Modifier.width(if (page) 6.dp else 14.dp))
             // a copy in Downloads, where the browser's files go too

@@ -269,15 +269,11 @@ fun ChatScreen(id: String) {
                                     Txt("It reads this after the current step", Modifier.fillMaxWidth().padding(top = 4.dp, end = 6.dp), size = 12.sp, color = Oc.c.textDim, align = androidx.compose.ui.text.style.TextAlign.End)
                             }
                         }
-                        if (busy) item(key = "working") { Box(Modifier.width(col).padding(top = 6.dp, bottom = 10.dp)) { Working(chat.messages.lastOrNull(), id) } }
+                        // at work with a plan: the plan itself says what is going on, the cloud stands at the step in hand
+                        if (busy && planFresh(chat)) item(key = "plan") { Box(Modifier.width(col)) { PlanList(chat.todos, workOf(chat.messages.lastOrNull(), id), Modifier.padding(top = 8.dp, bottom = 12.dp)) } }
+                        else if (busy) item(key = "working") { Box(Modifier.width(col).padding(top = 6.dp, bottom = 10.dp)) { Working(chat.messages.lastOrNull(), id) } }
                         // right after a reply ends the mascot reacts for a moment, by its eyes (as on the phone)
                         item(key = "outcome") { Box(Modifier.width(col)) { OutcomeNote(id, busy) } }
-                        // the work is done: the cloud offers what could come next, one click sends it
-                        val lastReply = chat.messages.lastOrNull()?.takeIf { !it.info.isUser && it.info.time.completed != null && it.info.errorName == null }
-                        if (Graph.prefs.nextSteps && lastReply != null && !busy && perm == null && question == null && editing == null && Graph.hub.stalled[id] == null) {
-                            val steps = NextSteps.of(lastReply.parts.filter { it.type == "text" }.joinToString("\n\n") { it.text })
-                            if (steps.isNotEmpty()) item(key = "next") { Box(Modifier.width(col)) { NextStepsRow(steps) { t -> stick = true; Graph.scope.launch { Graph.hub.send(id, t, emptyList()) } } } }
-                        }
                         // like Claude: a message sent here goes to the top with room below for the reply (it shrinks as the reply fills it)
                         item(key = "end") { Spacer(Modifier.height(maxOf(24.dp + bottomPad, with(dens) { room.toDp() }))) }
                     }
@@ -332,8 +328,8 @@ fun ChatScreen(id: String) {
                 }, onHide = { Graph.hub.stalled.remove(id) }) }
                 // the agent's plan, right over the input while it works
                 // the plan was written after the last message of yours: it is this reply's, done or not
-                val fresh = chat.messages.takeLastWhile { !it.info.isUser }.any { m -> m.parts.any { it.type == "tool" && it.raw.str("tool") == "todowrite" } }
-                if (perm == null && question == null) ProgressCard(chat.todos, busy, id, fresh)
+                val fresh = planWritten(chat)
+                if (perm == null && question == null && !(busy && planFresh(chat))) ProgressCard(chat.todos, busy, id, fresh)
                 if (editing != null || app.cl0udly.data.Rewind.undone[id] == true) Row(
                     Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(Oc.round(12.dp)).background(c.surface).border(1.dp, c.border, Oc.round(12.dp)).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -351,7 +347,13 @@ fun ChatScreen(id: String) {
                         PermissionPanel(perm, agent?.let(Helpers::label) ?: if (perm.sessionID != id) Helpers.label(null) else null, agent.orEmpty())
                     }
                     question != null -> QuestionPanel(question)
-                    else -> Composer(big = false, busy = busy, onSend = { t, files -> val e = editing; editing = null; if (e != null) hub.edit(id, e, t) else Graph.scope.launchIt { hub.send(id, t, files) } }, onStop = { if (megaLive) app.cl0udly.data.MegaSearch.finish(id, "the user stopped it") else hub.stop(id) }, placeholder = if (megaLive) "Add a hint while it searches" else if (busy) "Change something on the way" else "Reply to cl0udly", draftKey = id, floating = true, directory = hub.session(id)?.directory)
+                    else -> Composer(big = false, busy = busy,
+                        // the work is done: the cloud offers what could come next, one click sends it
+                        offers = remember(chat.messages.lastOrNull()?.info, chat.messages.lastOrNull()?.parts?.size, editing) {
+                            chat.messages.lastOrNull()?.takeIf { Graph.prefs.nextSteps && editing == null && !it.info.isUser && it.info.time.completed != null && it.info.errorName == null }
+                                ?.let { r -> NextSteps.of(r.parts.filter { it.type == "text" }.joinToString("\n\n") { it.text }) }.orEmpty()
+                        },
+                        onSend = { t, files -> val e = editing; editing = null; if (e != null) hub.edit(id, e, t) else Graph.scope.launchIt { hub.send(id, t, files) } }, onStop = { if (megaLive) app.cl0udly.data.MegaSearch.finish(id, "the user stopped it") else hub.stop(id) }, placeholder = if (megaLive) "Add a hint while it searches" else if (busy) "Change something on the way" else "Reply to cl0udly", draftKey = id, floating = true, directory = hub.session(id)?.directory)
                 }
             }
         }
@@ -453,7 +455,14 @@ internal fun AssistantMessage(m: ChatMessage) {
         }
         val text = NextSteps.strip(groups.filterIsInstance<Group.Text>().joinToString("\n\n") { it.text })
         val pics = remember(text, m.parts.size) { picturesIn(m, text) }
-        val docs = remember(text, m.parts.size, m.info.time.completed) { if (m.info.time.completed == null) emptyList() else filesIn(m, text) }
+        val docs = remember(text, m.parts.size, m.info.time.completed) { if (m.info.time.completed == null) emptyList() else filesIn(m, text) }.let { l ->
+            // a page written in one step and named in a later one of the same reply gets one card, at the end
+            if (l.none { it.endsWith(".html", true) }) l else {
+                val all = Graph.hub.chat(m.info.sessionID).messages
+                val later = all.drop(all.indexOfFirst { it.key == m.key } + 1).takeWhile { !it.info.isUser }
+                l.filterNot { f -> f.endsWith(".html", true) && later.any { n -> n.info.time.completed != null && f in filesIn(n, n.parts.filter { it.type == "text" }.joinToString("\n\n") { it.text }) } }
+            }
+        }
         // pictures, videos and sounds as small square tiles in a row, other files as cards (as on the phone)
         val media = docs.filter { isMedia(it) }
         if (pics.isNotEmpty() || media.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,7 +473,8 @@ internal fun AssistantMessage(m: ChatMessage) {
         if (rest.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { rest.forEach { FileCard(it) } }
         if (Graph.prefs.replyFiles && m.info.time.completed != null) {
             val changed = remember(m.parts.size, m.info.time.completed) { changedFiles(m.parts) }
-            if (changed.isNotEmpty()) ReplyFilesButton(changed)
+            // one page made: its card says it all, a button with the same file under it repeats it
+            if (changed.isNotEmpty() && !(changed.size == 1 && changed[0].endsWith(".html", true))) ReplyFilesButton(changed)
         }
         if (text.isNotBlank() && m.info.time.completed != null) Row(
             Modifier.graphicsLayer { alpha = if (hovered) 1f else 0f }.height(30.dp),
@@ -688,11 +698,16 @@ private fun OutcomeNote(id: String, busy: Boolean) {
     }
 }
 
-@Composable
-private fun Working(last: ChatMessage?, id: String) {
-    val c = Oc.c
+/** The plan was written after the last message of yours: it is this reply's, done or not. */
+private fun planWritten(chat: app.cl0udly.data.Chat): Boolean =
+    chat.messages.takeLastWhile { !it.info.isUser }.any { m -> m.parts.any { it.type == "tool" && it.raw.str("tool") == "todowrite" } }
+
+/** Such a plan with something to show: it stands in the chat while the agent works. */
+private fun planFresh(chat: app.cl0udly.data.Chat): Boolean = planWritten(chat) && chat.todos.count { it.status != "cancelled" } >= 2
+
+private fun workOf(last: ChatMessage?, id: String): Work {
     val running = last?.takeIf { !it.info.isUser }?.parts?.lastOrNull { it.type == "tool" && it.status in setOf("running", "pending") }
-    val work = when {
+    return when {
         Graph.hub.statuses[id] == "retry" -> Work.Wait
         running != null -> when (running.tool) {
             "bash" -> Work.Run; "read" -> Work.Read; "edit", "patch" -> Work.Edit; "write" -> Work.Write
@@ -702,6 +717,13 @@ private fun Working(last: ChatMessage?, id: String) {
         last.parts.lastOrNull()?.type == "reasoning" -> Work.Think
         else -> Work.Write
     }
+}
+
+@Composable
+private fun Working(last: ChatMessage?, id: String) {
+    val c = Oc.c
+    val running = last?.takeIf { !it.info.isUser }?.parts?.lastOrNull { it.type == "tool" && it.status in setOf("running", "pending") }
+    val work = workOf(last, id)
     val since = remember(id) { System.currentTimeMillis() }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }

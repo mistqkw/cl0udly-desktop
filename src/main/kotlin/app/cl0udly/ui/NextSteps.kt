@@ -1,29 +1,8 @@
 package app.cl0udly.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import app.cl0udly.ui.cloud.MiniCloudIcon
-import app.cl0udly.ui.cloud.MiniMood
-import app.cl0udly.ui.kit.Txt
-import app.cl0udly.ui.kit.hoverTap
-import app.cl0udly.ui.theme.Oc
-import androidx.compose.foundation.layout.FlowRow
-
 /**
  * What to do next, offered by the cloud after a finished piece of work. The agent ends such a reply with a ```next
- * block, one message of yours per line; the block itself is never shown, its lines become buttons that send them.
+ * block, one message of yours per line; the block itself is never shown, its lines are offered one by one in the empty input, by the cloud sitting on it.
  */
 object NextSteps {
     const val INSTRUCTION = "After you finish a piece of work (made or changed files, set something up, researched something), end the reply " + // i18n-ignore
@@ -44,18 +23,12 @@ object NextSteps {
     fun strip(text: String): String = if ("```next" !in text) text else text.replace(block, "").trimEnd() // i18n-ignore
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-fun NextStepsRow(steps: List<String>, onPick: (String) -> Unit) {
-    val c = Oc.c
-    Row(Modifier.padding(top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.Top) {
-        Column(Modifier.padding(top = 9.dp)) { MiniCloudIcon(26.dp, MiniMood.Idle) }
-        Spacer(Modifier.width(12.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            steps.forEach { s ->
-                val shape = Oc.round(14.dp)
-                Txt(s, Modifier.clip(shape).background(c.surface).border(1.dp, c.border, shape).hoverTap(shape) { onPick(s) }.padding(horizontal = 14.dp, vertical = 8.dp), size = 14.sp, raw = true)
-            }
-        }
-    }
+/** When something happened, short: the time today, the weekday within a week, the date before that. */
+internal fun whenShort(at: Long, now: Long = System.currentTimeMillis()): String {
+    if (at <= 0) return ""
+    val lang = app.cl0udly.data.I18n.lang
+    val loc = if (lang == "system" || lang.isBlank()) java.util.Locale.getDefault() else java.util.Locale.forLanguageTag(lang)
+    fun day(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+    fun f(p: String) = java.text.SimpleDateFormat(p, loc).format(java.util.Date(at))
+    return when (day(now) - day(at)) { 0L -> f("HH:mm"); in 1L..6L -> f("EEE"); else -> f("d MMM") }
 }

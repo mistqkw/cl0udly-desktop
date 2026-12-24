@@ -105,6 +105,26 @@ fun ProgressCard(todos: List<Todo>, working: Boolean, sessionId: String, fresh: 
     }
 }
 
+/** The plan in the chat while the agent works: done steps checked and dim, the cloud at the one in hand, the rest waiting. */
+@Composable
+internal fun PlanList(todos: List<Todo>, work: app.cl0udly.ui.kit.Work, modifier: Modifier = Modifier) {
+    val c = Oc.c
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        todos.filter { it.status != "cancelled" }.forEach { t ->
+            val now = t.status == "in_progress"
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(32.dp, 24.dp), contentAlignment = Alignment.CenterStart) {
+                    if (now && Oc.look.clouds) app.cl0udly.ui.cloud.CloudWorkGlyph(work, 24.dp)
+                    else if (now) StepMark(t.status)
+                    else if (t.status == "completed") Icon(Ic.Check, 16.dp, c.textDim)
+                }
+                Spacer(Modifier.width(12.dp))
+                Txt(t.content, Modifier.weight(1f), size = 15.sp, maxLines = 2, raw = true, color = if (now) c.text else c.textDim, weight = if (now) FontWeight.SemiBold else null)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ProgressRing(done: Int, total: Int) {
     val c = Oc.c

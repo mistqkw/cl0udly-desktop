@@ -67,6 +67,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.layout.layout
+import app.cl0udly.ui.kit.tap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cl0udly.Graph
@@ -114,6 +116,8 @@ fun Composer(
     draftKey: String? = null,
     /** Over the chat, which shows a little through it. */
     floating: Boolean = false,
+    /** What the cloud on the input offers to send next, dim in the empty field: Tab writes it in, a click on the cloud shows the next one. */
+    offers: List<String> = emptyList(),
 ) {
     val c = Oc.c
     var value by remember(draftKey) { mutableStateOf(draftKey?.let { Graph.prefs.draft(it) }.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
@@ -162,6 +166,8 @@ fun Composer(
         val nt = t.substring(0, start) + s.insert + t.substring(end)
         value = TextFieldValue(nt, TextRange(start + s.insert.length))
     }
+    var offerAt by remember(offers) { mutableIntStateOf(0) }
+    val offered = offers.getOrNull(offerAt)?.takeIf { !busy && value.text.isEmpty() && Draft.files.isEmpty() && Draft.quotes.isEmpty() && app.cl0udly.data.Voice.state == app.cl0udly.data.Voice.State.Idle }
     fun insert(s: String) {
         val t = value.text; val at = value.selection.start
         value = TextFieldValue(t.substring(0, at) + s + t.substring(value.selection.end), TextRange(at + s.length))
@@ -204,7 +210,7 @@ fun Composer(
         // grows line by line instead of jumping; past eight lines it scrolls inside
         Box(mod.animateContentSize(tween(Mo.SMALL, easing = Mo.Out)), contentAlignment = Alignment.CenterStart) {
             if (value.text.isEmpty()) Txt(
-                when (voice.state) { app.cl0udly.data.Voice.State.Listening -> "Listening…"; app.cl0udly.data.Voice.State.Transcribing -> "Writing it down…"; else -> placeholder },
+                when (voice.state) { app.cl0udly.data.Voice.State.Listening -> "Listening…"; app.cl0udly.data.Voice.State.Transcribing -> "Writing it down…"; else -> offered ?: placeholder }, raw = offered != null && !listening,
                 size = M.body, color = c.textDim, maxLines = 1, italic = listening,
             )
             BasicTextField(
@@ -219,6 +225,7 @@ fun Composer(
                             else -> {}
                         }
                         when {
+                            offered != null && e.key == Key.Tab && !e.isShiftPressed -> { insert(offered); true }
                             // while listening: Enter writes it down and sends, Esc drops the recording
                             listening && e.key == Key.Enter -> { voiceSend(); true }
                             listening && e.key == Key.Escape -> { voice.cancel(); true }
@@ -254,6 +261,7 @@ fun Composer(
                 }
             }
         }
+        if (Oc.look.clouds) Perch(offered != null) { if (offers.size > 1) offerAt = (offerAt + 1) % offers.size }
         if (big) {
             Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, border, shape).frostEdge(busy, if (big) 20.dp else M.composerRadius).padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp)) {
                 AttachRow()
@@ -278,7 +286,7 @@ fun Composer(
                 Spacer(Modifier.width(8.dp))
                 field(Modifier.weight(1f))
                 Spacer(Modifier.width(10.dp))
-                SendButton(busy, value.text.isNotBlank() || Draft.files.isNotEmpty() || Draft.quotes.isNotEmpty(), ::send, onStop, listening, ::voiceSend)
+                SendButton(busy, offered != null || value.text.isNotBlank() || Draft.files.isNotEmpty() || Draft.quotes.isNotEmpty(), { if (offered != null) onSend(offered, emptyList()) else send() }, onStop, listening, ::voiceSend)
                 MicSlot(micShown) { Spacer(Modifier.width(6.dp)); MicButton(voice.state, ::toggleVoice, { voice.start { Graph.hub.toasts.tryEmit(it) } }, { voice.stop({ said(it, false) }, { Graph.hub.toasts.tryEmit(it) }) }) }
             }
             }
@@ -292,6 +300,22 @@ fun Composer(
             PermissionChip()
         }
     }
+}
+
+/** The cloud sitting on the input's top edge. It takes no room of its own, so nothing moves when it comes and goes. */
+@Composable
+private fun Perch(shown: Boolean, onTap: () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    // whole pixels a cell, else a gap shows between the cloud and the edge it sits on
+    val side = with(d) { (kotlin.math.floor(38.dp.toPx() / 12f) * 12f).toDp() }
+    val seen by androidx.compose.animation.core.animateFloatAsState(if (shown) 1f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "perch")
+    if (seen == 0f && !shown) return
+    Box(
+        Modifier.layout { m, cons ->
+            val p = m.measure(cons.copy(minWidth = 0, minHeight = 0))
+            layout(0, 0) { p.placeWithLayer(36.dp.roundToPx(), -p.height) { alpha = seen; translationY = (1f - seen) * 6.dp.toPx() } }
+        }.tap(onClick = onTap),
+    ) { app.cl0udly.ui.cloud.MiniCloudIcon(side, app.cl0udly.ui.cloud.MiniMood.Idle) }
 }
 
 /**
