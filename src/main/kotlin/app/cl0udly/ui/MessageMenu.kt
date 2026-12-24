@@ -114,16 +114,9 @@ fun ChatMenu(sessionId: String, messages: List<ChatMessage>, at: IntOffset?, clo
         val sel = remember { MessageMenu.selection?.invoke().orEmpty() }
         val m = MessageMenu.target
         if (sel.isNotBlank()) PopItem("Copy", hint = "Ctrl+C") { copyText(sel); close() }
-        if (m != null) {
-            PopItem("Copy message") { copyText(messagePlain(m)); close() }
-            PopItem("Copy message as Markdown") { copyText(messageMarkdown(m)); close() }
-        }
-        if (sel.isNotBlank() || m != null) PopDivider()
+        if (m != null) PopItem("Copy message") { copyText(messagePlain(m)); close() }
         if (sel.isNotBlank()) PopItem("Attach selection as context", hint = "Ctrl+Shift+L") { Draft.quote(sel.trim()); close() }
         if (m != null) {
-            val pinned = Chapters.title(sessionId, m.info.id) != null
-            if (pinned) PopItem("Remove chapter") { Chapters.unpin(sessionId, m.info.id); close() }
-            else PopItem("Pin as chapter") { Chapters.pin(sessionId, m.info.id, Chapters.titleFrom(sel.ifBlank { messagePlain(m) })); close() }
             PopDivider()
             // the last reply can be asked again, also at the model's deepest thinking level
             if (!m.info.isUser && m.info.id == messages.lastOrNull()?.info?.id) {
@@ -131,12 +124,18 @@ fun ChatMenu(sessionId: String, messages: List<ChatMessage>, at: IntOffset?, clo
                 Graph.hub.deeperEffort()?.let { e -> PopItem("Retry with deeper thinking") { Graph.hub.retryLast(sessionId, e); close() } }
             }
             if (m.info.isUser) PopItem("Edit message", sub = "The chat goes back to it") { rewind(m, true); close() }
-            else if (Graph.prefs.remoteUrl.isBlank()) PopItem("Undo from here", sub = "Its messages go, the files come back") { rewind(m, false); close() }
-            PopItem("Fork from here", sub = "Starts a new chat, keeps this one") {
-                // the copy keeps everything up to and including this message
-                val next = messages.getOrNull(messages.indexOfFirst { it.info.id == m.info.id } + 1)
-                Graph.hub.fork(sessionId, next?.info?.id); close()
-            }
+            // needed once in a while: one step further in, as on the phone
+            PopItem("More", submenu = { _ ->
+                PopItem("Copy message as Markdown") { copyText(messageMarkdown(m)); close() }
+                if (Chapters.title(sessionId, m.info.id) != null) PopItem("Remove chapter") { Chapters.unpin(sessionId, m.info.id); close() }
+                else PopItem("Pin as chapter") { Chapters.pin(sessionId, m.info.id, Chapters.titleFrom(sel.ifBlank { messagePlain(m) })); close() }
+                if (!m.info.isUser && Graph.prefs.remoteUrl.isBlank()) PopItem("Undo from here", sub = "Its messages go, the files come back") { rewind(m, false); close() }
+                PopItem("Fork from here", sub = "Starts a new chat, keeps this one") {
+                    // the copy keeps everything up to and including this message
+                    val next = messages.getOrNull(messages.indexOfFirst { it.info.id == m.info.id } + 1)
+                    Graph.hub.fork(sessionId, next?.info?.id); close()
+                }
+            })
         }
         if (sel.isBlank() && m == null) PopItem("Nothing to copy here", enabled = false) {}
     }
