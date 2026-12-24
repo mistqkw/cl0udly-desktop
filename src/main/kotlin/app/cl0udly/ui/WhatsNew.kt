@@ -35,10 +35,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
-const val APP_VERSION = "0.0.1 beta-5"
+const val APP_VERSION = "0.0.1 beta-6"
 
 /** What each version brought, said simply, like on the phone. Add a line per feature when it lands. */
 private val NOTES: Map<String, List<String>> = mapOf(
+    "0.0.1 beta-6" to listOf(
+        "What to do next: when the work is done, the cloud on the input offers the next step. Tab writes it in, the arrow sends it",
+        "Ask for a setting in a chat, like \"make the text bigger\": cl0udly changes it, and the switch is right there",
+        "Watch it write: a file appears line by line, the plan stands in the chat, code has clear colors",
+        "Find in chat (Ctrl+F), and the whole chat saved as Markdown",
+        "Built-in skills for websites, 3D and web animation, and one that reads your past chats",
+        "Limits of ChatGPT, Claude and Copilot for the model in use",
+        "Chess with the cloud, simpler settings and menus, a welcome on first launch",
+        "Fixed: replies that never started, chats that vanished after a slow answer, files lost on edit and retry, long chats that stopped, Stop that didn't react at once",
+    ),
     "0.0.1 beta-5" to listOf(
         "Winter look: snow on the input, winter icons, a New Year countdown; Settings turns off any part of it",
         "Talk to the agent while it works: a message sent mid-task is picked up after the current step",
