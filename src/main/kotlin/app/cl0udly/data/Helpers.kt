@@ -203,6 +203,39 @@ object Helpers {
     }
 
     /**
+     * What the server would otherwise fetch from npm before it loads any plugin: OpenCode puts "@opencode-ai/plugin"
+     * (30 MB) into its config folder and every first request waits for it, for good where npm is closed. Our plugin
+     * doesn't use that package, so the folder is marked as already set up. A plugin or tool of the user's own that
+     * does import it gets the real one. Runs before each start of the server; the same as on the phone (Brain.kt).
+     */
+    fun skipNpm(dir: File = Paths.opencodeConfig) {
+        runCatching {
+            val real = File(dir, "node_modules/$NPM/package.json").isFile
+            val lock = File(dir, "package-lock.json")
+            val needed = listOf("plugin", "plugins", "tool", "tools").flatMap { File(dir, it).listFiles().orEmpty().toList() }
+                .any { it.isFile && it.name != PLUGIN && it.length() < 2_000_000 && it.readText().contains(NPM) }
+            if (needed) {
+                // our mark goes, so the server installs the package
+                if (!real && lock.isFile && lock.readText().contains(MARK)) { lock.delete(); File(dir, "node_modules/$NPM").delete() }
+                return
+            }
+            fun JsonObject.o(k: String) = this[k] as? JsonObject
+            fun deps(f: File, at: (JsonObject) -> JsonObject?) = runCatching { (app.cl0udly.api.OcJson.parseToJsonElement(f.readText()) as? JsonObject)?.let(at)?.o("dependencies")?.keys }.getOrNull().orEmpty()
+            // packages of the user's own: that is npm's job
+            if ((deps(File(dir, "package.json")) { it } - NPM).isNotEmpty()) return
+            // the package itself, fetched by an earlier version for nothing: 30 MB in two thousand files
+            if (real) File(dir, "node_modules").deleteRecursively()
+            else if (NPM in deps(lock) { it.o("packages")?.o("") } && File(dir, "node_modules").isDirectory) return
+            File(dir, "node_modules/$NPM").mkdirs()
+            File(dir, "package.json").let { if (!it.isFile) it.writeText("""{"dependencies":{"$NPM":"*"}}""") }
+            lock.writeText("""{"name":"$MARK","lockfileVersion":3,"requires":true,"packages":{"":{"dependencies":{"$NPM":"*"}}}}""")
+        }
+    }
+
+    private const val NPM = "@opencode-ai/plugin"
+    private const val MARK = "cl0udly-no-npm"
+
+    /**
      * Brings the server's subagents in line with the chosen helpers: one `helper-…` per model,
      * the ones no longer chosen turned off, and "task" asking first except for always-allowed ones.
      * Applied with PATCH /global/config, which takes effect at once.

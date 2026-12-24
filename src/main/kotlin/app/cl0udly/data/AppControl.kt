@@ -78,6 +78,7 @@ object AppControl {
             choice("plus_menu", "The + menu", "layout", listOf("popover" to "Short", "full" to "Everything"), { p.plusStyle }) { p.plusStyle = it },
             switch("folder_and_branch", "Folder and branch above it", "layout", { p.composerChips }) { p.composerChips = it },
             switch("hold_mic", "Hold the mic to dictate", "layout", { p.micHold }) { p.micHold = it },
+            switch("next_steps", "Suggest what to do next", "layout", { p.nextSteps }) { p.nextSteps = it },
             switch("changed_files", "Changed files under a reply", "layout", { p.replyFiles }) { p.replyFiles = it },
             switch("projects_in_search", "Projects in search", "layout", { p.searchProjects }) { p.searchProjects = it },
             switch("wrap_lines", "Wrap long lines", "layout", { p.wrapLines }) { p.wrapLines = it },
@@ -107,7 +108,7 @@ object AppControl {
             switch("start_with_session", "Start with the session", "desktop", { p.runOnStartup }, { if (it) "cl0udly will open by itself each time you log in." else null }) { p.runOnStartup = it; Desktop.runOnStartup(it) },
             switch("undo_history", "Keep undo history", "server", { p.undoHistory }, { if (!it) "Edits the agent makes after this can't be undone." else null }) { v ->
                 p.undoHistory = v
-                Graph.scope.launch { runCatching { Graph.api.patchGlobalConfig(buildJsonObject { put("snapshot", JsonPrimitive(v)) }) } }
+                Graph.scope.launch { runCatching { Graph.api.patchWhenQuiet(buildJsonObject { put("snapshot", JsonPrimitive(v)) }) } }
             },
         )
     }

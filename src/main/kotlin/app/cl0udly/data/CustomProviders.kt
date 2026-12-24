@@ -204,15 +204,9 @@ object CustomProviders {
             }
         }
         if (patch.isEmpty()) return
-        Graph.api.patchGlobalConfig(buildJsonObject { put("provider", patch) })
         // the reload cuts off a reply in progress ("All fibers interrupted without error"), and this runs as the
-        // server comes up, right when a chat may be resuming: wait until every chat is idle, up to ten minutes,
-        // else the patch is read on the next server start
-        Graph.scope.launch {
-            kotlinx.coroutines.withTimeoutOrNull(600_000) { androidx.compose.runtime.snapshotFlow { Graph.hub.statuses.values.none { it == "busy" || it == "retry" } }.first { it } } ?: return@launch
-            runCatching { Graph.api.disposeAll() }
-            runCatching { Graph.hub.loadModels() }
-        }
+        // server comes up, right when a chat may be resuming: it waits until every chat is idle
+        Graph.scope.launch { if (Graph.api.patchWhenQuiet(buildJsonObject { put("provider", patch) })) runCatching { Graph.hub.loadModels() } }
     }
 
     /** Back on after a new key or sign-in: a provider disconnected earlier stays in disabled_providers otherwise. */

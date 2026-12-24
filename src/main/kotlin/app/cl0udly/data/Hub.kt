@@ -412,7 +412,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
     suspend fun send(id: String, text: String, files: List<String> = emptyList(), internal: Boolean = false, keep: List<JsonObject> = emptyList()) {
         // a new message makes an undo final (OpenCode drops the reverted messages then)
         Rewind.undone.remove(id)
-        if (!internal) { ChatModels.sent(id); continued.remove(id); shrunk.remove(id) }
+        if (!internal) { resent.remove(id); ChatModels.sent(id); continued.remove(id); shrunk.remove(id) }
         if (chat(id).messages.lastOrNull { !it.info.isUser }?.info?.let { it.isSummary && it.error != null } == true) dropFailedSummary(id)
         val typed = text
         stalled.remove(id)
@@ -482,6 +482,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                     PLAN_INSTRUCTION,
                     NARRATE_INSTRUCTION,
                     SECTIONS_INSTRUCTION.takeIf { prefs.replyCards },
+                    app.cl0udly.ui.NextSteps.INSTRUCTION.takeIf { prefs.nextSteps && !internal },
                     ASK_INSTRUCTION,
                     Plot.INSTRUCTION,
                     app.cl0udly.ui.Charts.INSTRUCTION,
@@ -492,7 +493,7 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
                 if (mega?.model != null) null else prefs.variant.ifBlank { null }, system,
             )
             pick?.let { prefs.useModel(it.key) }
-            if (!internal) {
+            if (!internal || id in resent) {
                 val replies = c.messages.count { !it.info.isUser }
                 scope.launch { watchStart(id, replies, typed, files, keep) }
             }
@@ -521,7 +522,27 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
             runCatching { chat(id).load() }
             if (started()) return
         }
+        if (resend(id, typed, files, keep)) return
         stalled[id] = Stall(typed, files, lastError[id], keep)
+    }
+
+    /** Chats whose last message was already sent a second time by the app. */
+    private val resent = HashSet<String>()
+
+    /**
+     * The server was reloading or its first load was cut off, and the message died in it: that is nobody's fault but
+     * ours, so it is loaded again and the message goes out once more by itself. Only a second failure is shown.
+     */
+    private suspend fun resend(id: String, typed: String, files: List<String>, keep: List<JsonObject>): Boolean {
+        if (lastError[id]?.contains("fibers interrupted", ignoreCase = true) != true || prefs.remoteUrl.isNotBlank() || !resent.add(id)) return false // i18n-ignore
+        return runCatching {
+            val dir = all[id]?.directory
+            // a reload ends the replies of the other chats in this folder: with one running, only ask again
+            if (statuses.keys.none { it != id && all[it]?.directory == dir }) api.disposeInstance(dir)
+            api.messages(id, dir, 2).lastOrNull()?.takeIf { it.info.isUser }?.let { api.deleteMessage(id, dir, it.info.id) }
+            chat(id).load()
+            send(id, typed, files, internal = true, keep = keep)
+        }.isSuccess
     }
 
     /** A copy of the chat; with [before], only the messages before that one. */

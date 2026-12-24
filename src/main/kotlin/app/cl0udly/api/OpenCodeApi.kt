@@ -27,10 +27,25 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.sync.withLock
+import app.cl0udly.Graph
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 class ApiException(val code: Int, message: String) : IOException(message)
+
+/** [have] already says everything [want] does. */
+internal fun covers(have: JsonObject, want: JsonObject): Boolean = want.all { (k, v) ->
+    val h = have[k]
+    if (v is JsonObject && h is JsonObject) covers(h, v) else h == v
+}
+
+/** [patch] laid over [base], objects merged key by key, the way OpenCode merges its config. */
+internal fun merge(base: JsonObject, patch: JsonObject): JsonObject = JsonObject(base + patch.mapValues { (k, v) ->
+    val b = base[k]
+    if (v is JsonObject && b is JsonObject) merge(b, v) else v
+})
+
 
 /** REST API client for the local `opencode serve` (OpenCode 1.x). */
 class OpenCodeApi(private val prefs: Prefs) {
@@ -45,6 +60,12 @@ class OpenCodeApi(private val prefs: Prefs) {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * For everything asked of the server itself. A slow phone may load its providers and plugins for minutes, and
+     * a connection closed meanwhile is worse than a wait: see [await]. Compacting takes minutes on any phone.
+     */
+    private val patientHttp by lazy { http.newBuilder().readTimeout(15, TimeUnit.MINUTES).build() }
+
     /** SSE client: the server sends a heartbeat every 10 s, so 30 s of silence means a dropped connection and we reconnect. */
     val streamHttp: OkHttpClient = http.newBuilder().readTimeout(30, TimeUnit.SECONDS).pingInterval(20, TimeUnit.SECONDS).build()
 
@@ -55,10 +76,20 @@ class OpenCodeApi(private val prefs: Prefs) {
         return Request.Builder().url(url).header("Authorization", Credentials.basic("opencode", password))
     }
 
-    private suspend fun Call.await(): Response = suspendCancellableCoroutine { c ->
-        c.invokeOnCancellation { cancel() }
+    /**
+     * Waits for the answer, [limit] ms at most. Giving up (a closed screen, the limit) does not hang up on the
+     * server: OpenCode 1.x loads providers, config and plugins inside the first request that needs them, and when
+     * that request is dropped it remembers "interrupted" as the result. Every model then failed with "All fibers
+     * interrupted without error" until a restart, which slow phones hit on their first start. So the server
+     * finishes, and the late answer is closed unread. [hangUp]: only for a sign-in you gave up on, nothing loads there.
+     */
+    private suspend fun Call.await(limit: Long = 90_000, hangUp: Boolean = false): Response =
+        kotlinx.coroutines.withTimeoutOrNull(limit) { answer(hangUp) } ?: throw IOException("The server is taking too long to answer")
+
+    private suspend fun Call.answer(hangUp: Boolean): Response = suspendCancellableCoroutine { c ->
+        if (hangUp) c.invokeOnCancellation { cancel() }
         enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) { if (!c.isCancelled) c.resumeWithException(e) }
+            override fun onFailure(call: Call, e: IOException) { if (c.isActive) c.resumeWithException(e) }
             override fun onResponse(call: Call, response: Response) { c.resume(response) { _, r, _ -> r.close() } }
         })
     }
@@ -68,14 +99,22 @@ class OpenCodeApi(private val prefs: Prefs) {
         path: String,
         query: Map<String, String?> = emptyMap(),
         body: JsonElement? = null,
-        client: OkHttpClient = http,
-    ): JsonElement? {
+        limit: Long = 90_000,
+    ): JsonElement? = try { once(method, path, query, body, limit) } catch (e: ApiException) {
+        // 499: loading this folder was cut off earlier (another program hung up, a reload) and the failure stuck
+        // to it. Only a reload of that folder clears it, so do that and ask again.
+        if (e.code != 499 || method != "GET") throw e
+        runCatching { once("POST", "/instance/dispose", query.filterKeys { it == "directory" }, null, 60_000) }
+        once(method, path, query, body, limit)
+    }
+
+    private suspend fun once(method: String, path: String, query: Map<String, String?>, body: JsonElement?, limit: Long): JsonElement? {
         val rb = body?.let { OcJson.encodeToString(JsonElement.serializer(), it).toRequestBody(jsonType) }
             ?: if (method == "GET" || method == "DELETE" && body == null) null else "{}".toRequestBody(jsonType)
         val req = request(path, query).method(method, rb).build()
-        return client.newCall(req).await().use { r ->
+        return patientHttp.newCall(req).await(limit).use { r ->
             if (!r.isSuccessful) throw ApiException(r.code, errorText(withContext(Dispatchers.IO) { r.body.string() }, r.code))
-            // straight from the stream, huge strings cut: an old chat with photos was 200 MB and crashed the phone app
+            // straight from the stream, huge strings cut: an old chat with photos was 200 MB and crashed the app
             withContext(Dispatchers.IO) { runCatching { r.body.charStream().use { SlimJson(it).parse() } }.getOrNull() }
         }
     }
@@ -89,9 +128,6 @@ class OpenCodeApi(private val prefs: Prefs) {
     private fun dir(d: String?) = mapOf("directory" to d)
 
     // ---------- server ----------
-
-    /** Compacting answers only when the summary is written, which takes a slow model minutes. */
-    private val patientHttp by lazy { http.newBuilder().readTimeout(15, TimeUnit.MINUTES).build() }
 
     /** For readiness polling: a short timeout so a stuck request doesn't delay the next try. */
     private val healthHttp by lazy { http.newBuilder().callTimeout(2, TimeUnit.SECONDS).build() }
@@ -172,7 +208,7 @@ class OpenCodeApi(private val prefs: Prefs) {
         )
 
     suspend fun summarize(id: String, directory: String?, providerID: String, modelID: String) {
-        call("POST", "/session/$id/summarize", dir(directory), buildJsonObject { put("providerID", providerID); put("modelID", modelID) }, client = patientHttp)
+        call("POST", "/session/$id/summarize", dir(directory), buildJsonObject { put("providerID", providerID); put("modelID", modelID) }, limit = 15 * 60_000L)
     }
 
     suspend fun deleteMessage(id: String, directory: String?, messageID: String) { call("DELETE", "/session/$id/message/$messageID", dir(directory)) }
@@ -217,8 +253,24 @@ class OpenCodeApi(private val prefs: Prefs) {
             if (!system.isNullOrBlank()) put("system", system)
             put("parts", parts)
         }
-        call("POST", "/session/$id/prompt_async", dir(directory), body)
+        // the server answers "taken" and only then loads what the message needs; when that fails nobody hears of it.
+        // So the folder is loaded first, and no reload of the settings gets between the two.
+        reload.withLock {
+            if (prefs.remoteUrl.isBlank()) connectedProviders(directory)
+            lastPrompt = System.currentTimeMillis()
+            call("POST", "/session/$id/prompt_async", dir(directory), body)
+        }
     }
+
+    /** Held while the server rereads its settings and while a message is being handed over: a reload in between ends the reply. */
+    private val reload = kotlinx.coroutines.sync.Mutex()
+    @Volatile private var lastPrompt = 0L
+
+    /** A reply is running (or was asked for a moment ago, before its status arrived): a reload would cut it off. */
+    val busy get() = System.currentTimeMillis() - lastPrompt < 3_000 || Graph.hub.statuses.isNotEmpty()
+
+    /** Forgets what the server loaded for [directory], for a reply that failed because loading was cut off. */
+    suspend fun disposeInstance(directory: String?) = reload.withLock { call("POST", "/instance/dispose", dir(directory)); Unit }
 
     /** A slash command (/init, /review, a skill…): the server expands it and runs it in the session. */
     suspend fun command(id: String, directory: String?, command: String, arguments: String, providerID: String?, modelID: String?, agent: String?) {
@@ -251,11 +303,12 @@ class OpenCodeApi(private val prefs: Prefs) {
 
     // ---------- providers and models ----------
 
-    suspend fun connectedProviders(): ProvidersResponse =
-        OcJson.decodeFromJsonElement(ProvidersResponse.serializer(), call("GET", "/config/providers")!!)
+    /** The first call after a start loads the providers, minutes on a weak phone, hence the long limit. */
+    suspend fun connectedProviders(directory: String? = null): ProvidersResponse =
+        OcJson.decodeFromJsonElement(ProvidersResponse.serializer(), call("GET", "/config/providers", dir(directory), limit = 5 * 60_000L) ?: throw IOException("Empty answer from the server"))
 
     suspend fun allProviders(): AllProvidersResponse =
-        OcJson.decodeFromJsonElement(AllProvidersResponse.serializer(), call("GET", "/provider")!!)
+        OcJson.decodeFromJsonElement(AllProvidersResponse.serializer(), call("GET", "/provider", limit = 5 * 60_000L) ?: throw IOException("Empty answer from the server"))
 
     suspend fun providerAuthMethods(): Map<String, List<AuthMethod>> =
         OcJson.decodeFromJsonElement(
@@ -282,21 +335,37 @@ class OpenCodeApi(private val prefs: Prefs) {
     suspend fun oauthCallback(providerId: String, method: Int, code: String?) {
         val body = OcJson.encodeToString(JsonElement.serializer(), buildJsonObject { put("method", method); code?.let { put("code", it) } }).toRequestBody(jsonType)
         val req = request("/provider/$providerId/oauth/callback").post(body).build()
-        longHttp.newCall(req).await().use { r ->
+        longHttp.newCall(req).await(10 * 60_000L, hangUp = true).use { r ->
             val text = withContext(Dispatchers.IO) { r.body.string() }
             if (!r.isSuccessful) throw ApiException(r.code, errorText(text, r.code))
         }
     }
 
     /** After keys change, instances must be recreated to see the new providers. */
-    suspend fun disposeAll() { call("POST", "/global/dispose") }
+    suspend fun disposeAll() = reload.withLock { call("POST", "/global/dispose"); Unit }
 
     // ---------- config, agents, MCP ----------
 
     suspend fun config(): JsonObject = call("GET", "/config") as? JsonObject ?: JsonObject(emptyMap())
 
     /** Global config (~/.config/opencode): the server writes the file itself and applies changes without a restart. */
-    suspend fun patchGlobalConfig(patch: JsonObject): JsonObject = call("PATCH", "/global/config", body = patch) as? JsonObject ?: JsonObject(emptyMap())
+    suspend fun patchGlobalConfig(patch: JsonObject): JsonObject = reload.withLock {
+        val now = runCatching { call("GET", "/global/config") as? JsonObject }.getOrNull()
+        // already so: writing it again would only make the server reload
+        if (now != null && covers(now, patch)) return now
+        val r = call("PATCH", "/global/config", body = patch) as? JsonObject ?: JsonObject(emptyMap())
+        // the server answers first and reloads in the background, and a message sent right after died in it:
+        // this waits until the reload is over
+        runCatching { call("POST", "/global/dispose") }
+        r
+    }
+
+    /** The same, but not under a running reply: waits until the chats are quiet (ten minutes at most, then it is left out). */
+    suspend fun patchWhenQuiet(patch: JsonObject): Boolean {
+        kotlinx.coroutines.withTimeoutOrNull(600_000) { while (busy) kotlinx.coroutines.delay(1_000) } ?: return false
+        return runCatching { patchGlobalConfig(patch) }.isSuccess
+    }
+
 
     suspend fun patchConfig(patch: JsonObject): JsonObject = call("PATCH", "/config", body = patch) as? JsonObject ?: JsonObject(emptyMap())
 

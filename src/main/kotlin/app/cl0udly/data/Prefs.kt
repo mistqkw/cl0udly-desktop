@@ -135,6 +135,7 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var tabs by str("chats,projects,code,search")
     var listGroup by str("none")                    // day | status | folder | none
     var plusStyle by str("popover")                 // popover (short, the rest under More) | full
+    var nextSteps by flag(true)                     // the cloud offers what to do next after finished work
     var replyFiles by flag(true)                    // "Files · 3" under a reply that changed files
     var composerChips by flag(true)                 // folder · branch above the input in Code
     var micHold by flag(true)                       // hold the mic to dictate, let go to insert

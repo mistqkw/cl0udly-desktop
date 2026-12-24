@@ -190,6 +190,8 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     private fun env(pb: ProcessBuilder) {
         pb.environment()["OPENCODE_SERVER_PASSWORD"] = prefs.serverPassword
         pb.environment()["OPENCODE_DISABLE_AUTOUPDATE"] = "true"
+        // no language servers fetched behind the user's back: hundreds of megabytes of storage and memory
+        pb.environment()["OPENCODE_DISABLE_LSP_DOWNLOAD"] = "true"
         // two minutes by default: a long build or unpacking was cut off midway
         pb.environment()["OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS"] = "900000"
         // the past-chats skill reads old chats through the server's own API
@@ -204,6 +206,7 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
         Paths.chats.mkdirs()
         runCatching { app.cl0udly.data.BuiltinSkills.seed(Paths.opencodeConfig) }
         app.cl0udly.data.Helpers.installPlugin()
+        app.cl0udly.data.Helpers.skipNpm()
         app.cl0udly.data.Memory.ensure()
         val pb = // Remote control: the phone on the same network joins this server (the password still guards it)
         ProcessBuilder(bin.absolutePath, "serve", "--hostname", if (prefs.remoteControl) "0.0.0.0" else "127.0.0.1", "--port", prefs.serverPort)
@@ -231,8 +234,30 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     private fun install() {
         // the pinned sum is for the Linux x64 build; other systems take the sum GitHub lists for their archive
         val sha = if (app.cl0udly.data.Os.ocAsset == "opencode-linux-x64.tar.gz") OC_SHA else releaseDigest(OC_VERSION, app.cl0udly.data.Os.ocAsset)
-        download(ocUrl(OC_VERSION), sha, File(home, "bin"), "Downloading OpenCode $OC_VERSION")
+        try { download(ocUrl(OC_VERSION), sha, File(home, "bin"), "Downloading OpenCode $OC_VERSION") } catch (e: Exception) {
+            // GitHub is closed or crawls in some countries: the same version from npm, checked against npm's own sum
+            if (!fromNpm()) throw e
+        }
         if (!bin.canExecute()) error("no opencode binary in the archive")
+    }
+
+    private fun fromNpm(): Boolean {
+        val pkg = app.cl0udly.data.Os.ocAsset.substringBefore('.')
+        return listOf("https://registry.npmjs.org", "https://registry.npmmirror.com").any { reg ->
+            runCatching {
+                // the sum always comes from npm itself, so a mirror can't hand over something else
+                val sum = Graph.api.http.newCall(Request.Builder().url("https://registry.npmjs.org/$pkg/$OC_VERSION").build()).execute().use { r ->
+                    if (!r.isSuccessful) error("npm: HTTP ${r.code}") // i18n-ignore
+                    val o = app.cl0udly.api.OcJson.parseToJsonElement(r.body.string()) as kotlinx.serialization.json.JsonObject
+                    ((o["dist"] as kotlinx.serialization.json.JsonObject)["integrity"] as kotlinx.serialization.json.JsonPrimitive).content
+                }
+                val into = File(home, "bin"); val tmp = File(home, "npm").apply { deleteRecursively() }
+                download("$reg/$pkg/-/$pkg-$OC_VERSION.tgz", sum, tmp, "Downloading OpenCode $OC_VERSION")
+                into.mkdirs()
+                (tmp.walkTopDown().firstOrNull { it.isFile && it.name == app.cl0udly.data.Os.ocExe } ?: error("no opencode in the package")).copyTo(bin, overwrite = true) // i18n-ignore
+                bin.setExecutable(true); tmp.deleteRecursively()
+            }.isSuccess && bin.canExecute()
+        }
     }
 
     /** Fetches a release archive, checks its sha256 and unpacks it into [into]. */
@@ -240,11 +265,12 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
         home.mkdirs()
         val zip = url.endsWith(".zip")
         val tgz = File(home, if (zip) "opencode.zip.part" else "opencode.tar.gz.part")
-        state.value = RuntimeState.Installing(0f, note).takeIf { into.name == "bin" } ?: state.value
+        state.value = RuntimeState.Installing(0f, note).takeIf { into.name in setOf("bin", "npm") } ?: state.value
         Graph.api.http.newCall(Request.Builder().url(url).build()).execute().use { r ->
             if (!r.isSuccessful) error("HTTP ${r.code}")
             val total = r.body.contentLength()
-            val md = MessageDigest.getInstance("SHA-256")
+            val npm = sha256.startsWith("sha512-")
+            val md = MessageDigest.getInstance(if (npm) "SHA-512" else "SHA-256")
             r.body.byteStream().use { input ->
                 tgz.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
@@ -253,17 +279,17 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
                     while (true) {
                         val n = input.read(buf); if (n < 0) break
                         out.write(buf, 0, n); md.update(buf, 0, n); got += n
-                        if (got - last > 512 * 1024 && into.name == "bin") {
+                        if (got - last > 512 * 1024 && into.name in setOf("bin", "npm")) {
                             last = got
                             state.value = RuntimeState.Installing(if (total > 0) got.toFloat() / total else -1f, note)
                         }
                     }
                 }
             }
-            val sha = md.digest().joinToString("") { "%02x".format(it) }
+            val sha = md.digest().let { d -> if (npm) "sha512-" + java.util.Base64.getEncoder().encodeToString(d) else d.joinToString("") { "%02x".format(it) } }
             if (!sha256.startsWith("@") && sha != sha256) { tgz.delete(); error("checksum does not match") }
         }
-        if (into.name == "bin") state.value = RuntimeState.Installing(1f, "Unpacking")
+        if (into.name in setOf("bin", "npm")) state.value = RuntimeState.Installing(1f, "Unpacking")
         into.mkdirs()
         if (zip) unzip(tgz, into) else {
             val tar = ProcessBuilder("tar", "-xzf", tgz.absolutePath, "-C", into.absolutePath).redirectErrorStream(true).start()

@@ -272,6 +272,12 @@ fun ChatScreen(id: String) {
                         if (busy) item(key = "working") { Box(Modifier.width(col).padding(top = 6.dp, bottom = 10.dp)) { Working(chat.messages.lastOrNull(), id) } }
                         // right after a reply ends the mascot reacts for a moment, by its eyes (as on the phone)
                         item(key = "outcome") { Box(Modifier.width(col)) { OutcomeNote(id, busy) } }
+                        // the work is done: the cloud offers what could come next, one click sends it
+                        val lastReply = chat.messages.lastOrNull()?.takeIf { !it.info.isUser && it.info.time.completed != null && it.info.errorName == null }
+                        if (Graph.prefs.nextSteps && lastReply != null && !busy && perm == null && question == null && editing == null && Graph.hub.stalled[id] == null) {
+                            val steps = NextSteps.of(lastReply.parts.filter { it.type == "text" }.joinToString("\n\n") { it.text })
+                            if (steps.isNotEmpty()) item(key = "next") { Box(Modifier.width(col)) { NextStepsRow(steps) { t -> stick = true; Graph.scope.launch { Graph.hub.send(id, t, emptyList()) } } } }
+                        }
                         // like Claude: a message sent here goes to the top with room below for the reply (it shrinks as the reply fills it)
                         item(key = "end") { Spacer(Modifier.height(maxOf(24.dp + bottomPad, with(dens) { room.toDp() }))) }
                     }
@@ -445,7 +451,7 @@ internal fun AssistantMessage(m: ChatMessage) {
             if (app.cl0udly.data.Limits.isLimit(m.info.errorName, it)) LimitCard(it, m.info.sessionID)
             else ErrorCard(m.info.errorName, it, m.info.sessionID, (m.info.providerID ?: m.info.model?.providerID)?.let { pr -> (m.info.modelID ?: m.info.model?.model)?.let { md -> "$pr/$md" } })
         }
-        val text = groups.filterIsInstance<Group.Text>().joinToString("\n\n") { it.text }
+        val text = NextSteps.strip(groups.filterIsInstance<Group.Text>().joinToString("\n\n") { it.text })
         val pics = remember(text, m.parts.size) { picturesIn(m, text) }
         val docs = remember(text, m.parts.size, m.info.time.completed) { if (m.info.time.completed == null) emptyList() else filesIn(m, text) }
         // pictures, videos and sounds as small square tiles in a row, other files as cards (as on the phone)
@@ -525,8 +531,8 @@ private fun filesIn(m: ChatMessage, text: String): List<String> {
         re.findAll(text).forEach { out.add(it.groupValues[1].trimEnd('.', ',', ';', ':').let { p -> localPath(p) ?: p.replaceFirst("~", System.getProperty("user.home")) }) }
     }
     // what it made with its write tool: documents, media, archives (not the code it edits)
-    m.parts.filter { it.type == "tool" && it.raw.str("tool") == "write" }.forEach { p ->
-        p.raw.obj("state")?.obj("input")?.str("filePath")?.takeIf { it.substringAfterLast('.').lowercase() in HANDOUT && !it.substringAfterLast('/').startsWith("README", true) }?.let(out::add)
+    m.parts.filter { it.type == "tool" && it.raw.str("tool") in setOf("write", "edit") }.forEach { p ->
+        p.raw.obj("state")?.obj("input")?.str("filePath")?.takeIf { it.substringAfterLast('.').lowercase().let { e -> if (p.raw.str("tool") == "write") e in HANDOUT else e == "html" } && !it.substringAfterLast('/').startsWith("README", true) }?.let(out::add)
     }
     return out.filter { val f = java.io.File(it); f.isFile && !Images.isImageSrc(it) }.take(8)
 }

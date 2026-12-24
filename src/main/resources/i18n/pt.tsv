@@ -2461,7 +2461,7 @@ Find in chat	Buscar no chat
 Nothing	Nada
 Couldn't save the chat	Não foi possível salvar o chat
 Chats, files and keys are kept on this computer. A message goes straight to the provider of the model you picked. We see none of it.	Chats, arquivos e chaves ficam neste computador. A mensagem vai direto ao provedor do modelo que você escolheu. Não vemos nada disso.
-An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.	Cliente não oficial do OpenCode (MIT). As fontes Inter, Source Serif 4, Red Hat Display e JetBrains Mono estão sob a SIL Open Font License.
+cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.	O cl0udly é software livre sob a GNU GPL, versão 3 ou posterior. Vem sem garantia. Cliente não oficial do OpenCode (MIT). As fontes Inter, Source Serif 4, Red Hat Display e JetBrains Mono estão sob a SIL Open Font License.
 cl0udly will open by itself each time you log in.	O cl0udly vai abrir sozinho sempre que você entrar no sistema.
 On the phone	No celular
 created a file	criou um arquivo
@@ -2484,3 +2484,15 @@ loaded %d skills	carregou %d skills
 Nothing printed	Nada foi exibido
 Show all	Mostrar tudo
 updated the plan	atualizou o plano
+Empty answer from the server	Resposta vazia do servidor
+The server is taking too long to answer	O servidor está demorando demais para responder
+Suggest what to do next	Sugerir o próximo passo
+Buttons under a reply when a piece of work is done	Botões abaixo da resposta quando um trabalho termina
+Turn on Autostart for cl0udly, or this phone stops it in the background	Ative o início automático do cl0udly, ou o celular vai pará-lo em segundo plano
+Autostart	Início automático
+This phone has a switch of its own that stops apps in the background. Turn it on for cl0udly	Este celular tem uma chave própria que para apps em segundo plano. Ative-a para o cl0udly
+This phone stops apps by itself. Turn the switch on for cl0udly	Este celular para apps sozinho. Ative a chave para o cl0udly
+Reload	Recarregar
+Publish on the web	Publicar na web
+Something broke on this page	Algo quebrou nesta página
+The page shows an error, fix it:	A página mostra um erro, corrija:

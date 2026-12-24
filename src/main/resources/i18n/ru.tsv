@@ -2461,7 +2461,7 @@ Find in chat	Найти в чате
 Nothing	Нет
 Couldn't save the chat	Не удалось сохранить чат
 Chats, files and keys are kept on this computer. A message goes straight to the provider of the model you picked. We see none of it.	Чаты, файлы и ключи лежат на этом компьютере. Сообщение идёт прямо к провайдеру выбранной модели. Мы ничего из этого не видим.
-An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.	Неофициальный клиент для OpenCode (MIT). Шрифты Inter, Source Serif 4, Red Hat Display и JetBrains Mono под лицензией SIL Open Font License.
+cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). The fonts Inter, Source Serif 4, Red Hat Display and JetBrains Mono are under the SIL Open Font License.	cl0udly это свободная программа под лицензией GNU GPL версии 3 или новее. Гарантий нет. Неофициальный клиент для OpenCode (MIT). Шрифты Inter, Source Serif 4, Red Hat Display и JetBrains Mono под лицензией SIL Open Font License.
 cl0udly will open by itself each time you log in.	cl0udly будет открываться сам при каждом входе в систему.
 On the phone	На телефоне
 created a file	создал файл
@@ -2484,3 +2484,15 @@ loaded %d skills	взял скиллов: %d
 Nothing printed	Ничего не вывел
 Show all	Показать всё
 updated the plan	обновил план
+Empty answer from the server	Сервер прислал пустой ответ
+The server is taking too long to answer	Сервер слишком долго не отвечает
+Suggest what to do next	Подсказывать, что дальше
+Buttons under a reply when a piece of work is done	Кнопки под ответом, когда работа сделана
+Turn on Autostart for cl0udly, or this phone stops it in the background	Включи автозапуск для cl0udly, иначе телефон остановит его в фоне
+Autostart	Автозапуск
+This phone has a switch of its own that stops apps in the background. Turn it on for cl0udly	У этого телефона свой переключатель, который останавливает приложения в фоне. Включи его для cl0udly
+This phone stops apps by itself. Turn the switch on for cl0udly	Этот телефон сам останавливает приложения. Включи переключатель для cl0udly
+Reload	Обновить
+Publish on the web	Опубликовать в интернете
+Something broke on this page	На странице что-то сломалось
+The page shows an error, fix it:	На странице ошибка, исправь её:

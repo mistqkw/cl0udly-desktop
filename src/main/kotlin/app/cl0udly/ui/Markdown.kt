@@ -355,6 +355,7 @@ private fun MdBlock(b: Block, body: TextStyle, end: Boolean = false) {
             MdText(inline(b.text), body.copy(color = c.textDim), end = end)
         }
         is Block.Code -> when (b.lang.lowercase()) {
+            "next" -> Unit // offered as buttons at the end of the chat (NextSteps)
             "plot" -> PlotBlock(b.text)
             "chart" -> ChartBlock(b.text, b.closed)
             "svg" -> SvgBlock(b.text, b.closed && b.text.contains("</svg>"))

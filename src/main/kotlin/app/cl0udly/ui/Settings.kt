@@ -644,7 +644,7 @@ private fun Server() {
             val scope = rememberCoroutineScope()
             Switch(on) { v ->
                 on = v; prefs.undoHistory = v
-                Graph.scope.launch { runCatching { Graph.api.patchGlobalConfig(kotlinx.serialization.json.buildJsonObject { put("snapshot", kotlinx.serialization.json.JsonPrimitive(v)) }) } }
+                Graph.scope.launch { runCatching { Graph.api.patchWhenQuiet(kotlinx.serialization.json.buildJsonObject { put("snapshot", kotlinx.serialization.json.JsonPrimitive(v)) }) } }
             }
         }
         val snaps by androidx.compose.runtime.produceState(-1L, st) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Graph.runtime.snapshotsSize() } }
@@ -1104,6 +1104,7 @@ private fun LayoutPage() {
         SettingRow("Hold the mic to dictate", "Let go and the words go into the field", last = true) { Toggle(prefs.micHold) { prefs.micHold = it } }
     }
     Group("Replies and search") {
+        SettingRow("Suggest what to do next", "Buttons under a reply when a piece of work is done") { Toggle(prefs.nextSteps) { prefs.nextSteps = it } }
         SettingRow("Changed files under a reply", "A Files button that lists and opens them") { Toggle(prefs.replyFiles) { prefs.replyFiles = it } }
         SettingRow("Projects in search", last = true) { Toggle(prefs.searchProjects) { prefs.searchProjects = it } }
     }

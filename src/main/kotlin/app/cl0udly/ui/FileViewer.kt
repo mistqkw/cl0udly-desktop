@@ -557,6 +557,11 @@ internal fun MediaTile(path: String) {
     }
 }
 
+/** What the page calls itself, else the file's name without the extension. */
+internal fun pageTitle(head: String, file: String): String =
+    Regex("<title[^>]*>([\\s\\S]*?)</title>", RegexOption.IGNORE_CASE).find(head)?.groupValues?.get(1)?.replace(Regex("\\s+"), " ")?.trim()
+        ?.replace("&lt;", "<")?.replace("&gt;", ">")?.replace("&quot;", "\"")?.replace("&#39;", "'")?.replace("&amp;", "&")?.takeIf { it.isNotBlank() } ?: file.substringBeforeLast('.')
+
 /** A file under a message: icon, name, type and size; a click opens it in the viewer. */
 @Composable
 internal fun FileCard(path: String) {
@@ -570,12 +575,16 @@ internal fun FileCard(path: String) {
     ) {
         ExtBadge(f.name, f.isDirectory)
         Spacer(Modifier.width(12.dp))
-        Column {
-            Txt(f.name, size = 14.sp, weight = FontWeight.Medium, maxLines = 1, raw = true)
-            Txt(if (f.isDirectory) app.cl0udly.data.I18n.t("Folder") else f.extension.uppercase().ifBlank { "FILE" } + ", " + human(f.length()), size = 12.sp, color = c.textDim, maxLines = 1, raw = true) // i18n-ignore
+        val page = f.extension.lowercase() in setOf("html", "htm")
+        // a page or a game goes by its own name, and one button runs it
+        val title = remember(path, f.lastModified()) { if (page && f.isFile) runCatching { pageTitle(f.bufferedReader().use { r -> CharArray(16_000).let { b -> String(b, 0, r.read(b).coerceAtLeast(0)) } }, f.name) }.getOrDefault(f.name) else f.name }
+        Column(Modifier.weight(1f, fill = false)) {
+            Txt(title, size = 14.sp, weight = FontWeight.Medium, maxLines = 1, raw = true)
+            Txt(if (page) f.name + ", " + human(f.length()) else if (f.isDirectory) app.cl0udly.data.I18n.t("Folder") else f.extension.uppercase().ifBlank { "FILE" } + ", " + human(f.length()), size = 12.sp, color = c.textDim, maxLines = 1, raw = true) // i18n-ignore
         }
+        if (page && f.isFile) { Spacer(Modifier.width(14.dp)); Button("Open", onClick = { Nav.openUrl(f.toURI().toString()) }) }
         if (f.isFile) {
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(if (page) 6.dp else 14.dp))
             // a copy in Downloads, where the browser's files go too
             Box(Modifier.size(30.dp).hoverTap(Oc.round(8.dp)) { saveToDownloads(f) }, contentAlignment = Alignment.Center) { Icon(Ic.Download, 16.dp, c.textDim) }
         }
