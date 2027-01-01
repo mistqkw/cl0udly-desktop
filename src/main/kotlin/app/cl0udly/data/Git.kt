@@ -4,14 +4,22 @@ package app.cl0udly.data
  * Git for the chat's folder without a terminal: the branch, what changed, commit, pull, push and the
  * last commits. Commands run where the agent works (on the phone inside Ubuntu), with no prompts: a push
  * that needs a password fails with git's own message instead of hanging. The same on both apps.
+ * While signed in to GitHub the token goes in as a per-command header for github.com (see [GitHub.token]).
  */
 object Git {
     class Status(val repo: Boolean, val branch: String, val ahead: Int, val behind: Int, val files: List<Pair<String, String>>, val error: String? = null)
 
+    /** GitHub's token as a request header for github.com only, so https push/pull/clone never ask for a password. */
+    private fun authArgs(): List<String> {
+        val token = GitHub.token ?: return emptyList()
+        val basic = java.util.Base64.getEncoder().encodeToString("x-access-token:$token".toByteArray(Charsets.UTF_8))
+        return listOf("-c", "http.https://github.com/.extraheader=AUTHORIZATION: basic $basic")
+    }
+
     /** git with [args] in [dir]: (exit code, output). */
     suspend fun run(dir: String, vararg args: String): Pair<Int, String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
-            val pb = ProcessBuilder(listOf("git", "-c", "core.quotepath=off") + args).directory(java.io.File(dir)).redirectErrorStream(true)
+            val pb = ProcessBuilder(listOf("git", "-c", "core.quotepath=off") + authArgs() + args).directory(java.io.File(dir)).redirectErrorStream(true)
             pb.environment()["GIT_TERMINAL_PROMPT"] = "0"
             val p = pb.start()
             val out = p.inputStream.bufferedReader().readText()

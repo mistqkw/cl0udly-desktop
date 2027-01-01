@@ -49,6 +49,7 @@ fun GitHost() {
     var message by remember(id) { mutableStateOf("") }
     var busy by remember(id) { mutableStateOf<String?>(null) }
     var output by remember(id) { mutableStateOf("") }
+    var showGithub by remember(id) { mutableStateOf(false) }
     suspend fun load() { st = Git.status(dir); log = Git.log(dir); if (message.isBlank()) message = st?.let { Git.suggest(it) }.orEmpty() }
     LaunchedEffect(id) { load() }
     fun act(name: String, block: suspend () -> Pair<Int, String>) {
@@ -62,7 +63,12 @@ fun GitHost() {
                 .verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Txt("Git", size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Txt("Git", size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading)
+                Spacer(Modifier.weight(1f))
+                val login = Graph.prefs.githubLogin
+                Button(if (login.isNotBlank()) "@$login" else "GitHub", primary = false) { showGithub = true }
+            }
             Txt(dir, size = 12.sp, color = c.textDim, family = Oc.mono, raw = true)
             val s = st
             when {
@@ -104,6 +110,7 @@ fun GitHost() {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Button("Close", primary = false) { GitUi.close() } }
+            if (showGithub) GitHubDialog(onClose = { showGithub = false })
         }
     }
 }

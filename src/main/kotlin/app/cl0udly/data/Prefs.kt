@@ -334,6 +334,11 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var signedIn by str("")
     var avatarPath by str("")
 
+    // GitHub sign-in: who is signed in; the token itself lives in the vault (data/vault/github-token)
+    var githubLogin by str("")
+    var githubName by str("")
+    var githubAvatar by str("")
+
     val projectList: List<String> get() = projects.split('\n').filter { it.isNotBlank() }
     val pinnedList: List<String> get() = pinned.split('\n').filter { it.isNotBlank() }
     val helperModelList get() = helperModels.lines().filter { it.isNotBlank() }
