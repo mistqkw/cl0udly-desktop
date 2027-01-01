@@ -759,7 +759,10 @@ private fun LocalServers(onOpen: (Int) -> Unit) {
 
 // ---------- changes ----------
 
-private data class FileChange(val file: String, val before: String, val after: String, val add: Long, val del: Long)
+private data class FileChange(val file: String, val before: String?, val after: String, val add: Long, val del: Long, val patch: String? = null) {
+    /** Undo needs the old content or the patch, and the files themselves: only the local server has them. */
+    val canUndo: Boolean get() = (before != null || patch != null) && Graph.prefs.remoteUrl.isBlank()
+}
 
 /** Files written or edited by the agent's finished tool calls, one entry per file (its last change). */
 private fun changesFromTools(msgs: List<app.cl0udly.api.MessageWithParts>): List<FileChange> {
@@ -775,7 +778,8 @@ private fun changesFromTools(msgs: List<app.cl0udly.api.MessageWithParts>): List
         val after = if (tool == "write") input.str("content").orEmpty() else input.str("newString").orEmpty()
         fun lines(t: String) = if (t.isEmpty()) 0L else t.count { it == '\n' } + 1L
         out.remove(path)
-        out[path] = FileChange(path, before, after, lines(after), lines(before))
+        // the tool calls carry only a piece of the file, so review (Keep/Undo) is offered from the server's diff alone
+        out[path] = FileChange(path, null, after, lines(after), lines(before))
     }
     return out.values.toList()
 }
@@ -786,12 +790,15 @@ private fun DiffPane() {
     val id = Panes.sessionId
     var list by remember(id) { mutableStateOf<List<FileChange>?>(null) }
     var open by remember(id) { mutableStateOf<String?>(null) }
+    val kept = remember(id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    var confirmUndo by remember(id) { mutableStateOf<FileChange?>(null) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(id, id?.let { Graph.hub.statuses[it] }) {
         if (id == null) return@LaunchedEffect
         val dir = Graph.hub.session(id)?.directory
         list = runCatching {
             Graph.api.diff(id, dir).filterIsInstance<JsonObject>().map {
-                FileChange(it.str("file").orEmpty(), it.str("before").orEmpty(), it.str("after").orEmpty(), it.long("additions") ?: 0, it.long("deletions") ?: 0)
+                FileChange(it.str("file").orEmpty(), it.str("before"), it.str("after").orEmpty(), it.long("additions") ?: 0, it.long("deletions") ?: 0, it.str("patch"))
             }
         }.getOrDefault(emptyList()).ifEmpty {
             // the session diff needs git: plain chats have none, so their files come from the agent's own
@@ -826,7 +833,7 @@ private fun DiffPane() {
                 }
             }
             if (open == f.file) {
-                val lines = diffLines(f.before, f.after)
+                val lines = diffLines(f.before.orEmpty(), f.after)
                 items(lines.size, key = { "l:${f.file}:$it" }) { i ->
                     val (k, t) = lines[i]
                     val bg = when (k) { '+' -> c.ok.copy(alpha = 0.12f); '-' -> c.danger.copy(alpha = 0.12f); else -> Color.Transparent }
@@ -836,6 +843,49 @@ private fun DiffPane() {
                         modifier = Modifier.fillMaxWidth().background(bg).padding(horizontal = 16.dp, vertical = 1.dp),
                     )
                 }
+                item(key = "r:" + f.file) { ReviewRow(f, kept[f.file], onKeep = { kept[f.file] = "keep" }, onUndo = { confirmUndo = f }) }
+            }
+        }
+    }
+    confirmUndo?.let { f ->
+        val dir = Graph.hub.session(id)?.directory
+        UndoDialog(f.file, { confirmUndo = null }) {
+            confirmUndo = null
+            scope.launch {
+                app.cl0udly.data.Review.undo(dir, f.file, f.before, f.patch)
+                    .onSuccess { kept[f.file] = "undone" }
+                    .onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't undo") }
+            }
+        }
+    }
+}
+
+/** Keep or Undo under one changed file, as in the Changes sheet on the phone. */
+@Composable
+private fun ReviewRow(f: FileChange, state: String?, onKeep: () -> Unit, onUndo: () -> Unit) {
+    val c = Oc.c
+    Box(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp)) {
+        when (state) {
+            "keep" -> Txt("Kept", size = 13.sp, color = c.ok)
+            "undone" -> Txt("Undone, the file is back as it was", size = 13.sp, color = c.textDim)
+            else -> if (f.canUndo) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton("Keep", Ic.Check, onKeep)
+                SmallButton("Undo", Ic.Undo, onUndo)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UndoDialog(file: String, onDismiss: () -> Unit, onYes: () -> Unit) {
+    val c = Oc.c
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.width(480.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt("Undo changes to ${file.substringAfterLast('/')}?", size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading)
+            Txt("The file goes back to how it was before the agent changed it in this chat. The agent won't know unless you tell it.", size = 14.sp, color = c.textDim, lineHeight = 20.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                Button("Cancel", primary = false) { onDismiss() }
+                Button("Undo", danger = true) { onYes() }
             }
         }
     }
