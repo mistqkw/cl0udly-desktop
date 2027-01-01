@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -108,9 +109,10 @@ fun OctopusDemo(modifier: Modifier = Modifier) {
     val sparkling = Winter.season
     BoxWithConstraints(modifier.fillMaxWidth().clip(Oc.round(28.dp)).background(DEMO_PAPER)) {
         val all = maxWidth
-        val side = minOf(all * 0.82f, 320.dp)
-        Box(Modifier.fillMaxWidth().height(side + 24.dp)) {
-            Canvas(Modifier.size(side).offset(x = all - side, y = 12.dp)) {
+        val side = minOf(all * 0.86f, 320.dp)
+        // the words go under the picture, where no arm crosses them
+        Box(Modifier.fillMaxWidth().height(side + 92.dp)) {
+            Canvas(Modifier.size(side).offset(x = (all - side) * 0.35f, y = 12.dp)) {
                 val f = if (motion) frame else 0
                 if (sparkling) piece(spark, P_SPARK, f)
                 // the working arm moves, the others wait; each starts from the same place, so nothing jumps
@@ -119,7 +121,7 @@ fun OctopusDemo(modifier: Modifier = Modifier) {
                 piece(pen, P_PEN, if (scene == 1) f else 0)
                 piece(mic, P_MIC, if (scene == 0) f else 0)
             }
-            Box(Modifier.width(all * 0.47f).offset(x = 20.dp, y = 30.dp).graphicsLayer { alpha = sheet.value; translationY = (1f - sheet.value) * 8.dp.toPx() }) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 22.dp).offset(y = side + 14.dp).graphicsLayer { alpha = sheet.value; translationY = (1f - sheet.value) * 8.dp.toPx() }) {
                 val big = TextStyle(color = DEMO_INK, fontSize = 19.sp, lineHeight = 25.sp, fontFamily = Oc.body, fontWeight = FontWeight.Medium)
                 when (scene) {
                     0 -> LiveText("", words, big, DEMO_PALE, { if (motion) abs(sin(frame * 0.9f)) else 0f }, motion && words.size < say.count { it == ' ' } + 1, motion)
@@ -150,31 +152,33 @@ private fun DrawScope.piece(img: ImageBitmap, p: Part, frame: Int) {
 private fun NameScene(fixed: Boolean) {
     val line by animateFloatAsState(if (fixed) 1f else 0f, tween(Mo.MEDIUM, easing = Mo.Out), label = "strike")
     val up by animateFloatAsState(if (fixed) 1f else 0f, tween(Mo.MEDIUM, delayMillis = 180, easing = Mo.Out), label = "name")
-    androidx.compose.foundation.layout.Column {
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Box {
             Txt("cloudly", size = 24.sp, color = androidx.compose.ui.graphics.lerp(DEMO_INK, DEMO_PALE, line), raw = true)
             Canvas(Modifier.matchParentSize()) { if (line > 0f) drawLine(DEMO_INK, Offset(0f, size.height * 0.56f), Offset(size.width * line, size.height * 0.52f), 2.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round) }
         }
-        Txt("cl0udly", Modifier.graphicsLayer { alpha = up; translationY = (1f - up) * 8.dp.toPx() }, size = 30.sp, weight = FontWeight.Bold, color = DEMO_INK, raw = true)
+        Txt("cl0udly", Modifier.padding(start = 18.dp).graphicsLayer { alpha = up; translationY = (1f - up) * 8.dp.toPx() }, size = 30.sp, weight = FontWeight.Bold, color = DEMO_INK, raw = true)
     }
 }
 
 /** Three players; the bars under each fill up as the level goes from Low to High. */
 @Composable
-private fun LevelScene(level: Int, motion: Boolean) {
-    androidx.compose.foundation.layout.Column {
+private fun LevelScene(level: Int, motion: Boolean) = androidx.compose.foundation.layout.Column {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
         listOf("Scout", "Builder", "Checker").forEachIndexed { i, name ->
-            Txt(name, size = 15.sp, color = DEMO_INK, weight = FontWeight.Medium)
-            val full by animateFloatAsState(if (motion) level.toFloat() else 2f, tween(Mo.MEDIUM, delayMillis = i * 60, easing = Mo.Out), label = "deep")
-            Canvas(Modifier.width(96.dp).height(20.dp)) {
-                val gap = 5.dp.toPx(); val w = (size.width - gap * 2) / 3; val h = 6.dp.toPx()
-                repeat(3) { k ->
-                    drawRoundRect(DEMO_LINE, Offset(k * (w + gap), 2.dp.toPx()), Size(w, h), CornerRadius(h / 2))
-                    val a = (full - k).coerceIn(0f, 1f)
-                    if (a > 0f) drawRoundRect(DEMO_INK, Offset(k * (w + gap), 2.dp.toPx()), Size((w * a).coerceAtLeast(h), h), CornerRadius(h / 2))
+            androidx.compose.foundation.layout.Column {
+                Txt(name, size = 15.sp, color = DEMO_INK, weight = FontWeight.Medium, maxLines = 1)
+                val full by animateFloatAsState(if (motion) level.toFloat() else 2f, tween(Mo.MEDIUM, delayMillis = i * 60, easing = Mo.Out), label = "deep")
+                Canvas(Modifier.padding(top = 6.dp).width(76.dp).height(8.dp)) {
+                    val gap = 4.dp.toPx(); val w = (size.width - gap * 2) / 3; val h = 6.dp.toPx()
+                    repeat(3) { k ->
+                        drawRoundRect(DEMO_LINE, Offset(k * (w + gap), 0f), Size(w, h), CornerRadius(h / 2))
+                        val a = (full - k).coerceIn(0f, 1f)
+                        if (a > 0f) drawRoundRect(DEMO_INK, Offset(k * (w + gap), 0f), Size((w * a).coerceAtLeast(h), h), CornerRadius(h / 2))
+                    }
                 }
             }
         }
-        Txt(listOf("Low", "Medium", "High")[(if (motion) level else 2) - 1], size = 15.sp, color = DEMO_PALE)
     }
+    Txt(listOf("Low", "Medium", "High")[(if (motion) level else 2) - 1], Modifier.padding(top = 8.dp), size = 15.sp, color = DEMO_PALE, maxLines = 1)
 }
