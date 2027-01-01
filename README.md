@@ -46,7 +46,7 @@ OpenCode · Terminal. Рамка у всех одна, вид меняет цв�
 ## Клавиши
 
 Ctrl+N новый чат, Ctrl+O открыть проект, Ctrl+K поиск, Ctrl+Shift+Space быстрый ввод,
-Ctrl+B сайдбар, Ctrl+, настройки, Esc остановить ответ.
+Ctrl+B сайдбар, Ctrl+, настройки, Shift+Tab сменить build и plan, Esc остановить ответ.
 
 ## Сборка
 

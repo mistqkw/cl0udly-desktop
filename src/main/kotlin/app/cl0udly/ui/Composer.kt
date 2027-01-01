@@ -320,6 +320,7 @@ fun Composer(
             if (sessionId != null) ContextRing(sessionId)
             ModelPicker()
             PermissionChip()
+            PlanChip()
         }
     }
 }
@@ -488,6 +489,9 @@ private fun PlusMenu(insert: (String) -> Unit, attach: (List<String>) -> Unit) {
                 PopItem("Agent: " + Graph.prefs.agent.replaceFirstChar { it.uppercase() }, Ic.Layers, submenu = { close2 -> // i18n-ignore
                     hub.agents.forEach { a -> PopItem(a.replaceFirstChar { it.uppercase() }, checked = Graph.prefs.agent == a) { Graph.prefs.agent = a; close2(); close(); open = false } }
                 })
+                PopItem("Plan mode", Ic.Sections, sub = "Reads and plans, changes nothing", checked = Graph.prefs.agent == "plan") {
+                    app.cl0udly.data.AgentSettings.toggleMode(); close(); open = false
+                }
                 PopItem("Orchestra", Ic.Layers, value = helpersLabel(), submenu = { close2 -> SubAgentsMenu { close2(); close(); open = false } })
             })
         } else Pop(open, { open = false }, Side.Above, minWidth = 250.dp) {
@@ -507,6 +511,9 @@ private fun PlusMenu(insert: (String) -> Unit, attach: (List<String>) -> Unit) {
                     }
                 }
             })
+            PopItem("Plan mode", Ic.Sections, sub = "Reads and plans, changes nothing", checked = Graph.prefs.agent == "plan") {
+                app.cl0udly.data.AgentSettings.toggleMode(); open = false
+            }
             PopItem("Orchestra", Ic.Layers, value = helpersLabel(), submenu = { close -> SubAgentsMenu { close(); open = false } })
             PopItem("Connectors (MCP)", Ic.Box) { open = false; Nav.settings = "capabilities" }
         }
@@ -573,6 +580,16 @@ fun ModelPicker() {
                         list.forEach { p -> PopItem(p.label, checked = p == pick) { choose(p); close() } }
                     }
             })
+            PopItem("Agent", Ic.Layers, value = prefs.agent.replaceFirstChar { it.uppercase() }, submenu = { close ->
+                hub.agents.forEach { a ->
+                    PopItem(a.replaceFirstChar { it.uppercase() }, sub = when (a) { "build" -> "Edits files and runs commands"; "plan" -> "Reads and plans, changes nothing"; else -> null }, checked = prefs.agent == a) {
+                        prefs.agent = a; close(); open = false
+                    }
+                }
+            })
+            PopItem("Plan mode", Ic.Sections, sub = "Reads and plans, changes nothing", checked = prefs.agent == "plan") {
+                app.cl0udly.data.AgentSettings.toggleMode(); open = false
+            }
             PopItem("Orchestra", value = helpersLabel(), submenu = { close -> SubAgentsMenu { close(); open = false } })
 
             if (variants.isNotEmpty() || pick?.model?.reasoning == true) PopItem("Effort", value = Levels.title(prefs.variant), submenu = { close ->
@@ -624,6 +641,22 @@ private fun PermissionChip() {
             PopItem("Manual", sub = "cl0udly asks before running commands or editing files.", checked = prefs.permMode != "auto") { prefs.permMode = "manual"; open = false }
             PopItem("Auto", sub = "cl0udly goes on by itself and never stops to ask.", checked = prefs.permMode == "auto") { prefs.permMode = "auto"; open = false }
         }
+    }
+}
+
+/** Build or Plan: one click switches what the agent may do, like the chip on the phone's field. */
+@Composable
+private fun PlanChip() {
+    val c = Oc.c
+    val prefs = Graph.prefs
+    val plan = prefs.agent == "plan"
+    Row(
+        Modifier.hoverTap(Oc.round(8.dp)) { app.cl0udly.data.AgentSettings.toggleMode() }.padding(horizontal = 9.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Ic.Sections, 14.dp, if (plan) c.link else c.textDim)
+        Spacer(Modifier.width(5.dp))
+        Txt(prefs.agent.replaceFirstChar { it.uppercase() }, size = 15.sp, color = if (plan) c.link else c.text)
     }
 }
 

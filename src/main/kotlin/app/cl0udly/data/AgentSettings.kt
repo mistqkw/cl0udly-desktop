@@ -60,6 +60,12 @@ object AgentSettings {
         runCatching { Graph.api.disposeAll() }
         runCatching { Graph.hub.loadModels() }
     }
+
+    /** The other of the two everyday modes: build and plan. */
+    fun nextMode(current: String) = if (current == "plan") "build" else "plan"
+
+    /** Switches the chat between build and plan in one step. */
+    fun toggleMode() { Graph.prefs.agent = nextMode(Graph.prefs.agent) }
 }
 
 /**

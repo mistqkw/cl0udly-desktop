@@ -167,6 +167,11 @@ private fun shortcut(e: KeyEvent): Boolean {
     // Ctrl+, opens settings; the "," it also types must not land in the message field
     if (e.type != KeyEventType.KeyDown) return e.isCtrlPressed && !e.isAltPressed && (e.key == Key.Comma || e.utf16CodePoint == ','.code)
     val p = Graph.prefs
+    // Shift+Tab switches Build / Plan in a chat, like Tab in the terminal and the chip on the phone
+    if (e.key == Key.Tab && e.isShiftPressed && !e.isCtrlPressed && !e.isAltPressed &&
+        Nav.screen is Screen.Chat && Nav.settings == null && Nav.picker == null && app.cl0udly.ui.FileView.path == null) {
+        app.cl0udly.data.AgentSettings.toggleMode(); return true
+    }
     if (e.isCtrlPressed && e.isShiftPressed) when (e.key) {
         Key.Spacebar -> { Nav.quick = !Nav.quick; return true }
         Key.B -> { Nav.toggle("browser"); return true }
