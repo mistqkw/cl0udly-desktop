@@ -54,7 +54,10 @@ import app.cl0udly.ui.Pickers
 import androidx.compose.ui.input.key.isAltPressed
 import app.cl0udly.ui.theme.Oc
 import app.cl0udly.ui.theme.OcTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
@@ -105,6 +108,13 @@ fun main() {
                 // like Claude's "Usage: 98%": the fullest limit that is set, else this month's spend
                 val w = listOf(u.fiveHour, u.week, u.month).filter { it.limit > 0 }.maxByOrNull { it.fraction }
                 app.cl0udly.data.Tray.usage = app.cl0udly.data.I18n.t(if (w != null) "Usage: ${w.percent.toInt()}%" else "Usage: \$${"%.2f".format(u.totalMonth)} this month")
+            }
+        }
+        // the vault keeps the sign-in, config, rules and memory: saved as they change and every half minute, like on the phone
+        LaunchedEffect(Unit) {
+            while (true) {
+                withContext(Dispatchers.IO) { app.cl0udly.data.Vault.save(); app.cl0udly.data.Vault.reconcileAccount() }
+                delay(30_000)
             }
         }
         // Quit (Ctrl+Q, the menu) while a chat is working would cut the agent off mid-answer: it goes to the tray instead

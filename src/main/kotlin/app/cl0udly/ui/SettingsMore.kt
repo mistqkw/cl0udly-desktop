@@ -108,7 +108,9 @@ internal fun AccountPage() {
                 Button("Sign out", primary = false) {
                     Graph.scope.launch {
                         runCatching { Graph.api.removeAuth("opencode"); Graph.api.removeAuth("opencode-go"); Graph.api.disposeAll() }
-                        prefs.signedIn = ""; Graph.hub.loadModels()
+                        prefs.signedIn = ""
+                        runCatching { app.cl0udly.data.Vault.forgetAccount() }
+                        Graph.hub.loadModels()
                     }
                 }
             }
@@ -131,6 +133,7 @@ internal fun AccountPage() {
                     saving = false
                     r.onSuccess {
                         prefs.signedIn = "opencode"; key = ""
+                        runCatching { app.cl0udly.data.Vault.save() }
                         val n = Graph.hub.picks.count { it.provider.id == "opencode-go" }
                         Graph.hub.toasts.tryEmit(if (n > 0) "Signed in: $n OpenCode Go models" else "Key saved")
                     }.onFailure { note = it.message ?: "Could not save the key" }
@@ -148,6 +151,57 @@ internal fun AccountPage() {
         }
         SettingRow("Other providers", "Anthropic, OpenAI, Google, OpenRouter and more, with your own keys.", last = true) {
             Button("Open Models", primary = false) { Nav.settings = "models" }
+        }
+    }
+    var backingUp by remember { mutableStateOf(false) }
+    var confirmRestore by remember { mutableStateOf<File?>(null) }
+    Group("Backup") {
+        SettingRow("Back up now", "Saves your settings, sign-ins, memory, rules, custom languages and skills to a zip in Downloads.") {
+            Button(if (backingUp) "Saving…" else "Back up", primary = false) {
+                if (!backingUp) {
+                    backingUp = true
+                    Graph.scope.launch {
+                        val home = File(System.getProperty("user.home"))
+                        val dir = File(home, "Downloads").takeIf { it.isDirectory } ?: home
+                        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(java.util.Date())
+                        val out = File(dir, "cl0udly-backup-$stamp.zip")
+                        runCatching { app.cl0udly.data.Backup.exportZip(out) }
+                            .onSuccess { Graph.hub.toasts.tryEmit("Backup saved: ${out.absolutePath}") }
+                            .onFailure { Graph.hub.toasts.tryEmit("Backup failed: ${it.message.orEmpty()}") }
+                        backingUp = false
+                    }
+                }
+            }
+        }
+        SettingRow("Restore from a backup", "Puts settings, sign-ins, memory and rules back from a backup zip. Close and open cl0udly afterwards.", last = true) {
+            Button("Restore", primary = false) {
+                Pickers.files("Choose a cl0udly backup") { list -> list.firstOrNull()?.let { confirmRestore = File(it) } }
+            }
+        }
+    }
+    confirmRestore?.let { f ->
+        RestoreDialog(f, { confirmRestore = null }) {
+            confirmRestore = null
+            Graph.scope.launch {
+                runCatching { app.cl0udly.data.Backup.importZip(f) }
+                    .onSuccess { Graph.hub.toasts.tryEmit("Backup restored. Close and open cl0udly to load it.") }
+                    .onFailure { Graph.hub.toasts.tryEmit("Restore failed: ${it.message.orEmpty()}") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestoreDialog(file: File, onDismiss: () -> Unit, onYes: () -> Unit) {
+    val c = Oc.c
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.width(480.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt("Restore from ${file.name}?", size = 18.sp, weight = FontWeight.SemiBold, family = Oc.heading)
+            Txt("Your current settings are saved next to prefs.json as prefs.json.bak. Sign-ins, memory and rules are replaced by the ones in the backup; chats and projects are not touched.", size = 14.sp, color = c.textDim, lineHeight = 20.sp)
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                Button("Cancel", primary = false) { onDismiss() }
+                Button("Restore", danger = true) { onYes() }
+            }
         }
     }
 }

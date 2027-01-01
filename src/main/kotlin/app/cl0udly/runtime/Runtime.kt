@@ -3,6 +3,7 @@ package app.cl0udly.runtime
 import app.cl0udly.Graph
 import app.cl0udly.data.Paths
 import app.cl0udly.data.Prefs
+import app.cl0udly.data.Vault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -137,6 +138,9 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
             if (!installed) try { install() } catch (e: Exception) {
                 state.value = RuntimeState.Failed("Could not download OpenCode: ${e.message}"); return@launch
             }
+            // sign-in, config, rules and memory come back into a fresh OpenCode folder before it starts
+            Vault.restore()
+            Vault.reconcileAccount()
             // one server per data folder: two OpenCodes updating one database at once broke it (desktop issue #1).
             // Another cl0udly window already runs ours: use that one instead of starting a second.
             if (!lockServer()) {
@@ -159,6 +163,8 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
                     state.value = RuntimeState.Running(version); pause = 1000L; fails = 0
                     // asked once: when it can read its settings they are kept, when it can't, the request itself heals them
                     scope.launch(Dispatchers.IO) { runCatching { Graph.api.config() }.onSuccess { medic.works() } }
+                    // the server is up: keep a fresh copy of the sign-in, config, rules and memory
+                    Vault.save()
                 } else fails++
                 val ears = scope.launch(Dispatchers.IO) { listen() }
                 runCatching { p.waitFor() }
@@ -233,6 +239,7 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     /** Deletes download caches and the previous OpenCode, and the undo history when [undo]; the server restarts for it. */
     suspend fun free(undo: Boolean) {
         withContext(Dispatchers.IO) {
+            Vault.save()
             if (undo) stop()
             File(home, "cache").listFiles()?.forEach { it.deleteRecursively() }
             File(home, "prev").deleteRecursively()
@@ -262,6 +269,7 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
     fun repairDatabase() {
         scope.launch {
             withContext(Dispatchers.IO) {
+                Vault.save()
                 stop()
                 val dir = File(home, "data/opencode")
                 val aside = File(dir, "broken-" + System.currentTimeMillis()).apply { mkdirs() }
@@ -427,6 +435,7 @@ class RuntimeController(private val prefs: Prefs, private val scope: CoroutineSc
      * starts it. When it doesn't come up within a minute the old one goes back: returns why, or null.
      */
     suspend fun switchTo(dir: File, v: String): String? = withContext(Dispatchers.IO) {
+        Vault.save()
         stop()
         val prev = File(home, "prev"); val cur = File(home, "bin"); val tmp = File(home, "swap")
         tmp.deleteRecursively()

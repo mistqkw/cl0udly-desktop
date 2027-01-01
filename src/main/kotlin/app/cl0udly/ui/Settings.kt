@@ -297,10 +297,12 @@ private fun General() {
         }
     }
     Group("Language") {
-        SettingRow("Interface language", "Language of the app's own words. The agent answers in the language you write to it.", last = true) {
-            // a small list that drops down, the current one ticked
+        val maker = app.cl0udly.data.LangMaker.available
+        SettingRow("Interface language", "Language of the app's own words. The agent answers in the language you write to it.", last = !maker) {
+            // a small list that drops down, the current one ticked; made languages come after the built-in ones
             var open by remember { mutableStateOf(false) }
-            val names = mapOf("system" to "System", "en" to "English", "ru" to "Русский", "pt" to "Português (Brasil)")
+            val names = linkedMapOf("system" to "System", "en" to "English", "ru" to "Русский", "pt" to "Português (Brasil)")
+            names.putAll(app.cl0udly.data.I18n.custom)
             Box {
                 Row(Modifier.clip(Oc.round(8.dp)).border(1.dp, c.border, Oc.round(8.dp)).hoverTap(Oc.round(8.dp)) { open = true }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Txt(names[prefs.language] ?: "System", size = 14.sp)
@@ -308,6 +310,15 @@ private fun General() {
                 }
                 Pop(open, { open = false }, width = 220.dp) {
                     names.forEach { (id, name) -> PopItem(name, sub = if (id == "system") "Follows the computer's language" else null, checked = prefs.language == id) { prefs.language = id; app.cl0udly.data.I18n.lang = id; open = false } }
+                }
+            }
+        }
+        if (maker) SettingRow("Didn't find your language? Make it yourself", "Opens a chat where the agent translates cl0udly into your language. It shows in this list by itself.", last = true) {
+            Button("Open the chat", primary = false) {
+                Graph.scope.launch {
+                    runCatching { app.cl0udly.data.LangMaker.startChat() }
+                        .onSuccess { id -> Graph.scope.launch { Graph.hub.loadModels() }; Nav.settings = null; Nav.go(Screen.Chat(id)) }
+                        .onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't open a chat") }
                 }
             }
         }
@@ -903,6 +914,30 @@ private fun Capabilities() {
         }
     }
     Group("Skills") {
+        SettingRow("Import a skill", "A .zip or .skill archive with SKILL.md inside, a single .md file, or a folder with SKILL.md.") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button("From file", primary = false) {
+                    Pickers.files("Import a skill") { list ->
+                        list.firstOrNull()?.let { p ->
+                            Graph.scope.launch {
+                                runCatching { app.cl0udly.data.Skills.importPath(java.io.File(p)) }
+                                    .onSuccess { names -> Graph.hub.toasts.tryEmit(if (names.isEmpty()) "Nothing to import" else "Added skills: " + names.joinToString(", ")) }
+                                    .onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't import the skill") }
+                            }
+                        }
+                    }
+                }
+                Button("From folder", primary = false) {
+                    Pickers.folder("Pick a skill folder") { p ->
+                        Graph.scope.launch {
+                            runCatching { app.cl0udly.data.Skills.importPath(java.io.File(p)) }
+                                .onSuccess { names -> Graph.hub.toasts.tryEmit(if (names.isEmpty()) "Nothing to import" else "Added skills: " + names.joinToString(", ")) }
+                                .onFailure { Graph.hub.toasts.tryEmit(it.message ?: "Couldn't import the skill") }
+                        }
+                    }
+                }
+            }
+        }
         if (hub.skills.isEmpty()) SettingRow("No skills", "Put SKILL.md folders in ~/.config/opencode/skill or the project's .opencode/skill.", last = true) { }
         hub.skills.forEachIndexed { i, s -> SettingRow(s.name, s.description, last = i == hub.skills.lastIndex) { } }
     }

@@ -32,6 +32,13 @@ object Graph {
     fun start() {
         app.cl0udly.data.Scheduler.start()
         app.cl0udly.data.ToolCallFix.start()
+        runCatching { app.cl0udly.data.LangMaker.load() }
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(3000)
+                runCatching { app.cl0udly.data.LangMaker.pull() }
+            }
+        }
         if (prefs.remoteUrl.isBlank()) runtime.start()
         events.start(scope)
         hub.start()

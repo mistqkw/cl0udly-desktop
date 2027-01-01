@@ -173,10 +173,10 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         private set
 
     val sessions: List<Session>
-        get() = all.values.filter { it.parentID == null && it.time.archived == null }.sortedByDescending { it.time.updated }
+        get() = all.values.filter { it.parentID == null && it.time.archived == null && !HiddenSessions.has(it.id) }.sortedByDescending { it.time.updated }
 
     val archived: List<Session>
-        get() = all.values.filter { it.parentID == null && it.time.archived != null }.sortedByDescending { it.time.updated }
+        get() = all.values.filter { it.parentID == null && it.time.archived != null && !HiddenSessions.has(it.id) }.sortedByDescending { it.time.updated }
 
     fun session(id: String) = all[id]
 
@@ -525,6 +525,16 @@ class Hub(private val api: OpenCodeApi, private val events: EventHub, private va
         send(s.id, text, files)
         s.id
     } catch (e: MegaSearch.Cancelled) { null } catch (e: Exception) { toasts.tryEmit(e.message ?: "Could not start a chat"); null }
+
+    /** Starts an empty session in [directory] and keeps it out of the chat lists, for a chat the app opens itself (LangMaker). */
+    suspend fun newChat(directory: String): String {
+        java.io.File(directory).mkdirs()
+        val s = api.createSession(directory)
+        HiddenSessions.add(s.id)
+        all[s.id] = s
+        chats.getOrPut(s.id) { Chat(s.id, api).also { it.directory = s.directory } }
+        return s.id
+    }
 
     /** Ids whose Mega search rules are already on the server, by what they were made from. */
     private val megaRuled = HashMap<String, String>()

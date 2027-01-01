@@ -234,3 +234,8 @@ The model isn't answering, switched to (.+)	O modelo não está respondendo, mud
 (\d+) of (\d+) done	$1 de $2 prontos
 Download, (\d+) MB	Baixar, $1 MB
 Downloaded, (\d+) MB	Baixado, $1 MB
+The backup has an unexpected folder: (.*)	O backup tem uma pasta inesperada: $1
+The backup has an unsafe file name: (.*)	O backup tem um nome de arquivo inseguro: $1
+The backup has an unexpected file: (.*)	O backup tem um arquivo inesperado: $1
+Backup saved: (.*)	Backup salvo: $1
+Restore from (.*)\?	Restaurar de $1?

@@ -14,11 +14,26 @@ object I18n {
     /** "system", "en", "ru" or "pt". Changing it repaints every text at once. */
     var lang by mutableStateOf("system")
 
-    /** The languages the app speaks besides English. */
-    val supported = listOf("ru", "pt")
+    /** The languages that come with the app besides English. */
+    val builtin = listOf("ru", "pt")
 
-    /** The language in use: the chosen one, or the phone's own when it is one of [supported]; else "en". */
-    val code: String get() = (if (lang == "system") java.util.Locale.getDefault().language else lang).takeIf { it in supported } ?: "en"
+    /** Languages made in a chat (LangMaker): code to its name in itself. */
+    var custom by mutableStateOf<Map<String, String>>(emptyMap())
+
+    /** Bumped when a made language's files change, so every text is looked up again. */
+    private var rev by mutableStateOf(0)
+
+    /** The languages the app speaks besides English. */
+    val supported: List<String> get() = builtin + custom.keys
+
+    /** The language in use: the chosen one, or the computer's own when it is one of [supported]; else "en". */
+    val code: String get() { rev; return (if (lang == "system") java.util.Locale.getDefault().language else lang).takeIf { it in supported } ?: "en" }
+
+    /** A made language's files changed: drop what was read from them. */
+    fun reload() {
+        dicts.clear(); otherPatterns.clear(); synchronized(cache) { cache.clear() }
+        rev++
+    }
 
     val ru: Boolean get() = code == "ru"
 
@@ -32,7 +47,8 @@ object I18n {
 
     private fun lines(name: String): List<String> = runCatching { open(name).bufferedReader().readLines() }.getOrDefault(emptyList())
 
-    private fun open(name: String): java.io.InputStream = I18n::class.java.getResourceAsStream("/i18n/$name")!!
+    private fun open(name: String): java.io.InputStream =
+        LangMaker.file(name)?.inputStream() ?: (I18n::class.java.getResourceAsStream("/i18n/$name") ?: error("Missing i18n/$name"))
 
 
     private val otherPatterns = java.util.concurrent.ConcurrentHashMap<String, List<Pair<Regex, String>>>()

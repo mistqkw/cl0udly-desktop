@@ -36,10 +36,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
-const val APP_VERSION = "0.0.1 beta-8"
+const val APP_VERSION = "0.0.1 beta-9"
 
 /** What each version brought, said simply, like on the phone. Add a line per feature when it lands. */
 private val NOTES: Map<String, List<String>> = mapOf(
+    "0.0.1 beta-9" to listOf(
+        "Plan and Build: switch with the chip on the input or Shift+Tab. In Plan the agent reads and proposes, and changes nothing",
+        "Sign in to GitHub in the Git window: enter the code on github.com/login/device; the token stays in the vault and git uses it",
+        "Review changes before keeping them: Keep or Undo each changed file in the Changes panel",
+        "A vault that keeps sign-ins, memory and rules safe, and Backup: save everything to a zip in Downloads or restore it, in Settings, Account",
+        "Import skills from a .zip or .skill archive, a .md file or a folder, in Settings, Capabilities",
+        "Make your own language: Settings, Language opens a chat where the agent translates cl0udly, and the language shows in the list by itself",
+    ),
     "0.0.1 beta-8" to listOf(
         "Speak, and it writes: your speech becomes text right on the computer, while you talk, on Linux, Windows and macOS. Click the microphone and download your language, about 30 MB",
         "A dictionary of your own: names come out written the way you want. Settings, General, Dictation",

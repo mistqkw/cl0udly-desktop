@@ -36,3 +36,6 @@ Nothing saved yet.\n
 re:^(Ctrl|Shift|Alt|Cmd|Esc)\b
 file:app/cl0udly/runtime/Medic.kt
 server listening on
+# internal errors and command fragments, never translated
+auth git-credential
+Missing example file $n

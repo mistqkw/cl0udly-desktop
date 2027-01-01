@@ -2622,3 +2622,37 @@ Setting up git	Configurando o git
 Saving your token	Salvando o token
 Git was not found. Install Git and try again.	O Git não foi encontrado. Instale o Git e tente novamente.
 Could not set your git name and email	Não foi possível definir seu nome e email no git
+Packing settings, vault and memory	Compactando configura??es, cofre e mem?ria
+Restoring settings and vault	Restaurando configura??es e cofre
+The file is not a cl0udly backup	Este arquivo n?o ? um backup do cl0udly
+prefs.json in the backup is not valid	prefs.json no backup n?o ? v?lido
+took too long	demorou demais
+Translate cl0udly into	Traduza o cl0udly para
+The file was not found	O arquivo n?o foi encontrado
+The file is too big	O arquivo ? grande demais
+No SKILL.md in the folder	N?o h? SKILL.md na pasta
+Didn't find your language? Make it yourself	N?o encontrou seu idioma? Fa?a voc? mesmo
+Opens a chat where the agent translates cl0udly into your language. It shows in this list by itself.	Abre um chat em que o agente traduz o cl0udly para o seu idioma. Ele aparece nesta lista sozinho.
+Open the chat	Abrir o chat
+Couldn't open a chat	N?o foi poss?vel abrir o chat
+Import a skill	Importar uma habilidade
+A .zip or .skill archive with SKILL.md inside, a single .md file, or a folder with SKILL.md.	Um arquivo .zip ou .skill com SKILL.md dentro, um ?nico arquivo .md ou uma pasta com SKILL.md.
+From file	Do arquivo
+From folder	Da pasta
+Pick a skill folder	Escolha a pasta da habilidade
+Nothing to import	Nada para importar
+Couldn't import the skill	N?o foi poss?vel importar a habilidade
+Backup	Backup
+Back up now	Fazer backup agora
+Saves your settings, sign-ins, memory, rules, custom languages and skills to a zip in Downloads.	Salva suas configura??es, logins, mem?ria, regras, idiomas personalizados e habilidades em um zip na pasta Downloads.
+Back up	Fazer backup
+Puts settings, sign-ins, memory and rules back from a backup zip. Close and open cl0udly afterwards.	Restaura configura??es, logins, mem?ria e regras de um zip de backup. Feche e abra o cl0udly depois.
+Choose a cl0udly backup	Escolha um backup do cl0udly
+Backup restored. Close and open cl0udly to load it.	Backup restaurado. Feche e abra o cl0udly para carreg?-lo.
+Your current settings are saved next to prefs.json as prefs.json.bak. Sign-ins, memory and rules are replaced by the ones in the backup; chats and projects are not touched.	Suas configura??es atuais s?o salvas ao lado de prefs.json como prefs.json.bak. Logins, mem?ria e regras s?o substitu?dos pelos do backup; chats e projetos n?o s?o tocados.
+Plan and Build: switch with the chip on the input or Shift+Tab. In Plan the agent reads and proposes, and changes nothing	Plan e Build: alterne com o bot?o no campo de entrada ou Shift+Tab. No Plan o agente l? e prop?e, sem mudar nada
+Sign in to GitHub in the Git window: enter the code on github.com/login/device; the token stays in the vault and git uses it	Entre no GitHub na janela Git: digite o c?digo em github.com/login/device; o token fica no cofre e o git o usa
+Review changes before keeping them: Keep or Undo each changed file in the Changes panel	Revise as mudan?as antes de mant?-las: Manter ou Desfazer em cada arquivo alterado no painel Changes
+A vault that keeps sign-ins, memory and rules safe, and Backup: save everything to a zip in Downloads or restore it, in Settings, Account	Um cofre que guarda logins, mem?ria e regras, e o Backup: salve tudo em um zip na pasta Downloads ou restaure, em Configura??es, Conta
+Import skills from a .zip or .skill archive, a .md file or a folder, in Settings, Capabilities	Importe habilidades de um arquivo .zip ou .skill, de um .md ou de uma pasta, em Configura??es, Capacidades
+Make your own language: Settings, Language opens a chat where the agent translates cl0udly, and the language shows in the list by itself	Fa?a seu pr?prio idioma: Configura??es, Idioma abre um chat em que o agente traduz o cl0udly, e o idioma aparece na lista sozinho
