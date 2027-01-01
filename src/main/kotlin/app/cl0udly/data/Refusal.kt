@@ -6,12 +6,14 @@ package app.cl0udly.data
  * The phone has the same.
  */
 object Refusal {
-    enum class Kind { Paid, NoFree, KeyLimit, FreeCap, Region, Gone, Busy, Other }
+    enum class Kind { Paid, NoFree, KeyLimit, FreeCap, Region, Gone, Busy, Copilot, Other }
 
-    fun of(message: String, free: Boolean): Kind {
+    fun of(message: String, free: Boolean, provider: String? = null): Kind {
         val m = message.lowercase()
         fun has(vararg s: String) = s.any { it in m }
         return when {
+            // GitHub says only "access denied" when the account has no Copilot, not even the free one
+            provider?.contains("copilot") == true && has("forbidden", "can't use copilot", "access denied") -> Kind.Copilot // i18n-ignore
             // before "model not supported": Google and OpenAI name the country in the same breath
             Regex("not (available|supported) in your (country|region|location)|location is not supported|unsupported_country").containsMatchIn(m) -> Kind.Region // i18n-ignore
             has("free usage") -> Kind.FreeCap // i18n-ignore

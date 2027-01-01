@@ -312,17 +312,7 @@ private fun General() {
             }
         }
     }
-    Group("Dictation") {
-        SettingRow(
-            "Language",
-            when (prefs.voiceLang) {
-                "auto" -> "Whisper guesses it each time: any language, a few seconds slower."
-                "en" -> "English only."
-                else -> "Russian, with English words kept as they are. Fastest."
-            },
-            last = true,
-        ) { Segmented(listOf("ru" to "Russian + English", "en" to "English", "auto" to "Auto"), prefs.voiceLang) { prefs.voiceLang = it } }
-    }
+    DictationGroup()
 }
 
 @OptIn(ExperimentalLayoutApi::class)

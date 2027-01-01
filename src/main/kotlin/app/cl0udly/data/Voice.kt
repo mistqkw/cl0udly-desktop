@@ -1,6 +1,13 @@
 package app.cl0udly.data
 
+import almost.ears.Ears
+import almost.ears.Pack
+import almost.ears.Packs
+import almost.ears.Said
+import almost.ears.Words
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import app.cl0udly.Graph
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -17,8 +24,8 @@ import java.nio.ByteOrder
 import kotlin.math.sqrt
 
 /**
- * Dictation, like Claude's: the microphone is recorded with PipeWire (pw-record, or parecord/arecord),
- * and when you stop, whisper.cpp turns it into text on this computer. Whisper puts the commas and
+ * Dictation, like Claude's. tinyasr (almost.ears) writes the words while you speak, on every system. Where whisper.cpp
+ * is installed it can be chosen instead: then the microphone is recorded, and when you stop, it turns it into text. Whisper puts the commas and
  * full stops itself and keeps English words in Latin letters inside Russian speech (the prompt below
  * shows it how). Nothing leaves the computer.
  */
@@ -30,6 +37,11 @@ object Voice {
     /** The last levels of the voice, 0..1, newest last: the wave under the field. */
     val levels = mutableStateListOf<Float>().apply { repeat(BARS) { add(0f) } }
 
+    /** What was said so far, names written the user's way. Whisper gives nothing until the end. */
+    var words by mutableStateOf<List<Said>>(emptyList())
+        private set
+    fun level() = if (state == State.Listening) levels.lastOrNull() ?: 0f else 0f
+
     const val BARS = 18
     private const val RATE = 16000
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -37,6 +49,61 @@ object Voice {
     private var pcm = ByteArrayOutputStream()
 
     private val dir get() = File(Paths.data, "voice")
+
+    // ---------- tinyasr: its library, language files and the dictionary ----------
+
+    init {
+        Ears.library = {
+            val name = System.mapLibraryName("ears")
+            val bytes = Voice::class.java.getResourceAsStream("/native/$name")?.use { it.readBytes() } ?: error("no $name in this build") // i18n-ignore
+            // the size in the name: a new version doesn't write over a library another window has open
+            val f = File(Paths.data, "native/${bytes.size}/$name")
+            if (!f.isFile || f.length() != bytes.size.toLong()) { f.parentFile.mkdirs(); f.writeBytes(bytes) }
+            System.load(f.absolutePath)
+        }
+    }
+
+    val packs by lazy { Packs(dir) }
+    /** The file being downloaded and how far it is, or null. */
+    var getting by mutableStateOf<Pack?>(null)
+        private set
+    var progress by mutableFloatStateOf(0f)
+        private set
+    /** Goes up when a file comes or goes. */
+    var changed by mutableIntStateOf(0)
+        private set
+    /** The window that offers the language file is open. */
+    var offer by mutableStateOf(false)
+    @Volatile private var halt = false
+    private var ear: Ears.Ear? = null
+    private var run = 0
+
+    /** The language of the speech: the chosen one, else the system's. */
+    fun code(): String = Packs.code(Graph.prefs.voiceLang.ifBlank { "auto" }.let { if (it == "auto") java.util.Locale.getDefault().language else it })
+    fun here(): Pack? = packs.find(code())
+    fun best(): Pack? = packs.best(code(), Packs.code(java.util.Locale.getDefault().language).let { if (it == code()) "en" else it })
+    val whisper get() = engine() != null && model() != null
+    private fun own() = Ears.available && !(Graph.prefs.voiceEngine == "whisper" && whisper) // i18n-ignore
+
+    fun get(pack: Pack, done: (Boolean) -> Unit = {}) {
+        if (getting != null) return
+        getting = pack; progress = 0f; halt = false
+        scope.launch {
+            val ok = runCatching { packs.get(pack, { progress = it }, { halt }) }.isSuccess
+            withContext(Dispatchers.Main) {
+                getting = null; changed++
+                if (!ok && !halt) Graph.hub.toasts.tryEmit("The download stopped. Try again, it goes on from the same place")
+                done(ok)
+            }
+        }
+    }
+    fun stopGetting() { halt = true }
+    fun remove(pack: Pack) { packs.remove(pack); changed++ }
+
+    /** The dictionary as text; the first time it is ours. */
+    var dictionary: String
+        get() = Graph.prefs.voiceWords.ifEmpty { Words.FIRST }
+        set(v) { Graph.prefs.voiceWords = v.ifEmpty { "#" } }
 
     /** whisper-cli: next to the model (the Vulkan build, on the video card), on PATH, or built in ~/toolchain. */
     private fun engine(): File? {
@@ -69,6 +136,11 @@ object Voice {
 
     fun start(onError: (String) -> Unit) {
         if (state != State.Idle) return
+        words = emptyList()
+        if (own()) {
+            if (here() == null) { offer = true; return }
+            startOwn(onError); return
+        }
         missing()?.let { onError(it); return }
         val p = runCatching { ProcessBuilder(recorder()!!).redirectError(ProcessBuilder.Redirect.DISCARD).start() }
             .getOrElse { onError("Couldn't open the microphone: ${it.message}"); return }
@@ -96,9 +168,58 @@ object Voice {
         }
     }
 
+    private fun startOwn(onError: (String) -> Unit) {
+        val pack = here() ?: return
+        val mine = ++run
+        fun post(f: () -> Unit) = scope.launch(Dispatchers.Main) { if (run == mine) f() }
+        for (i in levels.indices) levels[i] = 0f
+        state = State.Listening
+        val e = Ears.Ear(packs, pack, code(), Words(dictionary), { w -> post { words = w } }, {}) { _ ->
+            // a file that doesn't open is broken: it goes, and the next click offers to get it again
+            remove(pack)
+            post { cancel(); onError("The voice file is damaged. Download it again") }
+        }
+        ear = e
+        scope.launch {
+            // the recorder of the system where there is one, else Java's own microphone (Windows, macOS)
+            var line: javax.sound.sampled.TargetDataLine? = null
+            val input: java.io.InputStream? = runCatching {
+                recorder()?.let { cmd -> ProcessBuilder(cmd).redirectError(ProcessBuilder.Redirect.DISCARD).start().also { rec = it }.inputStream } ?: run {
+                    val f = javax.sound.sampled.AudioFormat(RATE.toFloat(), 16, 1, true, false)
+                    javax.sound.sampled.AudioSystem.getTargetDataLine(f).let { l -> line = l; l.open(f, RATE); l.start(); javax.sound.sampled.AudioInputStream(l) }
+                }
+            }.getOrNull()
+            if (input == null) { post { cancel(); onError("Couldn't open the microphone. Another app may be using it") }; return@launch }
+            val buf = ByteArray(RATE / 20 * 2)
+            var floor = -60.0
+            var any = false
+            try {
+                while (ear === e) {
+                    val n = runCatching { input.readNBytes(buf, 0, buf.size) }.getOrDefault(-1)
+                    if (n < 2) break
+                    any = true
+                    val x = FloatArray(n / 2) { ((buf[2 * it].toInt() and 255) or (buf[2 * it + 1].toInt() shl 8)) / 32768f }
+                    e.hear(x)
+                    val db = 20 * kotlin.math.log10(sqrt(x.sumOf { (it * it).toDouble() } / x.size).coerceAtLeast(1e-5))
+                    floor = minOf(db, floor + 0.05).coerceAtLeast(-70.0)
+                    val lvl = ((db - floor - 8) / 30).toFloat().coerceIn(0f, 1f)
+                    post { if (state == State.Listening) { levels.removeAt(0); levels.add(lvl) } }
+                }
+            } finally { line?.run { stop(); close() }; rec?.destroyForcibly(); rec = null }
+            if (!any && ear === e) post { cancel(); onError("Couldn't open the microphone. Another app may be using it") }
+        }
+    }
+
     /** Stops listening and hands back the text (empty when nothing was said). */
     fun stop(onText: (String) -> Unit, onError: (String) -> Unit = {}) {
         if (state != State.Listening) return
+        ear?.let { e ->
+            val mine = run
+            ear = null
+            state = State.Transcribing
+            e.finish { t -> scope.launch(Dispatchers.Main) { if (run == mine) { run++; state = State.Idle; words = emptyList(); onText(t) } } }
+            return
+        }
         val p = rec ?: return
         rec = null
         state = State.Transcribing
@@ -117,6 +238,8 @@ object Voice {
 
     fun cancel() {
         rec?.destroyForcibly(); rec = null
+        ear?.let { it.cancel(); ear = null; run++ }
+        words = emptyList()
         if (state == State.Listening) state = State.Idle
     }
 
@@ -171,7 +294,7 @@ object Voice {
             wav.writeBytes(wavHeader(raw.size) + raw)
             val cmd = listOf(
                 engine()!!.path, "-m", model()!!.path, "-f", wav.path,
-                "-l", Graph.prefs.voiceLang.ifBlank { "ru" },
+                "-l", Graph.prefs.voiceLang.ifBlank { "auto" },
                 // only as much of Whisper's 30-second window as was said: a short phrase is several times faster
                 "-ac", "${(raw.size / 2 / (RATE / 50) + 64).coerceIn(256, 1500)}",
                 "-t", "${Runtime.getRuntime().availableProcessors().coerceAtMost(4)}",

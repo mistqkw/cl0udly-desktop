@@ -1,0 +1,45 @@
+# By hand: does it compile, do the texts have translations, does the speech library load and hear, on every system.
+name: test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 tools/i18n_check.py
+      - run: ./gradlew test --no-daemon
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: |
+            build/shots
+            build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 3
+  ears:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg && native/ears/check/run.sh
+      # no voice to say a sentence there: a second of silence has to go through without a crash
+      - if: runner.os != 'Linux'
+        shell: bash
+        run: native/ears/check/quiet.sh

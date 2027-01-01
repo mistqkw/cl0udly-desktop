@@ -103,6 +103,7 @@ object AppControl {
             switch("model_per_chat", "Model per chat", "models", { p.modelPerChat }) { p.modelPerChat = it },
             switch("continue_after_cut", "Continue after a cut-off", "models", { p.autoContinue }) { p.autoContinue = it },
             choice("orchestra", "Orchestra", "helpers", listOf("off" to "Solo", "on" to "Orchestra"), { if (p.orchestra) "on" else "off" }) { p.orchestra = it == "on"; Graph.scope.launch { Helpers.sync() } },
+            choice("orchestra_thinking", "How deep the players think", "helpers", Levels.FOR_PLAYERS, { p.teamThinking }) { p.teamThinking = it; Graph.scope.launch { Helpers.sync() } },
             switch("brief_replies", "Brief, and checks every step", "helpers", { p.brainStyle }) { p.brainStyle = it; Helpers.writeSettings() },
             choice("command_limit", "Time limit for commands", "helpers", app.cl0udly.ui.COMMAND_LIMITS, { p.commandMinutes }) { p.commandMinutes = it; Helpers.writeSettings() },
             choice("pictures", "Pictures", "helpers", app.cl0udly.ui.PICTURES, { p.pictures },

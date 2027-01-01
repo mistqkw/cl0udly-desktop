@@ -40,6 +40,15 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
 
+      # tinyasr goes into the app's resources; a build without it must not go out
+      - name: Speech to text
+        shell: bash
+        run: |
+          cargo build --release --manifest-path native/ears/Cargo.toml
+          mkdir -p src/main/resources/native
+          for f in libears.so libears.dylib ears.dll; do [ ! -f "native/ears/target/release/$f" ] || cp "native/ears/target/release/$f" src/main/resources/native/; done
+          test -n "$(ls src/main/resources/native)"
+
       - name: Linux
         if: runner.os == 'Linux'
         run: |

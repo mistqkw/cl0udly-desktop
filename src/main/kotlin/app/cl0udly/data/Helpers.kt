@@ -78,6 +78,7 @@ object Helpers {
 
     private fun teamText(): String = kotlinx.serialization.json.Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), buildJsonObject {
         put("max", prefs.helperParallel.toIntOrNull() ?: 3)
+        put("thinking", prefs.teamThinking)
         put("members", buildJsonArray {
             known().forEach { p ->
                 val (n, r) = meta(p.key)
@@ -93,6 +94,7 @@ object Helpers {
         return runCatching {
             val o = kotlinx.serialization.json.Json.parseToJsonElement(text) as JsonObject
             o["max"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()?.let { prefs.helperParallel = it.coerceIn(1, 5).toString() }
+            o["thinking"]?.jsonPrimitive?.contentOrNull?.let { v -> if (Levels.FOR_PLAYERS.any { it.first == v }) prefs.teamThinking = v }
             val on = ArrayList<String>()
             (o["members"] as? kotlinx.serialization.json.JsonArray)?.forEach { e ->
                 val m = e as? JsonObject ?: return@forEach
@@ -189,7 +191,7 @@ object Helpers {
             "files you write stay on it, the user sees your work in the app's panels (files, terminal, browser). " +
             tools +
             "Ask before anything that touches the system itself (sudo, packages, services, deleting outside the project).\n" +
-            "You can manage your helper subagents yourself: edit ${teamFile.absolutePath} (members: name, role, model \"provider/model\", on true|false; max). " +
+            "You can manage your helper subagents yourself: edit ${teamFile.absolutePath} (members: name, role, model \"provider/model\", on true|false; max; thinking \"\"|low|medium|high|max: how deep the helpers think, empty lets each model decide). " +
             "Add, rename, switch off or change a helper's model there; it applies from the next message. Tell the user what you changed."
     }
 
@@ -263,6 +265,19 @@ object Helpers {
     private const val MARK = "cl0udly-no-npm"
 
     /**
+     * The model and how deep it thinks. OpenCode takes an agent's level only together with its own model, so a player on
+     * the chat's model gets that model by name. Auto writes an empty level: the config is merged, an old one would stay.
+     */
+    private fun kotlinx.serialization.json.JsonObjectBuilder.mind(key: String?) {
+        val want = prefs.teamThinking
+        if (want.isNotBlank()) prefs.teamPinned = true
+        val model = key ?: "${prefs.providerId}/${prefs.modelId}".takeIf { prefs.teamPinned && prefs.modelId.isNotBlank() }
+        if (model != null) put("model", model)
+        if (!prefs.teamPinned || model == null) return
+        put("variant", if (want.isBlank()) "" else Levels.nearest(Levels.ordered(Graph.hub.picks.firstOrNull { it.key == model }?.model), want))
+    }
+
+    /**
      * Brings the server's subagents in line with the chosen helpers: one `helper-…` per model,
      * the ones no longer chosen turned off, and "task" asking first except for always-allowed ones.
      * Applied with PATCH /global/config, which takes effect at once.
@@ -277,7 +292,7 @@ object Helpers {
                 picks.forEach { p ->
                     putJsonObject(nameOf(p)) {
                         put("mode", "subagent")
-                        put("model", p.key)
+                        mind(p.key)
                         put("disable", false)
                         val (n, r) = meta(p.key)
                         put("description", (if (n.isNotBlank()) "$n${if (r.isNotBlank()) ": $r" else ""}. " else "") + "${p.label} by ${p.provider.name} (${cost(p)}). Give it a complete, self-contained task.") // i18n-ignore
@@ -287,6 +302,7 @@ object Helpers {
                 ready.forEach { r ->
                     putJsonObject(r.agent) {
                         put("mode", "subagent")
+                        mind(null)
                         put("disable", false)
                         put("description", "${r.name}: ${r.role}. Give it a complete, self-contained task.") // i18n-ignore
                         put("prompt", "You are ${r.name}, a member of a small team led by the main agent. Your role: ${r.role}. Do only the part you were given and finish with a short report of what you did and found." + // i18n-ignore

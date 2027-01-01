@@ -42,6 +42,13 @@ import androidx.compose.ui.unit.sp
 import app.cl0udly.Graph
 import app.cl0udly.ui.kit.Txt
 import app.cl0udly.ui.theme.Oc
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableStateOf
+import app.cl0udly.ui.kit.hoverTap
 import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.abs
@@ -191,6 +198,9 @@ object NewYear {
     /** All of 1 January. */
     fun celebrating(): Boolean = Winter.countdown && Calendar.getInstance().let { it.get(Calendar.MONTH) == Calendar.JANUARY && it.get(Calendar.DAY_OF_MONTH) == 1 }
 
+    /** The first week of January: the year behind is one click away. */
+    fun recap(): Boolean = Winter.countdown && Calendar.getInstance().let { it.get(Calendar.MONTH) == Calendar.JANUARY && it.get(Calendar.DAY_OF_MONTH) <= 7 }
+
     /** All of December: the countdown runs. */
     fun counting(): Boolean = Winter.countdown && Calendar.getInstance().get(Calendar.MONTH) == Calendar.DECEMBER
 }
@@ -207,17 +217,60 @@ fun NewYearLine(modifier: Modifier = Modifier) {
     val c = Oc.c
     val counting = NewYear.counting()
     val celebrating = NewYear.celebrating()
-    if (!counting && !celebrating) return
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    val recap = NewYear.recap()
+    if (!counting && !celebrating && !recap) return
+    var year by remember { mutableStateOf(false) }
+    if (year) YearDialog { year = false }
+    Row(if (recap) modifier.clip(Oc.round(10.dp)).hoverTap(Oc.round(10.dp)) { year = true }.padding(horizontal = 10.dp, vertical = 4.dp) else modifier, verticalAlignment = Alignment.CenterVertically) {
         PixelTree(if (celebrating) Color(0xFFF2C94C) else Winter.snow(c.isDark).copy(alpha = 0.8f))
         Spacer(Modifier.width(10.dp))
         if (celebrating) Txt("Happy New Year!", size = 16.sp, weight = androidx.compose.ui.text.font.FontWeight.Medium)
-        else {
+        if (recap) {
+            if (celebrating) Spacer(Modifier.width(10.dp))
+            Txt(app.cl0udly.data.I18n.t("Your") + " ${Calendar.getInstance().get(Calendar.YEAR) - 1}", size = 16.sp, color = if (celebrating) c.textDim else c.text, raw = true)
+        }
+        if (!celebrating && !recap) {
             val left = ((NewYear.next() - now) / 1000).coerceAtLeast(0)
             val d = left / 86400; val h = left % 86400 / 3600; val m = left % 3600 / 60; val s = left % 60
             Txt("%02d:%02d:%02d:%02d".format(d, h, m, s), size = 16.sp, color = c.textDim, family = Oc.mono, raw = true)
         }
     }
+}
+
+/** The year behind in three numbers, counted from the chats on this computer; nothing is sent anywhere. */
+@Composable
+private fun YearDialog(onDismiss: () -> Unit) {
+    val c = Oc.c
+    val last = Calendar.getInstance().get(Calendar.YEAR) - 1
+    var days by remember { mutableStateOf<Map<Int, Int>?>(null) }
+    LaunchedEffect(Unit) {
+        // by the day of the year
+        days = runCatching { Graph.api.listSessions(limit = 5000, roots = true) }.getOrDefault(Graph.hub.sessions)
+            .filter { it.parentID == null }.mapNotNull { s -> Calendar.getInstance().apply { timeInMillis = s.time.created }.takeIf { it.get(Calendar.YEAR) == last }?.get(Calendar.DAY_OF_YEAR) }
+            .groupingBy { it }.eachCount()
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) { androidx.compose.foundation.layout.Column(Modifier.width(400.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(24.dp)) {
+        Txt(app.cl0udly.data.I18n.t("Your") + " $last", size = 20.sp, weight = androidx.compose.ui.text.font.FontWeight.SemiBold, family = Oc.heading, raw = true)
+        Spacer(Modifier.height(14.dp))
+        val d = days
+        when {
+            d == null -> Txt("…", size = 15.sp, color = c.textDim, raw = true)
+            d.isEmpty() -> Txt("No chats from last year on this computer. This one is all yours.", size = 15.sp, color = c.textDim, lineHeight = 21.sp)
+            else -> androidx.compose.foundation.layout.Column {
+                val best = d.maxByOrNull { it.value }!!
+                val date = Calendar.getInstance().apply { set(Calendar.YEAR, last); set(Calendar.DAY_OF_YEAR, best.key) }
+                @Composable fun line(n: String, text: String) = Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
+                    Txt(n, size = 34.sp, weight = androidx.compose.ui.text.font.FontWeight.SemiBold, raw = true)
+                    Spacer(Modifier.width(10.dp))
+                    Txt(text, size = 16.sp, color = c.textDim)
+                }
+                line("${d.values.sum()}", "chats started")
+                line("${d.size}", "days together")
+                line("${best.value}", "chats on the busiest day")
+                Txt(java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, java.util.Locale.forLanguageTag(app.cl0udly.data.I18n.code)).format(date.time), size = 14.sp, color = c.textDim, raw = true)
+            }
+        }
+    } }
 }
 
 /** A little pixel fir: three tiers and a trunk. */

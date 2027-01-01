@@ -46,6 +46,7 @@ dependencies {
     implementation("com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.1.1")
     // search through message text: OpenCode keeps chats in SQLite, read without touching the server
     implementation("org.xerial:sqlite-jdbc:3.41.2.2")
+    testImplementation(kotlin("test"))
 }
 
 compose.desktop {
@@ -68,6 +69,8 @@ compose.desktop {
             macOS {
                 iconFile.set(project.file("packaging/icon.icns"))
                 bundleID = "app.cl0udly"
+                // without this line macOS gives an app silence instead of the microphone
+                infoPlist { extraKeysRawXml = "<key>NSMicrophoneUsageDescription</key><string>cl0udly writes down what you say. Your voice stays on this computer.</string>" }
                 // macOS wants the first number above 0; the app shows its own version (APP_VERSION)
                 packageVersion = "1.0.1"
             }

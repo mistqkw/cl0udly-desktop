@@ -2461,7 +2461,7 @@ Find in chat	Buscar no chat
 Nothing	Nada
 Couldn't save the chat	Não foi possível salvar o chat
 Chats, files and keys are kept on this computer. A message goes straight to the provider of the model you picked. We see none of it.	Chats, arquivos e chaves ficam neste computador. A mensagem vai direto ao provedor do modelo que você escolheu. Não vemos nada disso.
-cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). The fonts typ0, Source Serif 4 and JetBrains Mono are under the SIL Open Font License.	O cl0udly é software livre sob a GNU GPL, versão 3 ou posterior. Vem sem garantia. Cliente não oficial do OpenCode (MIT). As fontes typ0, Source Serif 4 e JetBrains Mono estão sob a SIL Open Font License.
+cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). Speech is recognized by tinyasr (Apache 2.0) with Silero VAD (MIT). The fonts typ0, Source Serif 4 and JetBrains Mono are under the SIL Open Font License.	O cl0udly é software livre sob a GNU GPL, versão 3 ou posterior. Vem sem garantia. Cliente não oficial do OpenCode (MIT). A fala é reconhecida pelo tinyasr (Apache 2.0) com o Silero VAD (MIT). As fontes typ0, Source Serif 4 e JetBrains Mono estão sob a SIL Open Font License.
 cl0udly will open by itself each time you log in.	O cl0udly vai abrir sozinho sempre que você entrar no sistema.
 On the phone	No celular
 created a file	criou um arquivo
@@ -2584,3 +2584,35 @@ A message sent while it works can wait its turn, go in now, or stop the task and
 Your own picture behind the chat, and a time limit for commands that hang	Sua própria imagem atrás do chat e um limite de tempo para comandos travados
 It repairs itself: a mistake in OpenCode's settings, a damaged database, a full disk	Ele se conserta: um erro nas configurações do OpenCode, um banco de dados danificado, um disco cheio
 Fixed: a message sent again showed twice, silent free models are swapped after 45 seconds, and the card says why a model refused	Corrigido: uma mensagem reenviada aparecia duas vezes, modelos gratuitos mudos são trocados após 45 segundos, e o cartão diz por que um modelo recusou
+What recognizes speech	Quem reconhece a fala
+tinyasr writes while you speak. whisper.cpp is slower and answers when you stop.	O tinyasr escreve enquanto você fala. O whisper.cpp é mais lento e responde quando você para.
+Download	Baixar
+Dictation right on your computer	Ditado direto no computador
+tinyasr doesn't know this language yet. Choose another one in Settings, General, Dictation.	O tinyasr ainda não conhece este idioma. Escolha outro em Configurações, Geral, Ditado.
+Your speech becomes text on the computer itself. It is never sent anywhere and works without the internet.	Sua fala vira texto no próprio computador. Ela não é enviada a lugar nenhum e funciona sem internet.
+Speak, and it writes: your speech becomes text right on the computer, while you talk, on Linux, Windows and macOS. Click the microphone and download your language, about 30 MB	Fale, e ele escreve: sua fala vira texto no próprio computador enquanto você fala, no Linux, Windows e macOS. Clique no microfone e baixe seu idioma, cerca de 30 MB
+A dictionary of your own: names come out written the way you want. Settings, General, Dictation	Um dicionário só seu: os nomes saem escritos do jeito que você quer. Configurações, Geral, Ditado
+How deep the players think: Low, Medium, High, Max, or Auto for the whole orchestra. Settings, Orchestra	O quanto os músicos pensam: baixo, médio, alto, máximo ou automático para toda a orquestra. Configurações, Orquestra
+Happy New Year: until 7 January, click the greeting on the home screen and see your 2026 with cl0udly	Feliz Ano Novo: até 7 de janeiro, clique na saudação da tela inicial e veja o seu 2026 com o cl0udly
+Fixed: Copilot now says why it refuses and where to turn it on	Corrigido: o Copilot agora diz por que recusou e onde ativá-lo
+No chats from last year on this computer. This one is all yours.	Nenhum chat do ano passado neste computador. Este ano é todo seu.
+How deep the players think	O quanto os músicos pensam
+The voice file is damaged. Download it again	O arquivo de voz está danificado. Baixe de novo
+Couldn't open the microphone. Another app may be using it	Não foi possível abrir o microfone. Outro app pode estar usando
+The download stopped. Try again, it goes on from the same place	O download parou. Tente de novo, ele continua de onde parou
+This GitHub account can't use Copilot	Esta conta do GitHub não pode usar o Copilot
+Turn on Copilot Free in your GitHub settings, it costs nothing, then try again. Other models work as before.	Ative o Copilot Free nas configurações do GitHub, é grátis, e tente de novo. Os outros modelos funcionam como antes.
+Open Copilot settings	Abrir configurações do Copilot
+Make the home screen calmer and show me	Deixe a tela inicial mais calma e me mostre
+Deeper takes longer and spends more tokens. A model without the chosen level takes its closest one.	Mais fundo demora mais e gasta mais tokens. Um modelo sem o nível escolhido usa o mais próximo.
+Your voice isn't sent anywhere, and it works offline	Sua voz não é enviada a lugar nenhum, e funciona offline
+This language isn't downloaded yet	Este idioma ainda não foi baixado
+Dictionary	Dicionário
+Names and terms, written the way you want	Nomes e termos escritos do seu jeito
+How a word sounds and how to write it. Several ways go through a comma, a star at the end takes any ending.	Como a palavra soa e como escrevê-la. Separe variantes com vírgula; um asterisco no fim aceita qualquer terminação.
+How it sounds	Como soa
+How to write it	Como escrever
+Your	Seu
+chats started	chats iniciados
+days together	dias juntos
+chats on the busiest day	chats no dia mais cheio

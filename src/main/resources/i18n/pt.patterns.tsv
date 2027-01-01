@@ -232,3 +232,5 @@ The model isn't answering, switched to (.+)	O modelo não está respondendo, mud
 (.+) isn't available in your country, switched to (.+)	$1 não está disponível no seu país: mudei para $2
 (\d+) players	$1 músicos
 (\d+) of (\d+) done	$1 de $2 prontos
+Download, (\d+) MB	Baixar, $1 MB
+Downloaded, (\d+) MB	Baixado, $1 MB

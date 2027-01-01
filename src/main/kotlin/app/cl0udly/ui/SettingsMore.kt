@@ -221,6 +221,9 @@ internal fun HelpersPage() {
         size = 14.sp, color = c.textDim, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp, bottom = 18.dp),
     )
     Group {
+        SettingRow("How deep the players think", "Deeper takes longer and spends more tokens. A model without the chosen level takes its closest one.") {
+            Segmented(app.cl0udly.data.Levels.FOR_PLAYERS, prefs.teamThinking) { prefs.teamThinking = it; apply() }
+        }
         SettingRow("Start without asking", "Players on another model begin at once. Paid models spend your money", last = true) {
             Toggle(prefs.helperFreely) { prefs.helperFreely = it; apply() }
         }

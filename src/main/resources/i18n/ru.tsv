@@ -2461,7 +2461,7 @@ Find in chat	Найти в чате
 Nothing	Нет
 Couldn't save the chat	Не удалось сохранить чат
 Chats, files and keys are kept on this computer. A message goes straight to the provider of the model you picked. We see none of it.	Чаты, файлы и ключи лежат на этом компьютере. Сообщение идёт прямо к провайдеру выбранной модели. Мы ничего из этого не видим.
-cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). The fonts typ0, Source Serif 4 and JetBrains Mono are under the SIL Open Font License.	cl0udly это свободная программа под лицензией GNU GPL версии 3 или новее. Гарантий нет. Неофициальный клиент для OpenCode (MIT). Шрифты typ0, Source Serif 4 и JetBrains Mono под лицензией SIL Open Font License.
+cl0udly is free software under the GNU GPL, version 3 or later. It comes with no warranty. An unofficial client for OpenCode (MIT). Speech is recognized by tinyasr (Apache 2.0) with Silero VAD (MIT). The fonts typ0, Source Serif 4 and JetBrains Mono are under the SIL Open Font License.	cl0udly это свободная программа под лицензией GNU GPL версии 3 или новее. Гарантий нет. Неофициальный клиент для OpenCode (MIT). Речь распознаёт tinyasr (Apache 2.0) вместе с Silero VAD (MIT). Шрифты typ0, Source Serif 4 и JetBrains Mono под лицензией SIL Open Font License.
 cl0udly will open by itself each time you log in.	cl0udly будет открываться сам при каждом входе в систему.
 On the phone	На телефоне
 created a file	создал файл
@@ -2584,3 +2584,35 @@ A message sent while it works can wait its turn, go in now, or stop the task and
 Your own picture behind the chat, and a time limit for commands that hang	Своя картинка на фоне чата и предел времени для зависших команд
 It repairs itself: a mistake in OpenCode's settings, a damaged database, a full disk	Чинит себя сам: ошибка в настройках OpenCode, повреждённая база, полный диск
 Fixed: a message sent again showed twice, silent free models are swapped after 45 seconds, and the card says why a model refused	Исправлено: повторно отправленное сообщение показывалось дважды, молчащая бесплатная модель меняется через 45 секунд, а карточка говорит, почему модель отказала
+What recognizes speech	Кто распознаёт речь
+tinyasr writes while you speak. whisper.cpp is slower and answers when you stop.	tinyasr пишет, пока ты говоришь. whisper.cpp медленнее и отвечает, когда закончишь.
+Download	Скачать
+Dictation right on your computer	Диктовка прямо на компьютере
+tinyasr doesn't know this language yet. Choose another one in Settings, General, Dictation.	tinyasr пока не знает этот язык. Выбери другой: Настройки, Общие, Диктовка.
+Your speech becomes text on the computer itself. It is never sent anywhere and works without the internet.	Речь превращается в текст на самом компьютере. Она никуда не отправляется и работает без интернета.
+Speak, and it writes: your speech becomes text right on the computer, while you talk, on Linux, Windows and macOS. Click the microphone and download your language, about 30 MB	Говори, а он запишет: речь превращается в текст прямо на компьютере, пока ты говоришь, на Linux, Windows и macOS. Нажми на микрофон и скачай свой язык, около 30 МБ
+A dictionary of your own: names come out written the way you want. Settings, General, Dictation	Свой словарь: названия пишутся так, как нужно тебе. Настройки, Общие, Диктовка
+How deep the players think: Low, Medium, High, Max, or Auto for the whole orchestra. Settings, Orchestra	Насколько глубоко думают музыканты: низкий, средний, высокий, максимальный уровень или авто для всего оркестра. Настройки, Оркестр
+Happy New Year: until 7 January, click the greeting on the home screen and see your 2026 with cl0udly	С Новым годом: до 7 января нажми на поздравление на главном экране и посмотри свой 2026 с cl0udly
+Fixed: Copilot now says why it refuses and where to turn it on	Исправлено: Copilot теперь объясняет, почему отказал и где его включить
+No chats from last year on this computer. This one is all yours.	За прошлый год чатов на этом компьютере нет. Этот весь твой.
+How deep the players think	Насколько глубоко думают музыканты
+The voice file is damaged. Download it again	Файл голоса повреждён. Скачай его ещё раз
+Couldn't open the microphone. Another app may be using it	Не получилось включить микрофон. Возможно, он занят другим приложением
+The download stopped. Try again, it goes on from the same place	Загрузка прервалась. Попробуй ещё раз, она продолжится с того же места
+This GitHub account can't use Copilot	У этого аккаунта GitHub нет Copilot
+Turn on Copilot Free in your GitHub settings, it costs nothing, then try again. Other models work as before.	Включи Copilot Free в настройках GitHub, это бесплатно, и попробуй ещё раз. Остальные модели работают как раньше.
+Open Copilot settings	Открыть настройки Copilot
+Make the home screen calmer and show me	Сделай главный экран спокойнее и покажи мне
+Deeper takes longer and spends more tokens. A model without the chosen level takes its closest one.	Чем глубже, тем дольше и больше токенов. Если у модели нет такого уровня, она возьмёт ближайший.
+Your voice isn't sent anywhere, and it works offline	Голос никуда не отправляется, работает без интернета
+This language isn't downloaded yet	Этот язык ещё не скачан
+Dictionary	Словарь
+Names and terms, written the way you want	Названия и термины так, как нужно тебе
+How a word sounds and how to write it. Several ways go through a comma, a star at the end takes any ending.	Как слово звучит и как его писать. Варианты через запятую, звёздочка в конце значит любое окончание.
+How it sounds	Как звучит
+How to write it	Как писать
+Your	Твой
+chats started	чатов начато
+days together	дней вместе
+chats on the busiest day	чатов в самый занятый день

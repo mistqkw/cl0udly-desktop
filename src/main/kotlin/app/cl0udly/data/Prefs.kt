@@ -83,7 +83,12 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var serverPassword by str("")
     /** Another computer's `opencode serve` (address and password); empty means our own server. */
     /** Dictation language for Whisper: "ru" (with English words), "en" or "auto". */
-    var voiceLang by str("ru")
+    /** A language code of the speech; "auto" is the system's. */
+    var voiceLang by str("auto")
+    /** "whisper" keeps whisper.cpp where it is installed. */
+    var voiceEngine by str("")
+    /** The dictionary of names, "heard = written" a line; "" is the one that comes with the app. */
+    var voiceWords by str("")
     /** Closing the window hides it to the tray (when the panel has one) instead of quitting. */
     var closeToTray by flag(true)
     var sounds by flag(true)
@@ -292,6 +297,10 @@ class Prefs(private val file: File = File(Paths.config, "prefs.json")) {
     var orchestra by flag(false)
     /** Every helper starts without asking. */
     var helperFreely by flag(false)
+    /** How deep the players think: "" lets each model decide. */
+    var teamThinking by str("")
+    /** A level was set once: the config is merged, so it has to be taken back in words. */
+    var teamPinned by flag(false)
     /** Subagent names last written to the server's config, to turn off the ones dropped since. */
     var helperApplied by str("")
     var helperParallel by str("3")

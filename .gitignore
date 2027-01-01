@@ -4,3 +4,5 @@ build/
 *.iml
 .idea/
 local.properties
+native/ears/target/
+src/main/resources/native/

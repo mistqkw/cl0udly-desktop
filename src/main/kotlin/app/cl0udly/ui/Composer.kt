@@ -1,6 +1,9 @@
 package app.cl0udly.ui
 
 import app.cl0udly.ui.theme.Mo
+import almost.ears.InkOrb
+import almost.ears.LiveText
+import almost.ears.OrbMood
 
 import app.cl0udly.data.Levels
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,6 +27,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
@@ -211,13 +216,23 @@ fun Composer(
     val field = @Composable { mod: Modifier ->
         // grows line by line instead of jumping; past eight lines it scrolls inside
         Box(mod.animateContentSize(tween(Mo.SMALL, easing = Mo.Out)), contentAlignment = Alignment.CenterStart) {
-            if (value.text.isEmpty()) Txt(
+            if (value.text.isEmpty() && voice.words.isEmpty()) Txt(
                 when (voice.state) { app.cl0udly.data.Voice.State.Listening -> "Listening…"; app.cl0udly.data.Voice.State.Transcribing -> "Writing it down…"; else -> offered ?: placeholder }, raw = offered != null && !listening,
                 size = M.body, color = c.textDim, maxLines = 1, italic = listening,
             )
+            val live = voice.words
+            if (live.isNotEmpty()) {
+                // the words where they will stand, while they are said; the field under them keeps the keys
+                val down = androidx.compose.foundation.rememberScrollState()
+                LaunchedEffect(down.maxValue) { down.animateScrollTo(down.maxValue, tween(Mo.SMALL, easing = Mo.Out)) }
+                LiveText(
+                    value.text.substring(0, value.selection.start), live, TextStyle(color = c.text, fontSize = M.body, lineHeight = M.bodyLine, fontFamily = Oc.body), c.textDim,
+                    { voice.level() }, voice.state == app.cl0udly.data.Voice.State.Listening, Mo.enabled, Modifier.fillMaxWidth().heightIn(max = 190.dp).then(Modifier.verticalScroll(down)).padding(end = 16.dp),
+                )
+            }
             BasicTextField(
                 value, { value = it },
-                modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }
+                modifier = (if (live.isNotEmpty()) Modifier.matchParentSize().graphicsLayer { alpha = 0f } else Modifier.fillMaxWidth()).focusRequester(focus).onFocusChanged { focused = it.isFocused }
                     .onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         if (suggestions.isNotEmpty()) when (e.key) {
@@ -396,8 +411,8 @@ private fun MicButton(state: app.cl0udly.data.Voice.State, onClick: () -> Unit, 
 }
 
 /**
- * Claude's wave under the field while dictating: a dot for each quiet moment, a bar for each loud one,
- * newest on the right. While the speech is written down, the dots breathe.
+ * The voice under the field while dictating: a ball of ink with waves to both sides. While the last words are
+ * written down, the waves go back into it.
  */
 @Composable
 private fun VoiceWave(state: app.cl0udly.data.Voice.State) {
@@ -406,33 +421,48 @@ private fun VoiceWave(state: app.cl0udly.data.Voice.State) {
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(Mo.SMALL, easing = Mo.Out), label = "wave")
     if (alpha == 0f) return
     val levels = app.cl0udly.data.Voice.levels
-    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "waveT")
-    val breath by t.animateFloat(0.35f, 0.9f, androidx.compose.animation.core.infiniteRepeatable(tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "breath")
     val writing = state == app.cl0udly.data.Voice.State.Transcribing
-    // as on the phone: the bars grow out of dots from the middle when it starts, ease toward each new level
-    // instead of jumping, and breathe a little while you are quiet
+    // as on the phone: a ball of ink listens, and the voice runs out of it to both sides, lower and paler on its way
     val grow = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(shown) { if (shown) { grow.snapTo(0f); grow.animateTo(1f, tween(Mo.SCREEN, easing = Mo.Out)) } }
+    val out by animateFloatAsState(if (writing) 0f else 1f, tween(Mo.SMALL, easing = Mo.Out), label = "waves")
     val eased = remember { FloatArray(app.cl0udly.data.Voice.BARS) }
     var frame by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     LaunchedEffect(shown) {
         while (shown) androidx.compose.runtime.withFrameMillis {
-            for (i in eased.indices) eased[i] += (levels.getOrElse(i) { 0f } - eased[i]) * 0.35f
+            for (i in eased.indices) eased[i] += (levels.getOrElse(levels.lastIndex - i) { 0f } - eased[i]) * 0.35f
             frame = System.currentTimeMillis()
         }
     }
-    androidx.compose.foundation.Canvas(Modifier.padding(end = 14.dp).width(((app.cl0udly.data.Voice.BARS - 1) * 6 + 2).dp).height(22.dp).graphicsLayer { this.alpha = alpha }) {
-        val w = 2.dp.toPx(); val step = 6.dp.toPx(); val mid = size.height / 2
-        val now = frame
-        val half = (eased.size - 1) / 2f
-        eased.forEachIndexed { i, raw ->
-            val g = (grow.value * 1.4f - kotlin.math.abs(i - half) / half * 0.4f).coerceIn(0f, 1f)
-            val l = maxOf(raw, 0.05f + 0.05f * ((kotlin.math.sin(now / 260.0 + i * 0.45).toFloat() + 1f) / 2f)) * g
-            val h = if (writing) w else maxOf(w, l * size.height)
-            val col = c.textDim.copy(alpha = if (writing) breath else if (l < 0.08f) 0.55f else 0.95f)
-            drawRoundRect(col, androidx.compose.ui.geometry.Offset(i * step, mid - h / 2), androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(w / 2))
+    Box(Modifier.padding(end = 14.dp).width(168.dp).height(30.dp).graphicsLayer { this.alpha = alpha }, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.width(168.dp).height(22.dp)) {
+            val w = 2.dp.toPx(); val step = 5.dp.toPx(); val from = 20.dp.toPx(); val room = size.width / 2 - from
+            val now = frame
+            for (i in eased.indices) {
+                val at = i * step
+                if (at > room) break
+                val far = at / room
+                val breath = 0.07f + 0.05f * ((kotlin.math.sin(now / 260.0 - i * 0.5).toFloat() + 1f) / 2f)
+                val v = maxOf(eased[i], breath) * (1f - 0.55f * far) * (grow.value * 1.5f - far * 0.5f).coerceIn(0f, 1f) * out
+                val h = (size.height * v).coerceAtLeast(w * out)
+                for (side in intArrayOf(-1, 1)) drawRoundRect(
+                    c.text.copy(alpha = (1f - far) * out), androidx.compose.ui.geometry.Offset(size.width / 2 + side * (from + at) - w / 2, (size.height - h) / 2),
+                    androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(w / 2),
+                )
+            }
         }
+        InkOrb(
+            if (writing) OrbMood.Thinking else OrbMood.Listening, { app.cl0udly.data.Voice.level() },
+            Modifier.size(30.dp).graphicsLayer { scaleX = grow.value; scaleY = grow.value }, c.isDark, Mo.enabled, grid = 40, image = ::orbImage,
+        )
     }
+}
+
+/** ARGB points to a picture. */
+private fun orbImage(px: IntArray, side: Int): androidx.compose.ui.graphics.ImageBitmap {
+    val bytes = java.nio.ByteBuffer.allocate(px.size * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).also { it.asIntBuffer().put(px) }.array()
+    val info = org.jetbrains.skia.ImageInfo(side, side, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.UNPREMUL)
+    return org.jetbrains.skia.Image.makeRaster(info, bytes, side * 4).toComposeImageBitmap()
 }
 
 /** "+": files, a folder, slash commands, skills, MCP servers, the agent (Claude desktop's + menu). */

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,10 +36,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** This build's version; the "what's new" window and the update check go by it. */
-const val APP_VERSION = "0.0.1 beta-7"
+const val APP_VERSION = "0.0.1 beta-8"
 
 /** What each version brought, said simply, like on the phone. Add a line per feature when it lands. */
 private val NOTES: Map<String, List<String>> = mapOf(
+    "0.0.1 beta-8" to listOf(
+        "Speak, and it writes: your speech becomes text right on the computer, while you talk, on Linux, Windows and macOS. Click the microphone and download your language, about 30 MB",
+        "A dictionary of your own: names come out written the way you want. Settings, General, Dictation",
+        "How deep the players think: Low, Medium, High, Max, or Auto for the whole orchestra. Settings, Orchestra",
+        "Happy New Year: until 7 January, click the greeting on the home screen and see your 2026 with cl0udly",
+        "Fixed: Copilot now says why it refuses and where to turn it on",
+    ),
     "0.0.1 beta-7" to listOf(
         "An orchestra: a big task is split between the Scout, the Builder and the Checker, and the score in the chat shows who worked and when. Settings, Orchestra",
         "Pictures: ask for a photo, a logo or a wallpaper and it appears in the chat, for free",
@@ -142,16 +150,12 @@ fun WhatsNewHost() {
     val lines = NOTES[APP_VERSION]
     if (lines.isNullOrEmpty()) { LaunchedEffect(Unit) { p.seenVersion = APP_VERSION }; return }
     androidx.compose.ui.window.Dialog(onDismissRequest = { p.seenVersion = APP_VERSION }) {
-        Column(Modifier.width(460.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).padding(24.dp)) {
+        Column(Modifier.width(500.dp).clip(Oc.round(16.dp)).background(c.surface).border(1.dp, c.border, Oc.round(16.dp)).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(24.dp)) {
             Txt("Updated to v$APP_VERSION", size = 20.sp, weight = FontWeight.SemiBold, family = Oc.heading)
             Txt("What's new", size = 14.sp, color = c.textDim, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
-            lines.forEach { l ->
-                Row(Modifier.padding(vertical = 5.dp)) {
-                    Box(Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(c.accent))
-                    Spacer(Modifier.width(12.dp))
-                    Txt(l, size = 14.sp)
-                }
-            }
+            // the octopus of this version's picture shows the new things itself
+            if (APP_VERSION == "0.0.1 beta-8") { OctopusDemo(); Spacer(Modifier.height(14.dp)) }
+            lines.forEach { l -> Txt(l, size = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(vertical = 5.dp)) }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Button("Nice") { p.seenVersion = APP_VERSION } }
         }

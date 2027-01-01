@@ -495,8 +495,8 @@ internal fun AssistantMessage(m: ChatMessage) {
         }
         m.info.errorMessage?.takeIf { m.info.errorName != "MessageAbortedError" }?.let {
             val at = m.info.providerID ?: m.info.model?.providerID
-            val why = app.cl0udly.data.Refusal.of(it, at == "opencode" && (m.info.modelID ?: m.info.model?.model).orEmpty().let { id -> id.endsWith("-free") || id == "big-pickle" })
-            if (why in setOf(app.cl0udly.data.Refusal.Kind.Paid, app.cl0udly.data.Refusal.Kind.NoFree, app.cl0udly.data.Refusal.Kind.Region, app.cl0udly.data.Refusal.Kind.Gone) || app.cl0udly.data.Limits.isLimit(m.info.errorName, it)) LimitCard(it, m.info.sessionID, why, at)
+            val why = app.cl0udly.data.Refusal.of(it, at == "opencode" && (m.info.modelID ?: m.info.model?.model).orEmpty().let { id -> id.endsWith("-free") || id == "big-pickle" }, at)
+            if (why in setOf(app.cl0udly.data.Refusal.Kind.Copilot, app.cl0udly.data.Refusal.Kind.Paid, app.cl0udly.data.Refusal.Kind.NoFree, app.cl0udly.data.Refusal.Kind.Region, app.cl0udly.data.Refusal.Kind.Gone) || app.cl0udly.data.Limits.isLimit(m.info.errorName, it)) LimitCard(it, m.info.sessionID, why, at)
             else ErrorCard(m.info.errorName, it, m.info.sessionID, (m.info.providerID ?: m.info.model?.providerID)?.let { pr -> (m.info.modelID ?: m.info.model?.model)?.let { md -> "$pr/$md" } })
         }
         val text = NextSteps.strip(groups.filterIsInstance<Group.Text>().joinToString("\n\n") { it.text })
@@ -1024,6 +1024,7 @@ private fun LimitCard(message: String, sessionId: String, why: app.cl0udly.data.
     Column(Modifier.widthIn(max = 560.dp).clip(Oc.round(12.dp)).background(c.surface).border(1.dp, c.border, Oc.round(12.dp)).padding(16.dp)) {
         Txt(when (why) {
             app.cl0udly.data.Refusal.Kind.Paid -> "This model costs money"
+            app.cl0udly.data.Refusal.Kind.Copilot -> "This GitHub account can't use Copilot"
             app.cl0udly.data.Refusal.Kind.NoFree -> "Your key has no free use of this model"
             app.cl0udly.data.Refusal.Kind.KeyLimit -> "Your key's limit is used up"
             app.cl0udly.data.Refusal.Kind.Region -> "This model isn't available in your country"
@@ -1031,6 +1032,7 @@ private fun LimitCard(message: String, sessionId: String, why: app.cl0udly.data.
             else -> "This model's limit is used up for now"
         }, size = 15.sp, weight = FontWeight.Medium)
         Txt(when (why) {
+            app.cl0udly.data.Refusal.Kind.Copilot -> "Turn on Copilot Free in your GitHub settings, it costs nothing, then try again. Other models work as before."
             app.cl0udly.data.Refusal.Kind.Paid -> app.cl0udly.data.I18n.t("There is no money for it on your account:") + " " + (Graph.hub.picks.firstOrNull { it.provider.id == provider }?.provider?.name ?: provider ?: "OpenCode") + ". " + app.cl0udly.data.I18n.t("Add some there, or go on with a free model.")
             app.cl0udly.data.Refusal.Kind.NoFree -> "Google gives this one only to keys with billing turned on. Its smaller models, the ones with Flash in the name, usually have free requests."
             app.cl0udly.data.Refusal.Kind.KeyLimit -> "The provider counts requests for your key and stopped for now. It comes back later by itself; another model goes on right away."
@@ -1039,6 +1041,7 @@ private fun LimitCard(message: String, sessionId: String, why: app.cl0udly.data.
             else -> "Free models have their own daily allowance on OpenCode's side. Another model usually still works, and this one comes back later."
         }, size = 14.sp, color = c.textDim, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (why == app.cl0udly.data.Refusal.Kind.Copilot) { Button("Open Copilot settings") { Nav.openUrl("https://github.com/settings/copilot") }; Spacer(Modifier.width(8.dp)) }
             if (next != null) Button("Go on with ${next.label}") {
                 val p = Graph.prefs
                 p.providerId = next.provider.id; p.modelId = next.model.id; p.variant = ""

@@ -152,6 +152,7 @@ fun main() {
                     app.cl0udly.ui.WelcomeHost()
                     Intro()
                     app.cl0udly.ui.WhatsNewHost()
+                    app.cl0udly.ui.VoiceOfferHost()
                     app.cl0udly.ui.TimelineHost()
                     app.cl0udly.ui.GitHost()
                     app.cl0udly.ui.AppAskHost()
