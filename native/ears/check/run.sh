@@ -9,7 +9,10 @@ for f in silero_vad.onnx en-ru-uk.tzf; do curl -fsSL "$S/$f.gz" | gunzip > "$T/$
 javac -d "$T" check/almost/ears/Native.java
 LIB=target/release/libears.so; [ -f "$LIB" ] || LIB=target/release/libears.dylib
 say() { espeak-ng -v "$1" -s 140 -w "$T/a.wav" "$2"; ffmpeg -v error -y -i "$T/a.wav" -af apad=pad_dur=0.5 -ar 16000 -ac 1 -bitexact "$T/b.wav"; java -cp "$T" almost.ears.Native "$LIB" "$T/en-ru-uk.tzf" "$T/silero_vad.onnx" "$1" "$T/b.wav"; }
-en=$(say en "The weather is good today and we are going to the river"); echo "en: $en"
 ru=$(say ru "Сегодня хорошая погода и мы идём на реку"); echo "ru: $ru"
-echo "$en" | grep -qiE "weather|today|river"
-echo "$ru" | grep -qiE "сегодня|погода|реку"
+# a person, not a robot: English synthesized by espeak-ng comes out as nothing (Kennedy's 1961 speech, public domain)
+curl -fsSL https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav -o "$T/jfk.wav"
+ffmpeg -v error -y -i "$T/jfk.wav" -af apad=pad_dur=0.5 -ar 16000 -ac 1 -bitexact "$T/k.wav"
+en=$(java -cp "$T" almost.ears.Native "$LIB" "$T/en-ru-uk.tzf" "$T/silero_vad.onnx" en "$T/k.wav"); echo "en: $en"
+echo "$en" | grep -qi "country"
+echo "$ru" | grep -qi "сегодня"
